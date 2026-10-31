@@ -462,8 +462,8 @@ public:
 		import d.semantic.typepromotion;
 		auto t = getPromotedType(pass, location, ifTrue.type, ifFalse.type);
 
-		ifTrue = buildExplicitCast(pass, trueLocation, t, ifTrue);
-		ifFalse = buildExplicitCast(pass, falseLocation, t, ifFalse);
+		ifTrue = buildImplicitCast(pass, trueLocation, t, ifTrue);
+		ifFalse = buildImplicitCast(pass, falseLocation, t, ifFalse);
 
 		auto c = condition.getExpression(e.condition.location);
 

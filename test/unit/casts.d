@@ -235,3 +235,92 @@ unittest static_array_casts {
 	ArrayBase[2] bs = cast(ArrayBase[2]) ds;
 	assert(bs[0] is d);
 }
+
+struct Value {
+	int x;
+}
+
+struct Nested {
+	Value v;
+	int[2] a;
+}
+
+struct Pointer {
+	int* p;
+}
+
+class Object0 {}
+
+struct Holder {
+	Object0 o;
+}
+
+unittest struct_copy_qualifier {
+	// A copy that refers to nothing can change qualifier in any way.
+	Value v0;
+	v0.x = 1;
+	const(Value) cv = v0;
+	Value v = cv;
+	immutable(Value) iv = v;
+	Value fromImmutable = iv;
+	assert(fromImmutable.x == 1);
+
+	const(Nested) cn;
+	Nested n = cn;
+	immutable(Nested) inn = n;
+	assert(inn.v.x == 0);
+}
+
+unittest struct_indirection_qualifier {
+	// A copy that refers to something shares it with the original, so its
+	// qualifier can only change as it would through a reference.
+	int i = 1;
+	Pointer p;
+	p.p = &i;
+	const(Pointer) cp = p;
+	assert(*cp.p == 1);
+
+	immutable(Pointer) ip;
+	const(Pointer) cip = ip;
+	assert(cip.p is null);
+
+	auto o = new Object0();
+	Holder h;
+	h.o = o;
+	const(Holder) ch = h;
+	assert(ch.o is o);
+}
+
+unittest class_qualifier {
+	// A class reference refers to the object, so its qualifier can only
+	// change as it would through a reference.
+	auto o = new Object0();
+	const(Object0) co = o;
+	assert(co is o);
+
+	immutable(Object0) io = null;
+	const(Object0) cio = io;
+	const(shared(Object0)) csio = io;
+	assert(cio is null && csio is null);
+}
+
+unittest ternary_qualifier {
+	// Both branches are seen as a type they both convert to.
+	int i = 1;
+	Pointer p;
+	p.p = &i;
+	const(Pointer) cp = p;
+	const(Pointer) r = true ? cp : p;
+	assert(*r.p == 1);
+
+	Value v;
+	v.x = 2;
+	const(Value) cv = v;
+	Value rv = false ? cv : v;
+	assert(rv.x == 2);
+
+	// A copy that refers to nothing converts to any qualifier.
+	immutable(Value) iv = v;
+	Value riv = true ? cv : iv;
+	assert(riv.x == 2);
+}

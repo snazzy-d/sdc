@@ -373,9 +373,38 @@ struct Caster(bool isExplicit, alias bailoutOverride = null) {
 		// differs by its qualifier is a qualifier cast.
 		fromQualifier = from.qualifier;
 		auto kind = from.accept(this);
-		return (kind == CastKind.Exact && from.qualifier != to.qualifier)
+		if (kind != CastKind.Exact || from.qualifier == to.qualifier) {
+			return kind;
+		}
+
+		return (isExplicit || canChangeQualifier(from))
 			? CastKind.Qual
-			: kind;
+			: CastKind.Invalid;
+	}
+
+	/**
+	 * A copy shares with the original whatever it refers to, so its
+	 * qualifier can only change as it would through a reference, unless it
+	 * refers to nothing.
+	 */
+	bool canChangeQualifier(Type from) {
+		switch (from.kind) with (TypeKind) {
+			case Struct:
+				scheduler.require(from.dstruct, Step.Signed);
+				break;
+
+			case Union:
+				scheduler.require(from.dunion, Step.Signed);
+				break;
+
+			case Class:
+				break;
+
+			default:
+				return true;
+		}
+
+		return !from.hasIndirection || canConvert(from.qualifier, to.qualifier);
 	}
 
 	CastKind subCast(Type from, Type to) {

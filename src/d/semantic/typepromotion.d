@@ -40,7 +40,38 @@ struct TypePromoter {
 			return promoteClass(c);
 		}
 
+		if (c.kind == TypeKind.Struct && t1.kind == TypeKind.Struct) {
+			return promoteStruct(c);
+		}
+
 		return t.accept(this);
+	}
+
+	/**
+	 * A struct can only be promoted to itself, with a qualifier both convert
+	 * to. A copy that refers to nothing converts to any qualifier.
+	 */
+	private Type promoteStruct(Type t) {
+		auto s = t.dstruct;
+		if (s is t1.dstruct) {
+			TypeQualifier q;
+			if (getCommonQualifier(t1.qualifier, t.qualifier, q)) {
+				return Type.get(s).qualify(q);
+			}
+
+			scheduler.require(s, Step.Signed);
+			if (!s.hasIndirection) {
+				return Type.get(s);
+			}
+		}
+
+		import std.format;
+		return getError(
+			t,
+			location,
+			format!"Incompatible struct type %s and %s."(t.toString(context),
+			                                             t1.toString(context))
+		).type;
 	}
 
 	/**
@@ -119,9 +150,7 @@ struct TypePromoter {
 
 	Type visit(Struct s) {
 		auto t = t1.getCanonicalAndPeelEnum();
-		if (t.kind == TypeKind.Struct && t.dstruct is s) {
-			return Type.get(s);
-		}
+		assert(t.kind != TypeKind.Struct, "Structs are promoted as types.");
 
 		import std.format;
 		return getError(
