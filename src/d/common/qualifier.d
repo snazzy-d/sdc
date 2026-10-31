@@ -116,6 +116,54 @@ bool canConvert(TypeQualifier from, TypeQualifier to) {
 }
 
 /**
+ * The qualifier both qualifiers convert to that keeps the most guarantees,
+ * if there is one.
+ */
+bool getCommonQualifier(TypeQualifier q1, TypeQualifier q2,
+                        out TypeQualifier common) {
+	foreach (q; [q1, q2, TypeQualifier.Const, TypeQualifier.ConstShared]) {
+		if (canConvert(q1, q) && canConvert(q2, q)) {
+			common = q;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+unittest {
+	import std.traits;
+	foreach (q1; EnumMembers!TypeQualifier) {
+		foreach (q2; EnumMembers!TypeQualifier) {
+			TypeQualifier c1, c2;
+			assert(
+				getCommonQualifier(q1, q2, c1) == getCommonQualifier(q2, q1, c2)
+			);
+			assert(c1 == c2);
+		}
+	}
+
+	alias Q = TypeQualifier;
+	TypeQualifier common;
+
+	assert(getCommonQualifier(Q.Const, Q.Const, common) && common == Q.Const);
+	assert(getCommonQualifier(Q.Mutable, Q.Const, common) && common == Q.Const);
+	assert(
+		getCommonQualifier(Q.Mutable, Q.Immutable, common) && common == Q.Const
+	);
+	assert(
+		getCommonQualifier(Q.Inout, Q.Immutable, common) && common == Q.Const);
+	assert(getCommonQualifier(Q.Shared, Q.ConstShared, common)
+		&& common == Q.ConstShared);
+	assert(getCommonQualifier(Q.Shared, Q.Immutable, common)
+		&& common == Q.ConstShared);
+
+	assert(!getCommonQualifier(Q.Mutable, Q.Shared, common));
+	assert(!getCommonQualifier(Q.Const, Q.Shared, common));
+	assert(!getCommonQualifier(Q.Const, Q.ConstShared, common));
+}
+
+/**
  * Whether something with this qualifier can be written to.
  */
 bool isWritable(TypeQualifier q) {

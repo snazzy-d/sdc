@@ -35,7 +35,31 @@ struct TypePromoter {
 	}
 
 	Type visit(Type t) {
+		auto c = t.getCanonical();
+		if (c.kind == TypeKind.Class && t1.kind == TypeKind.Class) {
+			return promoteClass(c);
+		}
+
 		return t.accept(this);
+	}
+
+	/**
+	 * Both are seen as their common super class, which must keep the
+	 * guarantees of both, so its qualifier is one they both convert to.
+	 */
+	private Type promoteClass(Type t) {
+		TypeQualifier q;
+		if (getCommonQualifier(t1.qualifier, t.qualifier, q)) {
+			return getCommonClass(t.dclass, t1.dclass).qualify(q);
+		}
+
+		import std.format;
+		return getError(
+			t,
+			location,
+			format!"Can't coerce %s to %s."(t.toString(context),
+			                                t1.toString(context))
+		).type;
 	}
 
 	Type visit(BuiltinType bt) {
@@ -114,12 +138,11 @@ struct TypePromoter {
 			return Type.get(c);
 		}
 
-		if (t.kind != TypeKind.Class) {
-			assert(0, "Not Implemented.");
-		}
+		assert(t.kind != TypeKind.Class, "Classes are promoted as types.");
+		assert(0, "Not Implemented.");
+	}
 
-		auto r = t.dclass;
-
+	private Type getCommonClass(Class c, Class r) {
 		// Find a common super-class.
 		scheduler.require(c, Step.Signed);
 		auto cp = c.primaries;
