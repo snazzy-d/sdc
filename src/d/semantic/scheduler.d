@@ -18,6 +18,10 @@ final class Scheduler {
 
 	private Process[] pool;
 
+	// The executing process that analyzes what the last process to yield
+	// needs. It waits, directly or not, on the process that needs it.
+	private Process blocker;
+
 	this(SemanticPass pass) {
 		this.pass = pass;
 	}
@@ -56,7 +60,7 @@ final class Scheduler {
 
 			auto f = *p;
 			if (f.state == Fiber.State.EXEC) {
-				// TODO: Check for possible forward reference problem.
+				blocker = f;
 			}
 
 			if (f.state == Fiber.State.HOLD) {
@@ -71,6 +75,18 @@ final class Scheduler {
 
 			if (s.step >= step) {
 				return;
+			}
+
+			// Each process that does not have what it waits for yields to the
+			// one waiting on it. If this reaches the blocker, none of them
+			// ever will.
+			if (blocker is Fiber.getThis()) {
+				import source.exception, std.format;
+				throw new CompileException(
+					s.location,
+					format!"%s depends on itself."(
+						s.name.toString(pass.context))
+				);
 			}
 
 			/+
