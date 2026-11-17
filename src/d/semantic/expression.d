@@ -751,16 +751,14 @@ public:
 		}
 	}
 
-	Expression getFrom(Location location, Function f) {
+	Value getFrom(Location location, Function f) {
 		import d.semantic.identifier;
-		return IdentifierResolver(pass).buildFunValue(location, f)
-		                               .getExpression(location);
+		return IdentifierResolver(pass).buildFunValue(location, f);
 	}
 
-	Expression getFrom(Location location, Value thisValue, Function f) {
+	Value getFrom(Location location, Value thisValue, Function f) {
 		import d.semantic.identifier;
-		return IdentifierResolver(pass).buildFunValue(location, thisValue, f)
-		                               .getExpression(location);
+		return IdentifierResolver(pass).buildFunValue(location, thisValue, f);
 	}
 
 	Expression visit(AstCallExpression c) {
@@ -773,7 +771,8 @@ public:
 		// FIXME: Have a ThisCallExpression.
 		auto te = cast(ThisExpression) callee;
 		if (te is null) {
-			return handleCall(location, visit(callee), args);
+			auto calleeValue = Value.fromExpression(visit(callee));
+			return handleCall(location, calleeValue, args);
 		}
 
 		// FIXME: check if we are in a constructor.
@@ -814,8 +813,7 @@ public:
 		// Shouldn't this be done in the identifier module ?
 		Expression postProcess(T)(T identified) {
 			static if (is(T : Value)) {
-				auto callee = identified.getExpression(c.callee.location);
-				return handleCall(c.location, callee, args);
+				return handleCall(c.location, identified, args);
 			} else {
 				static if (is(T : Symbol)) {
 					if (auto s = cast(OverloadSet) identified) {
@@ -905,8 +903,8 @@ public:
 	}
 
 	// XXX: factorize with NewExpression
-	private Expression findCtor(Location location, Location calleeLoc,
-	                            Value thisValue, Expression[] args) in {
+	private Value findCtor(Location location, Location calleeLoc,
+	                       Value thisValue, Expression[] args) in {
 		import std.format;
 		assert(thisValue.type.isAggregate(),
 		       format!"%s is not an aggregate!"(thisValue.toString(context)));
@@ -917,7 +915,7 @@ public:
 		auto ctor = IdentifierResolver(pass)
 			.resolveIn(location, agg, BuiltinName!"__ctor");
 
-		return ctor.apply!(delegate Expression(i) {
+		return ctor.apply!(delegate Value(i) {
 			alias T = typeof(i);
 			static if (is(T : Symbol)) {
 				if (auto f = cast(Function) i) {
@@ -946,29 +944,30 @@ public:
 			}
 
 			import std.format;
-			return getError(
+			return Value.withValue(getError(
 				i, location,
-				format!"%s isn't callable."(agg.name.toString(pass.context)));
+				format!"%s isn't callable."(agg.name.toString(pass.context))));
 		})();
 	}
 
-	private
-	Expression handleIFTI(Location location, Template t, Expression[] args) {
+	private Value handleIFTI(Location location, Template t, Expression[] args) {
 		import d.semantic.dtemplate;
 		auto i = TemplateInstancier(pass, location, [], args).visit(t);
 
 		import d.semantic.identifier;
 		return IdentifierResolver(
 			pass
-		).buildIn(location, i, t.name).apply!(delegate Expression(identified) {
+		).buildIn(location, i, t.name).apply!(delegate Value(identified) {
 			alias T = typeof(identified);
 			static if (is(T : Value)) {
-				return identified.getExpression(location);
+				return identified;
 			} else {
 				import std.format;
-				return getError(
-					identified, location,
-					format!"%s isn't callable."(t.name.toString(pass.context)));
+				return Value.withValue(getError(
+					identified,
+					location,
+					format!"%s isn't callable."(t.name.toString(pass.context))
+				));
 			}
 		})();
 	}
@@ -998,9 +997,8 @@ public:
 	}
 
 	// XXX: Take a range instead of an array.
-	private
-	Expression chooseOverload(Location location, Expression[] candidates,
-	                          Expression[] args) {
+	private Value chooseOverload(Location location, Value[] candidates,
+	                             Expression[] args) {
 		import std.algorithm, std.range;
 		auto cds =
 			candidates.map!(e => findCallable(location, e, args)).filter!((e) {
@@ -1019,7 +1017,7 @@ public:
 			});
 
 		auto level = MatchLevel.Not;
-		Expression match;
+		Value match;
 		CandidateLoop: foreach (candidate; cds) {
 			auto t = candidate.type.getCanonical();
 			assert(t.kind == TypeKind.Function,
@@ -1076,8 +1074,8 @@ public:
 				}
 
 				if (matchFail == candidateFail) {
-					return getError(candidate, location,
-					                "Ambiguous function call.");
+					return candidate
+						.getError(location, "Ambiguous function call.");
 				}
 
 				if (matchFail) {
@@ -1086,17 +1084,23 @@ public:
 			}
 		}
 
-		if (match) {
+		if (!match.isNull()) {
 			return match;
 		}
 
-		return getError(location, "No candidate for function call.");
+		return Value
+			.withValue(getError(location, "No candidate for function call."));
 	}
 
-	private Expression findCallable(Location location, Expression callee,
-	                                Expression[] args) {
-		if (auto asPolysemous = cast(PolysemousExpression) callee) {
-			return chooseOverload(location, asPolysemous.expressions, args);
+	private
+	Value findCallable(Location location, Value callee, Expression[] args) {
+		if (!callee.isConstant()) {
+			if (auto p = cast(PolysemousExpression) callee.expression) {
+				import std.algorithm, std.array;
+				auto candidates =
+					p.expressions.map!(e => Value.fromExpression(e)).array();
+				return chooseOverload(location, candidates, args);
+			}
 		}
 
 		auto type = callee.type.getCanonical();
@@ -1109,62 +1113,59 @@ public:
 		auto ar = AliasThisResolver!((identified) {
 			alias T = typeof(identified);
 			static if (is(T : Value)) {
-				return findCallable(location,
-				                    identified.getExpression(location), args);
+				return findCallable(location, identified, args);
 			} else {
-				return cast(Expression) null;
+				return Value();
 			}
 		})(pass);
 
 		auto results = ar
-			.resolve(location, Value.fromExpression(callee))
-			.filter!(e => e !is null && typeid(e) !is typeid(ErrorExpression))
-			.array();
+			.resolve(location, callee)
+			.filter!(v => !v.isNull() && v.type.kind != TypeKind.Error).array();
 
 		if (results.length == 1) {
 			return results[0];
 		}
 
 		import std.format;
-		return getError(
-			callee,
+		return callee.getError(
 			location,
 			format!"You must call function or delegates, not %s."(
-				callee.type.toString(context))
+				type.toString(context)),
 		);
 	}
 
-	private Expression handleCall(Location location, Expression callee,
-	                              Expression[] args) {
+	private
+	Expression handleCall(Location location, Value callee, Expression[] args) {
 		return
 			callCallable(location, findCallable(location, callee, args), args);
 	}
 
-	private static Function matchFunction(Expression e) {
-		if (auto ce = cast(ConstantExpression) e) {
-			if (auto fc = cast(FunctionConstant) ce.value) {
-				return fc.fun;
-			}
+	private static Function matchFunction(Value v) {
+		if (!v.isConstant()) {
+			return null;
 		}
 
-		return null;
+		auto fc = cast(FunctionConstant) v.constant;
+		return fc is null ? null : fc.fun;
 	}
 
-	private static Function matchFunctionOrDelegate(Expression e) {
-		if (auto f = matchFunction(e)) {
+	private static Function matchFunctionOrDelegate(Value v) {
+		if (auto f = matchFunction(v)) {
 			return f;
 		}
 
-		if (auto dge = cast(DelegateExpression) e) {
-			return dge.method;
+		if (v.isConstant()) {
+			return null;
 		}
 
-		return null;
+		auto dge = cast(DelegateExpression) v.expression;
+		return dge is null ? null : dge.method;
 	}
 
 	// XXX: This assume that callable is the right one,
 	//      but not all call sites do the check.
-	private Expression callCallable(Location location, Expression callee,
+	private Expression callCallable(Location location, Value callee,
 	                                Expression[] args) in {
 		auto k = callee.type.getCanonical().kind;
 		assert(k == TypeKind.Function || k == TypeKind.Error,
@@ -1172,7 +1173,7 @@ public:
 	} do {
 		auto t = callee.type.getCanonical();
 		if (t.kind == TypeKind.Error) {
-			return callee;
+			return callee.getExpression(location);
 		}
 
 		auto f = t.asFunctionType();
@@ -1186,8 +1187,9 @@ public:
 			Function fun = matchFunctionOrDelegate(callee);
 			if (fun is null) {
 				// Can't find the function, error.
-				return getError(callee, location,
-				                "Cannot identify called function.");
+				return callee
+					.getError(location, "Cannot identify called function.")
+					.getExpression(location);
 			}
 
 			auto start = args.length + f.contexts.length;
@@ -1195,14 +1197,16 @@ public:
 			auto params = fun.params[start .. stop];
 			foreach (p; params) {
 				if (p.value is null) {
-					return getError(callee, location,
-					                "Insufficient parameter count.");
+					return callee
+						.getError(location, "Insufficient parameter count.")
+						.getExpression(location);
 				}
 
 				args ~= p.value;
 			}
 		} else if (args.length > paramTypes.length && !f.isVariadic) {
-			return getError(callee, location, "Too many parameters.");
+			return callee.getError(location, "Too many parameters.")
+			             .getExpression(location);
 		}
 
 		import std.range;
@@ -1221,9 +1225,9 @@ public:
 		return buildCall(location, callee, args).getExpression(location);
 	}
 
-	public
-	Value buildCall(Location location, Expression callee, Expression[] args) {
-		auto call = build!CallExpression(location, callee, args);
+	public Value buildCall(Location location, Value callee, Expression[] args) {
+		auto call = build!CallExpression(location,
+		                                 callee.getExpression(location), args);
 
 		// A ref return is the address of what is returned.
 		auto c = cast(CallExpression) call;
@@ -1257,17 +1261,18 @@ public:
 
 					if (auto s = cast(OverloadSet) identified) {
 						auto m = chooseOverload(
-							e.location, s.set.map!(delegate Expression(s) {
+							e.location, s.set.map!(delegate Value(s) {
 								if (auto f = cast(Function) s) {
-									return new DelegateExpression(e.location,
-									                              hackForDg, f);
+									return Value.withValue(
+										new DelegateExpression(e.location,
+										                       hackForDg, f));
 								}
 
 								assert(0, "Not a constructor!");
 							}).array(), args);
 
 						// XXX: find a clean way to achieve this.
-						return (cast(DelegateExpression) m).method;
+						return matchFunctionOrDelegate(m);
 					}
 				}
 
@@ -1548,7 +1553,7 @@ public:
 		SymbolAnalyzer(pass).analyze(d, f);
 		scheduler.require(f);
 
-		return getFrom(location, f);
+		return getFrom(location, f).getExpression(location);
 	}
 
 	Expression visit(DelegateLiteral e) {

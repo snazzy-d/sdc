@@ -611,7 +611,7 @@ struct IdentifierPostProcessor(PostProcessKind K) {
 
 		if (f.params.length == ctxs.length) {
 			Expression[] args;
-			return ev.buildCall(location, value.getExpression(location), args);
+			return ev.buildCall(location, value, args);
 		}
 
 		import std.format;
