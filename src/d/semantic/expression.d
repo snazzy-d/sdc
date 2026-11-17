@@ -499,45 +499,6 @@ public:
 	}
 
 	/**
-	 * Returns the address of expr if it is an lvalue or null.
-	 */
-	Expression buildAddressOf(Expression expr) {
-		if (auto l = cast(LoadExpression) expr) {
-			return l.address;
-		}
-
-		if (auto ce = cast(ConstantExpression) expr) {
-			if (cast(FunctionConstant) ce.value) {
-				return expr;
-			}
-		}
-
-		if (auto pe = cast(PolysemousExpression) expr) {
-			Expression[] addrs;
-			foreach (e; pe.expressions) {
-				auto addr = buildAddressOf(e);
-				if (addr is null) {
-					continue;
-				}
-
-				addrs ~= addr;
-			}
-
-			if (addrs.length == 0) {
-				return null;
-			}
-
-			if (addrs.length == 1) {
-				return addrs[0];
-			}
-
-			return new PolysemousExpression(pe.location, addrs);
-		}
-
-		return null;
-	}
-
-	/**
 	 * Lower ++/-- to assignment:
 	 *  - ++e => e = e + 1,
 	 *  - e++ => (tmp = e, e = e + 1, tmp).
@@ -598,12 +559,63 @@ public:
 		Type type;
 		final switch (e.op) with (AstUnaryOp) {
 			case AddressOf:
-				auto addr = buildAddressOf(expr);
-				if (addr is null) {
-					return getError(expr, "Expected an lvalue.");
+				static Value getAddress(Location location, Value value) {
+					if (value.hasAddress()) {
+						return value.getAddress(location);
+					}
+
+					// The address of a function is the function itself.
+					if (value.isConstant()) {
+						auto f = cast(FunctionConstant) value.constant;
+						return f is null ? Value() : value;
+					}
+
+					// The address of an overload set is the overload set of
+					// the addresses of its members.
+					auto pe = cast(PolysemousExpression) value.expression;
+					if (pe is null) {
+						return Value();
+					}
+
+					Value[] addrs;
+					foreach (candidate; pe.expressions) {
+						auto l = candidate.location;
+						auto addr =
+							getAddress(l, Value.fromExpression(candidate));
+						if (!addr.isNull()) {
+							addrs ~= addr;
+						}
+					}
+
+					switch (addrs.length) {
+						case 0:
+							return Value();
+
+						case 1:
+							return addrs[0];
+
+						default:
+							import std.algorithm, std.array;
+							auto exprs =
+								addrs.map!(a => a.getExpression(location))
+								     .array();
+							return Value.withValue(
+								new PolysemousExpression(pe.location, exprs));
+					}
 				}
 
-				return addr;
+				auto location = e.expr.location;
+				auto value = Value.fromExpression(expr);
+				auto address = getAddress(location, value);
+				if (!address.isNull()) {
+					return address.getExpression(location);
+				}
+
+				import std.format;
+				auto message = format!"Can't take the address of the %s."(
+					describe(location, value));
+				return
+					value.getError(location, message).getExpression(location);
 
 			case Dereference:
 				auto c = expr.type.getCanonical();

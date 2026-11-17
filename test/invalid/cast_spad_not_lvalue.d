@@ -1,5 +1,5 @@
 //T error: cast_spad_not_lvalue.d:7:2:
-//T error: Expected an lvalue.
+//T error: Can't take the address of the temporary value cast(int) b.
 
 int main() {
 	byte b = 1;
