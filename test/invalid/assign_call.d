@@ -1,5 +1,5 @@
 //T error: assign_call.d:9:1:
-//T error: Expected an lvalue.
+//T error: Can't assign to the temporary value foo().
 
 int foo() {
 	return 0;

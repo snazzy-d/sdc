@@ -1,5 +1,5 @@
-//T error: assign_address_of_field.d:10:2:
-//T error: Expected an lvalue.
+//T error: assign_address_of_field.d:10:1:
+//T error: Can't assign to the temporary value &s.x.
 
 struct S {
 	int x;

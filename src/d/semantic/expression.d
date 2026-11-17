@@ -149,6 +149,14 @@ private:
 	 * Store a value, if what it is stored to can be written to.
 	 */
 	Expression buildAssign(Location location, Value lhs, Value rhs) {
+		// Check what is assigned to before what is assigned to it.
+		if (!lhs.hasAddress()) {
+			import std.format;
+			auto message =
+				format!"Can't assign to the %s."(describe(location, lhs));
+			return lhs.getError(location, message).getExpression(location);
+		}
+
 		auto addr = lhs.getAddress(location).getExpression(location);
 		rhs = buildImplicitCast(pass, location, lhs.type, rhs);
 
@@ -163,6 +171,34 @@ private:
 		return getError(
 			addr, location,
 			format!"Can't modify %s."(at.element.toString(context)));
+	}
+
+	// What a value is, and how it is written where it is.
+	private string describe(Location location, Value value) {
+		// What is evaluated before the value does not change what it is.
+		while (!value.isConstant()) {
+			auto chained = cast(ChainedValueExpression) value.expression;
+			if (chained is null) {
+				break;
+			}
+
+			value = chained.value;
+		}
+
+		string kind = "temporary value";
+		if (value.type.getCanonical().kind == TypeKind.Function) {
+			kind = "function";
+		} else if (value.isConstant()) {
+			kind = "constant";
+		} else if (cast(PolysemousExpression) value.expression) {
+			kind = "overload set";
+		} else if (auto v = cast(VariableExpression) value.expression) {
+			if (v.var.isFinal) {
+				kind = "final variable";
+			}
+		}
+
+		return kind ~ " " ~ location.getFullLocation(context).getSlice();
 	}
 
 	/**
@@ -203,14 +239,7 @@ private:
 				                                    rhs.value);
 
 			case Assign:
-				auto lhsExpr = lhs.getExpression();
-				auto addr = buildAddressOf(lhsExpr);
-				if (addr is null) {
-					return getError(lhsExpr, "Expected an lvalue.");
-				}
-
-				return
-					buildAssign(location, Value.withAddress(addr), rhs.value);
+				return buildAssign(lhs.location, lhs.value, rhs.value);
 
 			case Add, Sub:
 				auto isSub = op == Sub;

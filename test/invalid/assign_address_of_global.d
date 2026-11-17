@@ -1,5 +1,5 @@
 //T error: assign_address_of_global.d:7:1:
-//T error: Expected an lvalue.
+//T error: Can't assign to the constant &g.
 
 int g;
 
