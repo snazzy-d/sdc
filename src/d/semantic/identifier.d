@@ -105,7 +105,7 @@ public:
 		return postProcess(location, ii);
 	}
 
-	Identifiable buildCall(Location location, Identifier i, Expression[] args) {
+	Identifiable buildCall(Location location, Identifier i, Operand[] args) {
 		Identifiable ii;
 		if (auto ti = cast(TemplateInstantiation) i) {
 			ii = IdentifierVisitor(&this).resolve(ti, args);
@@ -124,7 +124,7 @@ public:
 		return SymbolPostProcessor(&this, location).visit(i);
 	}
 
-	Identifiable prepareCall(I)(Location location, I i, Expression[] args) {
+	Identifiable prepareCall(I)(Location location, I i, Operand[] args) {
 		return CallPostProcessor(&this, location, args).visit(i);
 	}
 
@@ -336,7 +336,7 @@ private:
 		}
 	}
 
-	Identifiable resolve(TemplateInstantiation i, Expression[] fargs)
+	Identifiable resolve(TemplateInstantiation i, Operand[] fargs)
 			// We don't want to resolve arguments with the same context we have here.
 			in(!hasPendingThis()) {
 		alias astapply = d.ast.identifier.apply;
@@ -478,9 +478,9 @@ struct IdentifierPostProcessor(PostProcessKind K) {
 	enum IsCall = K == PostProcessKind.Call;
 
 	static if (IsCall) {
-		Expression[] args;
+		Operand[] args;
 
-		this(IdentifierPass pass, Location location, Expression[] args) {
+		this(IdentifierPass pass, Location location, Operand[] args) {
 			this.pass = pass;
 			this.location = location;
 			this.args = args;

@@ -8,6 +8,7 @@ import d.ir.constant;
 import d.ir.expression;
 import d.ir.symbol;
 import d.ir.type;
+import d.ir.value;
 
 import source.location;
 
@@ -18,11 +19,11 @@ private:
 
 	Location location;
 	TemplateArgument[] targs;
-	Expression[] fargs;
+	Operand[] fargs;
 
 public:
 	this(SemanticPass pass, Location location, TemplateArgument[] targs,
-	     Expression[] fargs = []) {
+	     Operand[] fargs = []) {
 		this.pass = pass;
 		this.location = location;
 		this.targs = targs;
@@ -70,8 +71,8 @@ public:
 	}
 
 private:
-	bool matchArguments(Template t, TemplateArgument[] targs,
-	                    Expression[] fargs, TemplateArgument[] matchedArgs) in {
+	bool matchArguments(Template t, TemplateArgument[] targs, Operand[] fargs,
+	                    TemplateArgument[] matchedArgs) in {
 		assert(t.step == Step.Processed);
 		assert(t.parameters.length >= targs.length);
 		assert(matchedArgs.length == t.parameters.length);
@@ -91,7 +92,8 @@ private:
 
 		if (fargs.length == t.ifti.length) {
 			foreach (j, a; fargs) {
-				IftiTypeMatcher(pass, matchedArgs, a.type).visit(t.ifti[j]);
+				IftiTypeMatcher(pass, matchedArgs, a.value.type)
+					.visit(t.ifti[j]);
 			}
 		}
 

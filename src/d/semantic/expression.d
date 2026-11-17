@@ -374,8 +374,7 @@ private:
 				);
 
 				auto concat = pass.object.getArrayConcat();
-				auto args =
-					[lhs.getExpression(), appended.getExpression(rhs.location)];
+				auto args = [lhs, Operand(rhs.location, appended)];
 				auto callee = handleIFTI(location, concat, args);
 				return callCallable(location, callee, args);
 			}
@@ -684,6 +683,25 @@ public:
 		return build!ArrayLiteral(e.location, type.getSlice(), values);
 	}
 
+	private Operand[] buildArguments(AstExpression[] arguments) {
+		import std.algorithm, std.array;
+		return arguments
+			.map!(a => Operand(a.location, Value.fromExpression(visit(a))))
+			.array();
+	}
+
+	// Variadic arguments are passed as they are.
+	private Expression[] buildArguments(Operand[] args, ParamType[] params) {
+		auto exprs = new Expression[args.length];
+		foreach (i, arg; args) {
+			exprs[i] = (i < params.length)
+				? buildArgument(arg.location, arg.value, params[i])
+				: arg.getExpression();
+		}
+
+		return exprs;
+	}
+
 	Expression buildArgument(Location location, Value arg, ParamType pt) {
 		arg = buildImplicitCast(pass, location, pt, arg);
 
@@ -702,11 +720,10 @@ public:
 		Exact,
 	}
 
-	private auto matchArgument(Expression arg, ParamType param) {
+	private auto matchArgument(Value arg, ParamType param) {
 		// What has an address can be passed by ref.
-		auto value = Value.fromExpression(arg);
-		auto kind = value.hasAddress() ? ParamKind.Ref : ParamKind.Regular;
-		return matchArgument(value.type.getParamType(kind), param);
+		auto kind = arg.hasAddress() ? ParamKind.Ref : ParamKind.Regular;
+		return matchArgument(arg.type.getParamType(kind), param);
 	}
 
 	private auto matchArgument(ParamType type, ParamType param) {
@@ -750,9 +767,7 @@ public:
 	}
 
 	Expression visit(AstCallExpression c) {
-		import std.algorithm, std.array;
-		auto args = c.arguments.map!(a => visit(a)).array();
-
+		auto args = buildArguments(c.arguments);
 		auto location = c.location;
 		auto callee = c.callee;
 
@@ -794,8 +809,7 @@ public:
 	}
 
 	Expression visit(IdentifierCallExpression c) {
-		import std.algorithm, std.array;
-		auto args = c.arguments.map!(a => visit(a)).array();
+		auto args = buildArguments(c.arguments);
 
 		// XXX: Why are doing this here ?
 		// Shouldn't this be done in the identifier module ?
@@ -834,23 +848,19 @@ public:
 		import d.semantic.type;
 		auto t = TypeVisitor(pass).visit(e.type);
 
-		import std.algorithm, std.array;
-		auto args = e.arguments.map!(a => visit(a)).array();
-
+		auto args = buildArguments(e.arguments);
 		return callType(e.location, e.location, t, args);
 	}
 
 	private Expression callType(Location location, Location calleeLoc,
-	                            Type callee, Expression[] args) {
+	                            Type callee, Operand[] args) {
 		auto t = callee.getCanonical();
 		switch (t.kind) with (TypeKind) {
 			case Builtin:
 				if (args.length == 1) {
 					auto arg = args[0];
-
-					auto argument = Value.fromExpression(arg);
-					argument = buildImplicitCast(pass, location, t, argument);
-
+					auto argument =
+						buildImplicitCast(pass, location, t, arg.value);
 					return argument.getExpression(arg.location);
 				}
 
@@ -885,14 +895,14 @@ public:
 
 	private
 	Expression callCtor(Location location, Location calleeLoc, Value thisValue,
-	                    Expression[] args) in(thisValue.type.isAggregate()) {
+	                    Operand[] args) in(thisValue.type.isAggregate()) {
 		auto ctor = findCtor(location, calleeLoc, thisValue, args);
 		return callCallable(location, ctor, args);
 	}
 
 	// XXX: factorize with NewExpression
 	private Value findCtor(Location location, Location calleeLoc,
-	                       Value thisValue, Expression[] args) in {
+	                       Value thisValue, Operand[] args) in {
 		import std.format;
 		assert(thisValue.type.isAggregate(),
 		       format!"%s is not an aggregate!"(thisValue.toString(context)));
@@ -938,7 +948,7 @@ public:
 		})();
 	}
 
-	private Value handleIFTI(Location location, Template t, Expression[] args) {
+	private Value handleIFTI(Location location, Template t, Operand[] args) {
 		import d.semantic.dtemplate;
 		auto i = TemplateInstancier(pass, location, [], args).visit(t);
 
@@ -961,7 +971,7 @@ public:
 	}
 
 	private Expression callOverloadSet(Location location, OverloadSet s,
-	                                   Expression[] args) {
+	                                   Operand[] args) {
 		import std.algorithm, std.array;
 		return callCallable(location, chooseOverload(location, s.set.map!((s) {
 			pass.scheduler.require(s, Step.Signed);
@@ -986,7 +996,7 @@ public:
 
 	// XXX: Take a range instead of an array.
 	private Value chooseOverload(Location location, Value[] candidates,
-	                             Expression[] args) {
+	                             Operand[] args) {
 		import std.algorithm, std.range;
 		auto cds =
 			candidates.map!(e => findCallable(location, e, args)).filter!((e) {
@@ -1015,7 +1025,7 @@ public:
 
 			auto candidateLevel = MatchLevel.Exact;
 			foreach (arg, param; lockstep(args, funType.parameters)) {
-				auto argLevel = matchArgument(arg, param);
+				auto argLevel = matchArgument(arg.value, param);
 
 				// If we don't match high enough.
 				if (argLevel < level) {
@@ -1081,7 +1091,7 @@ public:
 	}
 
 	private
-	Value findCallable(Location location, Value callee, Expression[] args) {
+	Value findCallable(Location location, Value callee, Operand[] args) {
 		if (!callee.isConstant()) {
 			if (auto p = cast(PolysemousExpression) callee.expression) {
 				import std.algorithm, std.array;
@@ -1124,7 +1134,7 @@ public:
 	}
 
 	private
-	Expression handleCall(Location location, Value callee, Expression[] args) {
+	Expression handleCall(Location location, Value callee, Operand[] args) {
 		return
 			callCallable(location, findCallable(location, callee, args), args);
 	}
@@ -1154,7 +1164,7 @@ public:
 	// XXX: This assume that callable is the right one,
 	//      but not all call sites do the check.
 	private Expression callCallable(Location location, Value callee,
-	                                Expression[] args) in {
+	                                Operand[] args) in {
 		auto k = callee.type.getCanonical().kind;
 		assert(k == TypeKind.Function || k == TypeKind.Error,
 		       callee.toString(context));
@@ -1190,27 +1200,26 @@ public:
 						.getExpression(location);
 				}
 
-				args ~= p.value;
+				auto defaultValue = p.value;
+				args ~= Operand(defaultValue.location,
+				                Value.fromExpression(defaultValue));
 			}
 		} else if (args.length > paramTypes.length && !f.isVariadic) {
 			return callee.getError(location, "Too many parameters.")
 			             .getExpression(location);
 		}
 
-		import std.range;
-		foreach (ref arg, pt; lockstep(args, paramTypes)) {
-			arg = buildArgument(arg.location, Value.fromExpression(arg), pt);
-		}
+		auto exprs = buildArguments(args, paramTypes);
 
 		// If this is an intrinsic, create an intrinsic expression.
 		if (auto fun = matchFunction(callee)) {
 			if (auto i = fun.intrinsicID) {
 				return build!IntrinsicExpression(location, returnType.getType(),
-				                                 i, args);
+				                                 i, exprs);
 			}
 		}
 
-		return buildCall(location, callee, args).getExpression(location);
+		return buildCall(location, callee, exprs).getExpression(location);
 	}
 
 	public Value buildCall(Location location, Value callee, Expression[] args) {
@@ -1226,8 +1235,7 @@ public:
 
 	// XXX: factorize with findCtor
 	Expression visit(AstNewExpression e) {
-		import std.algorithm, std.array;
-		auto args = e.arguments.map!(a => visit(a)).array();
+		auto args = buildArguments(e.arguments);
 
 		import d.semantic.type;
 		auto type = TypeVisitor(pass).visit(e.type);
@@ -1248,6 +1256,7 @@ public:
 					}
 
 					if (auto s = cast(OverloadSet) identified) {
+						import std.algorithm, std.array;
 						auto m = chooseOverload(
 							e.location, s.set.map!(delegate Value(s) {
 								if (auto f = cast(Function) s) {
@@ -1270,17 +1279,14 @@ public:
 		// First parameter is compiler magic.
 		auto parameters = ctor.type.parameters[1 .. $];
 
-		import std.range;
 		assert(args.length >= parameters.length);
-		foreach (ref arg, pt; lockstep(args, parameters)) {
-			arg = buildArgument(arg.location, Value.fromExpression(arg), pt);
-		}
+		auto exprs = buildArguments(args, parameters);
 
 		if (type.getCanonical().kind != TypeKind.Class) {
 			type = type.getPointer();
 		}
 
-		return build!NewExpression(e.location, type, di, ctor, args);
+		return build!NewExpression(e.location, type, di, ctor, exprs);
 	}
 
 	Value getThis(Location location) {
