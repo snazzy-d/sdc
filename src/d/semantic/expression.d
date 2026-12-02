@@ -17,6 +17,18 @@ import source.location;
 
 import source.exception;
 
+/**
+ * An operand of an operation, with where it is.
+ */
+struct Operand {
+	Location location;
+	Value value;
+
+	Expression getExpression() {
+		return value.getExpression(location);
+	}
+}
+
 struct ExpressionVisitor {
 	private SemanticPass pass;
 	alias pass this;
@@ -156,32 +168,25 @@ private:
 	/**
 	 * Cast both operands of an operation to the type of the operation.
 	 */
-	void castOperands(alias buildCast)(Type type, ref Expression lhs,
-	                                   ref Expression rhs) {
-		auto lv = Value.fromExpression(lhs);
-		auto rv = Value.fromExpression(rhs);
-
-		lv = buildCast(pass, lhs.location, type, lv);
-		rv = buildCast(pass, rhs.location, type, rv);
-
-		lhs = lv.getExpression(lhs.location);
-		rhs = rv.getExpression(rhs.location);
+	void castOperands(alias buildCast)(Type type, ref Operand lhs,
+	                                   ref Operand rhs) {
+		lhs.value = buildCast(pass, lhs.location, type, lhs.value);
+		rhs.value = buildCast(pass, rhs.location, type, rhs.value);
 	}
 
-	Expression buildBinary(Location location, AstBinaryOp op, Expression lhs,
-	                       Expression rhs) {
+	Expression buildBinary(Location location, AstBinaryOp op, Operand lhs,
+	                       Operand rhs) {
 		if (op.isOpAssign()) {
-			auto lhsRef = getReference(lhs.location, Value.fromExpression(lhs));
+			auto lhsRef = getReference(lhs.location, lhs.value);
+			auto rhsFinal = getFinal(rhs.location, rhs.value);
 
-			auto rhsLocation = rhs.location;
-			auto rhsFinal = getFinal(rhsLocation, Value.fromExpression(rhs));
-			rhs = rhsFinal.getExpression(rhsLocation);
-
-			auto type = lhs.type;
-			auto llhs =
+			auto type = lhs.value.type;
+			auto chained =
 				build!ChainedValueExpression(location, rhsFinal, lhsRef);
+			auto llhs = Operand(lhs.location, Value.withValue(chained));
 
-			auto e = buildBinary(location, op.getBaseOp(), llhs, rhs);
+			auto e = buildBinary(location, op.getBaseOp(), llhs,
+			                     Operand(rhs.location, rhsFinal));
 
 			auto result = Value.fromExpression(e);
 			result = buildExplicitCast(pass, location, type, result);
@@ -194,25 +199,25 @@ private:
 		ICmpOp icmpop;
 		final switch (op) with (AstBinaryOp) {
 			case Comma:
-				return build!ChainedValueExpression(
-					location, Value.fromExpression(lhs),
-					Value.fromExpression(rhs));
+				return build!ChainedValueExpression(location, lhs.value,
+				                                    rhs.value);
 
 			case Assign:
-				auto addr = buildAddressOf(lhs);
+				auto lhsExpr = lhs.getExpression();
+				auto addr = buildAddressOf(lhsExpr);
 				if (addr is null) {
-					return getError(lhs, "Expected an lvalue.");
+					return getError(lhsExpr, "Expected an lvalue.");
 				}
 
-				return buildAssign(location, Value.withAddress(addr),
-				                   Value.fromExpression(rhs));
+				return
+					buildAssign(location, Value.withAddress(addr), rhs.value);
 
 			case Add, Sub:
 				auto isSub = op == Sub;
 				auto isAdd = op == Add;
 
-				auto lct = lhs.type.getCanonical();
-				auto rct = rhs.type.getCanonical();
+				auto lct = lhs.value.type.getCanonical();
+				auto rct = rhs.value.type.getCanonical();
 
 				auto isLPtr = lct.kind == TypeKind.Pointer;
 				auto isRPtr = rct.kind == TypeKind.Pointer;
@@ -233,8 +238,8 @@ private:
 				// Pointer arithmetic.
 				if (!isRPtr) {
 					auto t = pass.object.getSizeT().type;
-					auto offset = Value.fromExpression(rhs);
-					offset = buildImplicitCast(pass, rhs.location, t, offset);
+					auto offset =
+						buildImplicitCast(pass, rhs.location, t, rhs.value);
 
 					auto index = offset.getExpression(rhs.location);
 					if (isSub) {
@@ -242,7 +247,8 @@ private:
 						                              UnaryOp.Minus, index);
 					}
 
-					return build!PointerIndexExpression(location, lhs, index);
+					return build!PointerIndexExpression(
+						location, lhs.getExpression(), index);
 				}
 
 				// Pointer difference.
@@ -250,8 +256,9 @@ private:
 					auto t = pass.object.getPtrDiffT().type;
 					castOperands!buildExplicitCast(t, lhs, rhs);
 
-					auto d = build!BinaryExpression(location, t, BinaryOp.Sub,
-					                                lhs, rhs);
+					auto d = build!BinaryExpression(
+						location, t, BinaryOp.Sub, lhs.getExpression(),
+						rhs.getExpression());
 
 					import d.semantic.typepromotion;
 					auto etype = getPromotedType(pass, location, lct, rct);
@@ -265,7 +272,8 @@ private:
 					                              esize);
 				}
 
-				return getError(rhs, lhs, location, "Invalid operand types.");
+				return getError(rhs.value, lhs.value, location,
+				                "Invalid operand types.");
 
 			case Mul, Pow:
 				goto TransparentBinaryOp;
@@ -277,7 +285,8 @@ private:
 
 			case Div, Rem:
 				import d.semantic.typepromotion;
-				type = getPromotedType(pass, location, lhs.type, rhs.type);
+				type = getPromotedType(pass, location, lhs.value.type,
+				                       rhs.value.type);
 
 				auto bt = type.builtin;
 				auto signed = isIntegral(bt) && isSigned(bt);
@@ -294,13 +303,15 @@ private:
 
 			PromotedBinaryOp:
 				import d.semantic.typepromotion;
-				type = getPromotedType(pass, location, lhs.type, rhs.type);
+				type = getPromotedType(pass, location, lhs.value.type,
+				                       rhs.value.type);
 
 				goto CastBinaryOp;
 
 			case SignedRightShift:
 				import d.semantic.typepromotion;
-				type = getPromotedType(pass, location, lhs.type, rhs.type);
+				type = getPromotedType(pass, location, lhs.value.type,
+				                       rhs.value.type);
 
 				auto bt = type.builtin;
 				bop = (isIntegral(bt) && isSigned(bt))
@@ -325,26 +336,29 @@ private:
 				goto BuildBinaryOp;
 
 			BuildBinaryOp:
-				return build!BinaryExpression(location, type, bop, lhs, rhs);
+				return build!BinaryExpression(
+					location, type, bop, lhs.getExpression(),
+					rhs.getExpression());
 
 			case Concat: {
-				type = lhs.type;
+				type = lhs.value.type;
 				if (type.getCanonical().kind != TypeKind.Slice) {
-					return getError(lhs, "Expected a slice.");
+					return
+						getError(lhs.value, lhs.location, "Expected a slice.");
 				}
 
-				auto appended = Value.fromExpression(rhs);
-				appended = buildImplicitCast(
+				auto appended = buildImplicitCast(
 					pass,
 					rhs.location,
-					(rhs.type.getCanonical().kind == TypeKind.Slice)
+					(rhs.value.type.getCanonical().kind == TypeKind.Slice)
 						? type
 						: type.element,
-					appended,
+					rhs.value,
 				);
 
 				auto concat = pass.object.getArrayConcat();
-				auto args = [lhs, appended.getExpression(rhs.location)];
+				auto args =
+					[lhs.getExpression(), appended.getExpression(rhs.location)];
 				auto callee = handleIFTI(location, concat, args);
 				return callCallable(location, callee, args);
 			}
@@ -387,10 +401,12 @@ private:
 
 			HandleICmp:
 				import d.semantic.typepromotion;
-				type = getPromotedType(pass, location, lhs.type, rhs.type);
+				type = getPromotedType(pass, location, lhs.value.type,
+				                       rhs.value.type);
 				castOperands!buildImplicitCast(type, lhs, rhs);
 
-				return build!ICmpExpression(location, icmpop, lhs, rhs);
+				return build!ICmpExpression(
+					location, icmpop, lhs.getExpression(), rhs.getExpression());
 
 			case In:
 			case NotIn:
@@ -410,7 +426,9 @@ private:
 
 public:
 	Expression visit(AstBinaryExpression e) {
-		return buildBinary(e.location, e.op, visit(e.lhs), visit(e.rhs));
+		auto lhs = Operand(e.lhs.location, Value.fromExpression(visit(e.lhs)));
+		auto rhs = Operand(e.rhs.location, Value.fromExpression(visit(e.rhs)));
+		return buildBinary(e.location, e.op, lhs, rhs);
 	}
 
 	Expression visit(AstTernaryExpression e) {
@@ -508,13 +526,13 @@ public:
 		auto operand = getReference(location, Value.fromExpression(expr));
 
 		import d.ir.constant;
-		auto one = new ConstantExpression(
-			loc, new IntegerConstant(1, Type.get(BuiltinType.Int).builtin));
+		auto one = new IntegerConstant(1, BuiltinType.Int);
 
 		// Post-inc/dec: snapshot the old value, then assign
 		// e = old +/- 1, returning the old value.
 		auto old = isPre ? operand : getFinal(location, operand);
-		auto add = buildBinary(loc, op, old.getExpression(location), one);
+		auto add = buildBinary(loc, op, Operand(location, old),
+		                       Operand(loc, Value.withValue(one)));
 
 		auto sum = Value.fromExpression(add);
 		sum = buildExplicitCast(pass, loc, type, sum);
@@ -1313,9 +1331,16 @@ public:
 		}
 
 		auto sizeType = pass.object.getSizeT().type;
-		auto first = visit(e.first[0]);
-		auto second = visit(e.second[0]);
-		castOperands!buildImplicitCast(sizeType, first, second);
+		auto firstExpr = e.first[0];
+		auto secondExpr = e.second[0];
+		auto firstBound =
+			Operand(firstExpr.location, Value.fromExpression(visit(firstExpr)));
+		auto secondBound = Operand(secondExpr.location,
+		                           Value.fromExpression(visit(secondExpr)));
+		castOperands!buildImplicitCast(sizeType, firstBound, secondBound);
+
+		auto first = firstBound.getExpression();
+		auto second = secondBound.getExpression();
 
 		switch (t.kind) with (TypeKind) {
 			case Pointer:

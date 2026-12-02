@@ -1,4 +1,4 @@
-//T error: assign_address_of_global.d:7:2:
+//T error: assign_address_of_global.d:7:1:
 //T error: Expected an lvalue.
 
 int g;
