@@ -554,12 +554,7 @@ struct SymbolAnalyzer {
 		import d.semantic.sizeof;
 		SizeofVisitor(pass).visit(value.type);
 
-		if (v.isRef) {
-			// Ref variables store the address of their initializer.
-			import d.semantic.expression : ExpressionVisitor;
-			auto address = ExpressionVisitor(pass).buildAddressOf(v.value);
-			assert(address !is null, "Ref initializer isn't an lvalue.");
-		}
+		assert(!v.isRef, "Ref variables are not supported.");
 
 		v.value = value.getExpression(location);
 		v.mangle = v.name;
