@@ -1,5 +1,5 @@
-//T error: cycle_struct_pair.d:8:3:
-//T error: a depends on itself.
+//T error: cycle_struct_pair.d:4:3:
+//T error: The field b depends on itself, through the field a.
 struct A {
 	B b;
 }

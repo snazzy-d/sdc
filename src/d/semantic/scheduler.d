@@ -80,14 +80,15 @@ final class Scheduler {
 			// Each process that does not have what it waits for yields to the
 			// one waiting on it. If this reaches the blocker, none of them
 			// ever will.
-			if (blocker is Fiber.getThis()) {
-				import source.exception, std.format;
-				throw new CompileException(
-					s.location,
-					format!"%s depends on itself."(
-						s.name.toString(pass.context))
-				);
+			auto current = cast(Process) Fiber.getThis();
+			assert(current !is null, "Only processes wait on processes.");
+
+			auto requirement = Requirement(s, step);
+			if (blocker is current) {
+				throw getLoopError(current, requirement);
 			}
+
+			current.requirement = requirement;
 
 			/+
 			import std.stdio;
@@ -105,6 +106,71 @@ final class Scheduler {
 			// +/
 			Fiber.yield();
 		}
+	}
+
+	// What depends on itself, and through what, in the order each depends on
+	// the next. Each process in the loop waits for what the next one analyzes,
+	// so following the requirements from the current process leads back to
+	// it.
+	private auto getLoopError(Process current, Requirement r) {
+		string[] through;
+		for (auto p = processes[r.symbol]; p !is current;
+		     p = processes[r.symbol]) {
+			through ~= describe(r);
+			r = p.requirement;
+		}
+
+		import std.format;
+		auto message = format!"%s depends on itself"(describe(r));
+		if (through.length == 0) {
+			message = capitalize(message) ~ ".";
+		} else {
+			auto last = through[$ - 1];
+			auto list = (through.length == 1)
+				? last
+				: through[0 .. $ - 1].join(", ") ~ " and " ~ last;
+
+			message = format!"%s, through %s."(capitalize(message), list);
+		}
+
+		import source.exception;
+		return new CompileException(r.symbol.location, message);
+	}
+
+	// What is worked out for the symbol to reach the step.
+	private string describe(Requirement r) {
+		auto s = r.symbol;
+		auto name = s.name.toString(pass.context);
+		if (cast(Function) s) {
+			return (r.step == Step.Signed)
+				? "the return type of " ~ name
+				: "the function " ~ name;
+		}
+
+		if (cast(Aggregate) s) {
+			return (r.step == Step.Signed)
+				? "the layout of " ~ name
+				: "the members of " ~ name;
+		}
+
+		if (cast(Field) s) {
+			return "the field " ~ name;
+		}
+
+		if (cast(ManifestConstant) s) {
+			return "the constant " ~ name;
+		}
+
+		if (cast(Variable) s || cast(GlobalVariable) s) {
+			return "the variable " ~ name;
+		}
+
+		return name;
+	}
+
+	private static string capitalize(string s) {
+		import std.ascii;
+		return toUpper(s[0]) ~ s[1 .. $];
 	}
 
 	void require(R)(R syms, Step step = LastStep) if (isSymbolRange!R) {
@@ -181,6 +247,9 @@ final class Process : Fiber {
 
 	SemanticPass pass;
 
+	// What this process requires, when it yielded.
+	Requirement requirement;
+
 	this(SemanticPass pass) {
 		this.pass = pass;
 
@@ -195,6 +264,21 @@ final class Process : Fiber {
 			pass.state = state;
 			SymbolAnalyzer(pass).analyze(d, s);
 		});
+	}
+}
+
+struct Requirement {
+	import std.bitmanip;
+	mixin(taggedClassRef!(
+		// sdfmt off
+		Symbol, "symbol",
+		Step, "step", 2,
+		// sdfmt on
+	));
+
+	this(Symbol symbol, Step step) {
+		this.symbol = symbol;
+		this.step = step;
 	}
 }
 
