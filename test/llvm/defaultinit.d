@@ -105,6 +105,20 @@ int* pointer() {
 	return p;
 }
 
+// CHECK-LABEL: define { i64, ptr } @_D11defaultinit5sliceFMZAi(
+// CHECK-SAME: ) #[[ATTR0]] {
+// CHECK-NEXT:    [[S:%.*]] = alloca { i64, ptr }, align 8
+// CHECK-NEXT:    br label %[[ENTRY:.*]]
+// CHECK:       [[ENTRY]]:
+// CHECK-NEXT:    store { i64, ptr } zeroinitializer, ptr [[S]], align 8
+// CHECK-NEXT:    [[TMP1:%.*]] = load { i64, ptr }, ptr [[S]], align 8
+// CHECK-NEXT:    ret { i64, ptr } [[TMP1]]
+//
+int[] slice() {
+	int[] s;
+	return s;
+}
+
 // CHECK-LABEL: define [3 x i32] @_D11defaultinit5arrayFMZG3i(
 // CHECK-SAME: ) #[[ATTR0]] {
 // CHECK-NEXT:    [[A:%.*]] = alloca [3 x i32], align 4

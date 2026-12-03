@@ -90,7 +90,7 @@ struct InitBuilder {
 	Constant visitSliceOf(Type t) {
 		auto sizet = pass.object.getSizeT().type.builtin;
 		Constant[] init =
-			[new NullConstant(t.getPointer()), new IntegerConstant(0, sizet)];
+			[new IntegerConstant(0, sizet), new NullConstant(t.getPointer())];
 
 		return new SplatConstant(t.getSlice(), init);
 	}

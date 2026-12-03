@@ -92,3 +92,15 @@ unittest global_evaluate {
 	assert(immutableSized.length == 3);
 	assert(mixedIn == 7);
 }
+
+int[] globalSlice;
+
+unittest global_slice {
+	assert(globalSlice.length == 0);
+	assert(globalSlice.ptr is null);
+
+	int[2] array = [1, 2];
+	globalSlice = array[0 .. 2];
+	assert(globalSlice.length == 2);
+	assert(globalSlice[1] == 2);
+}
