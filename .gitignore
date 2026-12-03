@@ -5,7 +5,6 @@
 *.ll
 *.bc
 *.s
-*.bin
 a.out
 
 # Backup files

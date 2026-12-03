@@ -9,7 +9,8 @@ import util;
 
 immutable SDC = "bin/sdc";
 
-immutable EXE_EXTENSION = ".bin";
+// Tests are built out of the source tree, with the other build products.
+immutable BUILD_DIR = "obj";
 
 // A test that takes longer than this is assumed to never finish.
 enum Timeout = 300;
@@ -147,11 +148,13 @@ struct Task {
 		auto dir = dirName(name);
 		auto file = baseName(name);
 
-		string exeName = file ~ EXE_EXTENSION;
-		string fullExeName = dir ~ "/" ~ exeName;
+		auto buildDir = getAbsolutePath(buildPath(BUILD_DIR, dir));
+		mkdirRecurse(buildDir);
+
+		auto exeName = buildPath(buildDir, stripExtension(file));
 		scope(exit) {
-			if (exists(fullExeName)) {
-				remove(fullExeName);
+			if (exists(exeName)) {
+				remove(exeName);
 			}
 		}
 
@@ -189,13 +192,13 @@ struct Task {
 		}
 
 		assert(expectedToCompile);
-		if (!exists(fullExeName)) {
+		if (!exists(exeName)) {
 			stderr.writefln("%s: expected %s to be generated, but it wasn't",
 			                name, exeName);
 			return TestResult(name, false, hasPassed);
 		}
 
-		auto run = executeWithTimeout(["./" ~ exeName], dir);
+		auto run = executeWithTimeout([exeName], dir);
 		if (run.timedOut) {
 			stderr.writefln("%s: execution timed out.", name);
 			return TestResult(name, false, hasPassed);
