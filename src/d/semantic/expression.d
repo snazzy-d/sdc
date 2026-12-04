@@ -1220,22 +1220,18 @@ public:
 			}
 		}
 
-		return buildCall(location, callee, args);
+		return buildCall(location, callee, args).getExpression(location);
 	}
 
-	public Expression buildCall(Location location, Expression callee,
-	                            Expression[] args) {
-		bool refReturn = false;
+	public
+	Value buildCall(Location location, Expression callee, Expression[] args) {
 		auto call = build!CallExpression(location, callee, args);
-		if (auto c = cast(CallExpression) call) {
-			refReturn = c.refReturn;
-		}
 
-		if (!refReturn) {
-			return call;
-		}
-
-		return build!LoadExpression(location, call.type.element, call);
+		// A ref return is the address of what is returned.
+		auto c = cast(CallExpression) call;
+		return (c !is null && c.refReturn)
+			? Value.withAddress(call)
+			: Value.withValue(call);
 	}
 
 	// XXX: factorize with findCtor
