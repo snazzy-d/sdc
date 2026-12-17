@@ -61,36 +61,41 @@ string toCharLit(char c) {
 }
 
 auto stringify(string s) {
-	import std.algorithm, std.format, std.string;
-	return format!`"%-(%s%)"`(s.representation.map!(c => toCharLit(c)));
+	string ret = "\"";
+	foreach (char c; s) {
+		ret ~= toCharLit(c);
+	}
+
+	return ret ~ "\"";
 }
 
 auto getLexingCode(string fun, string[] rtArgs, string base) {
-	import std.format;
-	auto args = format!"(%-(%s, %))"(rtArgs);
+	import std.array;
+	auto args = "(" ~ rtArgs.join(", ") ~ ")";
 
 	static getFun(string fun, string base) {
-		return format!"%s!%s"(fun, stringify(base));
+		return fun ~ "!" ~ stringify(base);
 	}
 
 	switch (fun[0]) {
 		case '-':
-			return format!"
-				%s%s;
-				continue;"(getFun(fun[1 .. $], base), args);
+			return "
+				" ~ getFun(fun[1 .. $], base) ~ args ~ ";
+				continue;";
 
 		case '?':
-			return format!"
-				auto t = lex%s%s;
-				if (skip%1$s(t)) {
+			auto f = getFun(fun[1 .. $], base);
+			return "
+				auto t = lex" ~ f ~ args ~ ";
+				if (skip" ~ f ~ "(t)) {
 					continue;
 				}
 
-				return t;"(getFun(fun[1 .. $], base), args);
+				return t;";
 
 		default:
-			return format!"
-				return %s%s;"(getFun(fun, base), args);
+			return "
+				return " ~ getFun(fun, base) ~ args ~ ";";
 	}
 }
 
@@ -110,10 +115,9 @@ string lexerMixin(string[string] ids, string def, string[] rtArgs,
 		switch(frontChar) {";
 
 	foreach (c, subids; nextLevel) {
-		import std.format;
-		ret ~= format!"
-			case '%s':
-				popChar();"(toCharLit(c));
+		ret ~= "
+			case '" ~ toCharLit(c) ~ "':
+				popChar();";
 
 		auto newBase = base ~ c;
 		if (subids.length == 1) {
@@ -127,11 +131,10 @@ string lexerMixin(string[string] ids, string def, string[] rtArgs,
 	}
 
 	if (base == "" || base[$ - 1] < 0x80) {
-		import std.format;
-		ret ~= format!"
-			default:%s
+		ret ~= "
+			default:" ~ getLexingCode(defaultFun, rtArgs, base) ~ "
 		}
-		"(getLexingCode(defaultFun, rtArgs, base));
+		";
 	} else {
 		ret ~= "
 			default:
