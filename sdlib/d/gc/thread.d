@@ -308,7 +308,9 @@ private:
 			retry = true;
 
 			import d.gc.signal;
-			suspendThread(tc);
+			if (suspendThread(tc) != 0) {
+				tc.state.cancelNotification();
+			}
 		}
 
 		mStats.lock();

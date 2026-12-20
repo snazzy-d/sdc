@@ -62,6 +62,20 @@ public:
 		}
 	}
 
+	// The thread was not signaled, so it does not need to know it must
+	// suspend. If it already reacted to an earlier signal, this is a noop.
+	void cancelNotification() {
+		auto s = state.load();
+		while (status(s) == SuspendState.Notified) {
+			auto n = s - SuspendState.Notified;
+			assert(status(n) == SuspendState.None);
+
+			if (state.casWeak(s, n)) {
+				break;
+			}
+		}
+	}
+
 	void detach() {
 		auto s = state.load();
 		while (true) {
@@ -210,6 +224,43 @@ unittest busy {
 
 	checkForState(SuspendState.None);
 	checkForState(SuspendState.Notified);
+}
+
+unittest cancelNotification {
+	ThreadState s;
+
+	void check(SuspendState ss, bool busy) {
+		assert(s.suspendState == ss);
+		assert(s.busy == busy);
+	}
+
+	s.notify();
+	check(SuspendState.Notified, false);
+
+	s.cancelNotification();
+	check(SuspendState.None, false);
+
+	// The thread stays busy.
+	s.notify();
+	s.enterBusyState();
+	s.enterBusyState();
+	check(SuspendState.Notified, true);
+
+	s.cancelNotification();
+	check(SuspendState.None, true);
+
+	assert(!s.exitBusyState());
+	assert(!s.exitBusyState());
+	check(SuspendState.None, false);
+
+	// A thread that already reacted to a signal is left alone.
+	s.notify();
+	s.enterBusyState();
+	assert(!s.onSuspendSignal());
+	check(SuspendState.Delayed, true);
+
+	s.cancelNotification();
+	check(SuspendState.Delayed, true);
 }
 
 unittest suspend {
