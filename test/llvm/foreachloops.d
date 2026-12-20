@@ -33,7 +33,7 @@
 // CHECK-NEXT:    call void @__sd_array_outofbounds({ i64, ptr } { i64 14, ptr @.str }, i32 50)
 // CHECK-NEXT:    unreachable
 // CHECK:       [[BOUND_OK]]:
-// CHECK-NEXT:    [[TMP9:%.*]] = getelementptr inbounds i32, ptr [[ARR]], i64 [[TMP7]]
+// CHECK-NEXT:    [[TMP9:%.*]] = getelementptr inbounds [4 x i8], ptr [[ARR]], i64 [[TMP7]]
 // CHECK-NEXT:    [[TMP10:%.*]] = load i32, ptr [[TMP9]], align 4
 // CHECK-NEXT:    store i32 [[TMP10]], ptr [[X]], align 4
 // CHECK-NEXT:    [[TMP11:%.*]] = load i32, ptr [[X]], align 4
@@ -81,7 +81,7 @@ int test_foreach_array(int[10] arr) {
 // CHECK-NEXT:    call void @__sd_array_outofbounds({ i64, ptr } { i64 14, ptr @.str }, i32 98)
 // CHECK-NEXT:    unreachable
 // CHECK:       [[BOUND_OK]]:
-// CHECK-NEXT:    [[TMP8:%.*]] = getelementptr inbounds i32, ptr [[ARR]], i64 [[TMP6]]
+// CHECK-NEXT:    [[TMP8:%.*]] = getelementptr inbounds [4 x i8], ptr [[ARR]], i64 [[TMP6]]
 // CHECK-NEXT:    [[TMP9:%.*]] = load i32, ptr [[TMP8]], align 4
 // CHECK-NEXT:    store i32 [[TMP9]], ptr [[X]], align 4
 // CHECK-NEXT:    [[TMP10:%.*]] = load i32, ptr [[X]], align 4
@@ -121,7 +121,7 @@ int test_foreach_reverse_array(int[10] arr) {
 // CHECK-NEXT:    br label %[[LOOP_TEST]]
 // CHECK:       [[LOOP_TEST]]:
 // CHECK-NEXT:    [[TMP4:%.*]] = load i64, ptr [[TMP1]], align 8
-// CHECK-NEXT:    [[TMP5:%.*]] = getelementptr inbounds nuw { i64, ptr }, ptr [[SLICE]], i32 0, i32 0
+// CHECK-NEXT:    [[TMP5:%.*]] = getelementptr inbounds nuw i8, ptr [[SLICE]], i64 0
 // CHECK-NEXT:    [[TMP6:%.*]] = load i64, ptr [[TMP5]], align 8
 // CHECK-NEXT:    [[TMP7:%.*]] = icmp ult i64 [[TMP4]], [[TMP6]]
 // CHECK-NEXT:    br i1 [[TMP7]], label %[[LOOP_BODY:.*]], label %[[LOOP_EXIT:.*]]
@@ -136,7 +136,7 @@ int test_foreach_reverse_array(int[10] arr) {
 // CHECK-NEXT:    call void @__sd_array_outofbounds({ i64, ptr } { i64 14, ptr @.str }, i32 153)
 // CHECK-NEXT:    unreachable
 // CHECK:       [[BOUND_OK]]:
-// CHECK-NEXT:    [[TMP11:%.*]] = getelementptr inbounds i32, ptr [[DOTPTR]], i64 [[TMP9]]
+// CHECK-NEXT:    [[TMP11:%.*]] = getelementptr inbounds [4 x i8], ptr [[DOTPTR]], i64 [[TMP9]]
 // CHECK-NEXT:    [[TMP12:%.*]] = load i32, ptr [[TMP11]], align 4
 // CHECK-NEXT:    store i32 [[TMP12]], ptr [[X]], align 4
 // CHECK-NEXT:    [[TMP13:%.*]] = load i32, ptr [[X]], align 4
@@ -167,7 +167,7 @@ int test_foreach_slice(int[] slice) {
 // CHECK-NEXT:    br label %[[ENTRY:.*]]
 // CHECK:       [[ENTRY]]:
 // CHECK-NEXT:    store i32 0, ptr [[SUM]], align 4
-// CHECK-NEXT:    [[TMP2:%.*]] = getelementptr inbounds nuw { i64, ptr }, ptr [[SLICE]], i32 0, i32 0
+// CHECK-NEXT:    [[TMP2:%.*]] = getelementptr inbounds nuw i8, ptr [[SLICE]], i64 0
 // CHECK-NEXT:    [[TMP3:%.*]] = load i64, ptr [[TMP2]], align 8
 // CHECK-NEXT:    store i64 [[TMP3]], ptr [[TMP1]], align 8
 // CHECK-NEXT:    br label %[[LOOP_CONTINUE:.*]]
@@ -188,7 +188,7 @@ int test_foreach_slice(int[] slice) {
 // CHECK-NEXT:    call void @__sd_array_outofbounds({ i64, ptr } { i64 14, ptr @.str }, i32 205)
 // CHECK-NEXT:    unreachable
 // CHECK:       [[BOUND_OK]]:
-// CHECK-NEXT:    [[TMP10:%.*]] = getelementptr inbounds i32, ptr [[DOTPTR]], i64 [[TMP8]]
+// CHECK-NEXT:    [[TMP10:%.*]] = getelementptr inbounds [4 x i8], ptr [[DOTPTR]], i64 [[TMP8]]
 // CHECK-NEXT:    [[TMP11:%.*]] = load i32, ptr [[TMP10]], align 4
 // CHECK-NEXT:    store i32 [[TMP11]], ptr [[X]], align 4
 // CHECK-NEXT:    [[TMP12:%.*]] = load i32, ptr [[X]], align 4
@@ -299,7 +299,7 @@ int test_foreach_reverse_range() {
 // CHECK-NEXT:    br label %[[LOOP_TEST]]
 // CHECK:       [[LOOP_TEST]]:
 // CHECK-NEXT:    [[TMP4:%.*]] = load i64, ptr [[TMP1]], align 8
-// CHECK-NEXT:    [[TMP5:%.*]] = getelementptr inbounds nuw { i64, ptr }, ptr [[SLICE]], i32 0, i32 0
+// CHECK-NEXT:    [[TMP5:%.*]] = getelementptr inbounds nuw i8, ptr [[SLICE]], i64 0
 // CHECK-NEXT:    [[TMP6:%.*]] = load i64, ptr [[TMP5]], align 8
 // CHECK-NEXT:    [[TMP7:%.*]] = icmp ult i64 [[TMP4]], [[TMP6]]
 // CHECK-NEXT:    br i1 [[TMP7]], label %[[LOOP_BODY:.*]], label %[[LOOP_EXIT:.*]]
@@ -314,7 +314,7 @@ int test_foreach_reverse_range() {
 // CHECK-NEXT:    call void @__sd_array_outofbounds({ i64, ptr } { i64 14, ptr @.str }, i32 331)
 // CHECK-NEXT:    unreachable
 // CHECK:       [[BOUND_OK]]:
-// CHECK-NEXT:    [[TMP11:%.*]] = getelementptr inbounds i32, ptr [[DOTPTR]], i64 [[TMP9]]
+// CHECK-NEXT:    [[TMP11:%.*]] = getelementptr inbounds [4 x i8], ptr [[DOTPTR]], i64 [[TMP9]]
 // CHECK-NEXT:    [[TMP12:%.*]] = load atomic i32, ptr [[TMP11]] seq_cst, align 4
 // CHECK-NEXT:    store i32 [[TMP12]], ptr [[X]], align 4
 // CHECK-NEXT:    [[TMP13:%.*]] = load i32, ptr [[X]], align 4

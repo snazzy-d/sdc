@@ -52,7 +52,7 @@ struct LocalGen {
 		locals.remove(null);
 
 		// Make sure we alays have a builder ready to rock.
-		builder = LLVMCreateBuilderInContext(llvmCtx);
+		builder = LLVMCreateBuilderForModule(dmodule);
 	}
 
 	~this() {
