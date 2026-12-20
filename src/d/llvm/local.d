@@ -99,7 +99,11 @@ struct LocalGen {
 				LLVMInstructionEraseFromParent(u);
 			}
 
-			LLVMPositionBuilderAtEnd(builder, backupCurrentBlock);
+			if (backupCurrentBlock is null) {
+				LLVMClearInsertionPosition(builder);
+			} else {
+				LLVMPositionBuilderAtEnd(builder, backupCurrentBlock);
+			}
 		}
 
 		// OK we need to require. We need to put the module in a good state.
