@@ -56,7 +56,16 @@ struct BaseWriter {
 
 	FormatResult formatBlock(Chunk[] chunks, LinePrefix prefix) {
 		auto block = BlockSpecifier(chunks, prefix);
-		return cache.require(block, BlockWriter(block, context).write());
+		if (auto r = block in cache) {
+			return *r;
+		}
+
+		// FIXME: Formatting the block fills the cache, which require does not
+		// support in its lazy value: https://github.com/dlang/dmd/issues/24714
+		// Use require again once released dmd and ldc have the fix.
+		auto r = BlockWriter(block, context).write();
+		cache[block] = r;
+		return r;
 	}
 
 	FormatResult formatList(Chunk[][] elements, LinePrefix prefix) {
