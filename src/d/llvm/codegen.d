@@ -117,6 +117,10 @@ final class CodeGen {
 		targetData = LLVMCreateTargetDataLayout(targetMachine);
 		LLVMSetModuleDataLayout(dmodule, targetData);
 
+		auto triple = LLVMGetTargetMachineTriple(targetMachine);
+		scope(exit) LLVMDisposeMessage(triple);
+		LLVMSetTarget(dmodule, triple);
+
 		const branch_weights = "branch_weights";
 		LLVMValueRef[3] branch_metadata = [
 			LLVMMDStringInContext(llvmCtx, branch_weights.ptr,
