@@ -143,7 +143,7 @@ public:
 		auto cfilename = filename.toStringz();
 
 		import llvm.c.bitWriter;
-		if (!LLVMWriteBitcodeToFile(dmodule, filename.toStringz())) {
+		if (!LLVMWriteBitcodeToFile(dmodule, cfilename)) {
 			return;
 		}
 
