@@ -914,44 +914,42 @@ public:
 		auto agg = thisValue.type.aggregate;
 
 		import source.name, d.semantic.identifier;
-		return IdentifierResolver(pass)
-			.resolveIn(location, agg, BuiltinName!"__ctor")
-			.apply!(delegate Expression(i) {
-				alias T = typeof(i);
-				static if (is(T : Symbol)) {
-					if (auto f = cast(Function) i) {
-						return getFrom(calleeLoc, thisValue, f);
-					}
+		auto ctor = IdentifierResolver(pass)
+			.resolveIn(location, agg, BuiltinName!"__ctor");
 
-					if (auto s = cast(OverloadSet) i) {
-						// FIXME: overload resolution doesn't do alias this
-						// or VRP trunc, so we need a workaround here.
-						if (s.set.length == 1) {
-							if (auto f = cast(Function) s.set[0]) {
-								return getFrom(calleeLoc, thisValue, f);
-							}
-						}
-
-						import std.algorithm, std.array;
-						return chooseOverload(
-							location, s.set.map!(delegate Expression(s) {
-								if (auto f = cast(Function) s) {
-									return getFrom(calleeLoc, thisValue, f);
-								}
-
-								// XXX: Template ??!?!!?
-								assert(0, "Not a constructor!");
-							}).array(), args);
-					}
+		return ctor.apply!(delegate Expression(i) {
+			alias T = typeof(i);
+			static if (is(T : Symbol)) {
+				if (auto f = cast(Function) i) {
+					return getFrom(calleeLoc, thisValue, f);
 				}
 
-				import std.format;
-				return getError(
-					i,
-					location,
-					format!"%s isn't callable."(agg.name.toString(pass.context))
-				);
-			})();
+				if (auto s = cast(OverloadSet) i) {
+					// FIXME: overload resolution doesn't do alias this
+					// or VRP trunc, so we need a workaround here.
+					if (s.set.length == 1) {
+						if (auto f = cast(Function) s.set[0]) {
+							return getFrom(calleeLoc, thisValue, f);
+						}
+					}
+
+					import std.algorithm, std.array;
+					return chooseOverload(location, s.set.map!((s) {
+						if (auto f = cast(Function) s) {
+							return getFrom(calleeLoc, thisValue, f);
+						}
+
+						// XXX: Template ??!?!!?
+						assert(0, "Not a constructor!");
+					}).array(), args);
+				}
+			}
+
+			import std.format;
+			return getError(
+				i, location,
+				format!"%s isn't callable."(agg.name.toString(pass.context)));
+		})();
 	}
 
 	private
