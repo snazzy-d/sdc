@@ -203,7 +203,7 @@ public:
 	}
 
 	private LLVMValueRef genPrimaries(Class c, string mangle) {
-		auto count = cast(uint) c.primaries.length;
+		auto count = c.primaries.length;
 		auto typeSize = LLVMConstInt(i64, count, false);
 
 		if (count == 0) {
@@ -214,7 +214,7 @@ public:
 
 		import std.algorithm, std.array;
 		auto parents = c.primaries.map!(p => getClassInfo(p)).array();
-		auto gen = LLVMConstArray(llvmPtr, parents.ptr, count);
+		auto gen = LLVMConstArray2(llvmPtr, parents.ptr, count);
 
 		import std.string;
 		auto primaries = LLVMAddGlobal(dmodule, LLVMTypeOf(gen),
@@ -239,8 +239,8 @@ public:
 
 		auto classInfoStruct = typeGen.getClassStructure(classInfoClass);
 
-		auto methodCount = cast(uint) c.methods.length;
-		auto vtblArray = LLVMArrayType(llvmPtr, methodCount);
+		auto methodCount = c.methods.length;
+		auto vtblArray = LLVMArrayType2(llvmPtr, methodCount);
 
 		LLVMTypeRef[2] classMetadataElts = [classInfoStruct, vtblArray];
 		auto metadataStruct =
@@ -261,7 +261,7 @@ public:
 
 		import std.algorithm, std.array;
 		auto methods = c.methods.map!(m => declare(m)).array();
-		auto vtbl = LLVMConstArray(llvmPtr, methods.ptr, methodCount);
+		auto vtbl = LLVMConstArray2(llvmPtr, methods.ptr, methodCount);
 
 		LLVMValueRef[2] classDataData = [classInfoGen, vtbl];
 		auto metadataGen =

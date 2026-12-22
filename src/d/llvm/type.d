@@ -121,7 +121,7 @@ struct TypeGen {
 	}
 
 	LLVMTypeRef visitArrayOf(uint size, Type t) {
-		return LLVMArrayType(visit(t), size);
+		return LLVMArrayType2(visit(t), size);
 	}
 
 	auto buildOpaque(Struct s) {
@@ -197,7 +197,7 @@ struct TypeGen {
 
 		if (extra > 0) {
 			elementCount++;
-			types[1] = LLVMArrayType(i8, extra);
+			types[1] = LLVMArrayType2(i8, extra);
 		}
 
 		LLVMStructSetBody(llvmStruct, types.ptr, elementCount, false);

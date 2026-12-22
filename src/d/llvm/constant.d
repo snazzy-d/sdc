@@ -68,12 +68,10 @@ struct ConstantGen {
 		return buildCString(cs.value);
 	}
 
-	private auto buildStringConstant(string str)
-			in(str.length <= uint.max, "string length must be < uint.max") {
+	private auto buildStringConstant(string str) {
 		return stringLiterals.get(str, stringLiterals[str] = {
 			auto charArray =
-				LLVMConstStringInContext(llvmCtx, str.ptr,
-				                         cast(uint) str.length, true);
+				LLVMConstStringInContext2(llvmCtx, str.ptr, str.length, true);
 
 			auto type = LLVMTypeOf(charArray);
 			auto globalVar = LLVMAddGlobal(dmodule, type, ".str");
@@ -103,7 +101,7 @@ struct ConstantGen {
 		auto elts = a.elements.map!(e => visit(e)).array();
 
 		auto t = typeGen.visit(a.type.element);
-		return LLVMConstArray(t, elts.ptr, cast(uint) elts.length);
+		return LLVMConstArray2(t, elts.ptr, elts.length);
 	}
 
 	LLVMValueRef visit(AggregateConstant a) {

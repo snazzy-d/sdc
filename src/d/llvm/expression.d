@@ -686,10 +686,10 @@ struct ExpressionGen {
 
 	LLVMValueRef visit(ArrayLiteral e) {
 		auto t = e.type;
-		auto count = cast(uint) e.values.length;
+		auto count = e.values.length;
 
 		auto eType = typeGen.visit(t.element);
-		auto type = LLVMArrayType(eType, count);
+		auto type = LLVMArrayType2(eType, count);
 		auto array = LLVMGetUndef(type);
 
 		uint i = 0;
