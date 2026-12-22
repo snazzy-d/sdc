@@ -180,7 +180,6 @@ public:
 
 			LLVMSetInitializer(buffer, LLVMGetUndef(type));
 
-			import llvm.c.target;
 			auto size = LLVMABISizeOfType(targetData, type);
 			auto returnType = i64;
 		}
@@ -256,7 +255,7 @@ struct JitRepacker {
 
 	import d.ir.type, d.ir.symbol;
 	Constant visit(Type t) in {
-		import d.llvm.type, llvm.c.target;
+		import d.llvm.type;
 		auto size = LLVMABISizeOfType(targetData, TypeGen(pass).visit(t));
 
 		import std.format;
@@ -322,7 +321,7 @@ struct JitRepacker {
 	}
 
 	Constant visitArrayOf(uint size, Type t) {
-		import d.llvm.type, llvm.c.target;
+		import d.llvm.type;
 		uint elementSize =
 			cast(uint) LLVMABISizeOfType(targetData, TypeGen(pass).visit(t));
 
@@ -348,7 +347,6 @@ struct JitRepacker {
 		import d.llvm.type;
 		auto type = TypeGen(pass).visit(s);
 
-		import llvm.c.target;
 		auto size = LLVMABISizeOfType(targetData, type);
 		auto count = LLVMCountStructElementTypes(type);
 

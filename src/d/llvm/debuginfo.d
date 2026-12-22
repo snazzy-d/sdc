@@ -17,7 +17,6 @@ import util.visitor;
 
 import llvm.c.core;
 import llvm.c.debugInfo;
-import llvm.c.target;
 
 // Conflict with Interface in object.di
 alias Interface = d.ir.symbol.Interface;

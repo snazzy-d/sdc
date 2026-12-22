@@ -50,7 +50,6 @@ struct ValueGen {
 							fromStringz(LLVMPrintTypeToString(type))));
 				}
 
-				import llvm.c.target;
 				LLVMSetAlignment(l, LLVMABIAlignmentOfType(targetData, type));
 				LLVMSetOrdering(l, LLVMAtomicOrdering.SequentiallyConsistent);
 				break;
@@ -81,7 +80,6 @@ struct ValueGen {
 							fromStringz(LLVMPrintTypeToString(t))));
 				}
 
-				import llvm.c.target;
 				LLVMSetAlignment(s, LLVMABIAlignmentOfType(targetData, t));
 				LLVMSetOrdering(s, LLVMAtomicOrdering.SequentiallyConsistent);
 				break;

@@ -177,7 +177,6 @@ struct TypeGen {
 		if (hasFields) {
 			types[hasContext] = visit(fields[0].type);
 
-			import llvm.c.target;
 			size = cast(uint) LLVMABISizeOfType(targetData, types[hasContext]);
 			dalign = cast(uint)
 				LLVMABIAlignmentOfType(targetData, types[hasContext]);
@@ -187,7 +186,6 @@ struct TypeGen {
 		foreach (f; fields[hasFields .. $]) {
 			auto t = visit(f.type);
 
-			import llvm.c.target;
 			auto s = cast(uint) LLVMABISizeOfType(targetData, t);
 			auto a = cast(uint) LLVMABIAlignmentOfType(targetData, t);
 
@@ -202,7 +200,6 @@ struct TypeGen {
 
 		LLVMStructSetBody(llvmStruct, types.ptr, elementCount, false);
 
-		import llvm.c.target;
 		assert(LLVMABIAlignmentOfType(targetData, llvmStruct) == dalign,
 		       "Union with differing alignement are not supported.");
 

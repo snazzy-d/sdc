@@ -8,7 +8,6 @@ import util.visitor;
 
 import llvm.c.analysis;
 import llvm.c.core;
-import llvm.c.target;
 import llvm.c.targetMachine;
 
 // Conflict with Interface in object.di
