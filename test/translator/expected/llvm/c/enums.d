@@ -2,7 +2,6 @@
 
 module llvm.c.enums;
 
-
 extern(C) nothrow:
 
 enum LLVM_FIXTURE_VERSION = 3; /* A constant. */

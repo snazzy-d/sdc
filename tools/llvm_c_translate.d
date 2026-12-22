@@ -1336,6 +1336,10 @@ int main(string[] args) {
 			m => resolve(m[1]).filter!(m => seen.insert(m))
 			                  .map!(m => "public import " ~ m ~ ";\n").join()
 		)(re!(`^public import ([\w.]+);\n`, "m"));
+
+		// Imports that resolve to nothing leave blank lines behind.
+		d = d.replaceAll(re!`\n{3,}`, "\n\n");
+
 		auto file = fileFor(name);
 		mkdirRecurse(dirName(file));
 		std.file.write(file, d);
