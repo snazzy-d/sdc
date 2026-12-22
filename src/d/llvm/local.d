@@ -253,7 +253,8 @@ struct LocalGen {
 			assert(parentCtxType.isRef || parentCtxType.isFinal);
 
 			auto parentCtx = params[0];
-			LLVMSetValueName(parentCtx, "__ctx");
+			const ctxName = "__ctx";
+			LLVMSetValueName2(parentCtx, ctxName.ptr, ctxName.length);
 
 			// Find the right context as parent.
 			auto ctxTypeGen = typeGen.visit(parentCtxType.getType());
@@ -286,9 +287,8 @@ struct LocalGen {
 
 			auto ptr = createVariableStorage(p, value);
 			if (!p.isRef && !p.isFinal) {
-				import std.string;
-				LLVMSetValueName(value,
-				                 toStringz("arg." ~ p.name.toString(context)));
+				auto name = "arg." ~ p.name.toString(context);
+				LLVMSetValueName2(value, name.ptr, name.length);
 			}
 
 			// This is kind of magic :)
@@ -387,7 +387,8 @@ struct LocalGen {
 						var = LLVMBuildLoad2(builder, vType, var, "");
 					}
 
-					LLVMSetValueName(var, v.mangle.toStringz(context));
+					auto name = v.mangle.toString(context);
+					LLVMSetValueName2(var, name.ptr, name.length);
 					locals[v] = var;
 
 					assert(closureCount > 0, "closureCount is 0 or lower.");
@@ -418,20 +419,23 @@ struct LocalGen {
 
 	private LLVMValueRef createVariableStorage(Variable v, LLVMValueRef value)
 			in(v.storage.isLocal, "globals not supported") {
-		auto name = v.name.toStringz(context);
-
 		if (v.isRef || v.isFinal) {
 			if (v.storage == Storage.Capture) {
 				auto addr = createCaptureStorage(v, "");
 				LLVMBuildStore(builder, value, addr);
 			}
 
-			if (LLVMGetValueName(value)[0] == '\0') {
-				LLVMSetValueName(value, name);
+			size_t length;
+			LLVMGetValueName2(value, &length);
+			if (length == 0) {
+				auto name = v.name.toString(context);
+				LLVMSetValueName2(value, name.ptr, name.length);
 			}
 
 			return locals[v] = value;
 		}
+
+		auto name = v.name.toStringz(context);
 
 		// Backup current block
 		auto backupCurrentBlock = LLVMGetInsertBlock(builder);
