@@ -42,7 +42,8 @@ struct RuntimeGen {
 	}
 
 	auto genGCalloc(LLVMTypeRef type) {
-		LLVMValueRef[1] args = [LLVMSizeOf(type)];
+		auto size = LLVMABISizeOfType(targetData, type);
+		LLVMValueRef[1] args = [LLVMConstInt(i64, size, false)];
 		return ExpressionGen(pass).callGlobal(getGCallocFunction(), args);
 	}
 

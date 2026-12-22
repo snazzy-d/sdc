@@ -16,8 +16,8 @@ struct S {
 	// CHECK-NEXT:    br label %[[ENTRY:.*]]
 	// CHECK:       [[ENTRY]]:
 	// CHECK-NEXT:    [[TMP1:%.*]] = load i64, ptr [[N]], align 8
-	// CHECK-NEXT:    [[TMP2:%.*]] = call ptr @__sd_gc_alloc(i64 ptrtoint (ptr getelementptr ([[S9STRUCTABI1S:%.*]], ptr null, i32 1) to i64))
-	// CHECK-NEXT:    [[TMP3:%.*]] = call [[S9STRUCTABI1S]] @[[_D9STRUCTABI1S6__CTORFMS9STRUCTABI1SMZS9STRUCTABI1S:[a-zA-Z0-9_$\"\\.-]*[a-zA-Z_$\"\\.-][a-zA-Z0-9_$\"\\.-]*]]([[S9STRUCTABI1S]] zeroinitializer, i64 [[TMP1]])
+	// CHECK-NEXT:    [[TMP2:%.*]] = call ptr @__sd_gc_alloc(i64 32)
+	// CHECK-NEXT:    [[TMP3:%.*]] = call [[S9STRUCTABI1S:%.*]] @[[_D9STRUCTABI1S6__CTORFMS9STRUCTABI1SMZS9STRUCTABI1S:[a-zA-Z0-9_$\"\\.-]*[a-zA-Z_$\"\\.-][a-zA-Z0-9_$\"\\.-]*]]([[S9STRUCTABI1S]] zeroinitializer, i64 [[TMP1]])
 	// CHECK-NEXT:    store [[S9STRUCTABI1S]] [[TMP3]], ptr [[TMP2]], align 8
 	// CHECK-NEXT:    ret ptr [[TMP2]]
 	//
@@ -42,8 +42,8 @@ struct E {
 	// CHECK-NEXT:    br label %[[ENTRY:.*]]
 	// CHECK:       [[ENTRY]]:
 	// CHECK-NEXT:    [[TMP1:%.*]] = load i64, ptr [[N]], align 8
-	// CHECK-NEXT:    [[TMP2:%.*]] = call ptr @__sd_gc_alloc(i64 ptrtoint (ptr getelementptr ([[S9STRUCTABI1E:%.*]], ptr null, i32 1) to i64))
-	// CHECK-NEXT:    store [[S9STRUCTABI1E]] zeroinitializer, ptr [[TMP2]], align 8
+	// CHECK-NEXT:    [[TMP2:%.*]] = call ptr @__sd_gc_alloc(i64 48)
+	// CHECK-NEXT:    store [[S9STRUCTABI1E:%.*]] zeroinitializer, ptr [[TMP2]], align 8
 	// CHECK-NEXT:    call void @_D9structabi1E6__ctorFMKS9structabi1EmZv(ptr [[TMP2]], i64 [[TMP1]])
 	// CHECK-NEXT:    ret ptr [[TMP2]]
 	//
@@ -72,8 +72,8 @@ struct F {
 	// CHECK-NEXT:    br label %[[ENTRY:.*]]
 	// CHECK:       [[ENTRY]]:
 	// CHECK-NEXT:    [[TMP1:%.*]] = load i64, ptr [[N]], align 8
-	// CHECK-NEXT:    [[TMP2:%.*]] = call ptr @__sd_gc_alloc(i64 ptrtoint (ptr getelementptr ([[S9STRUCTABI1F:%.*]], ptr null, i32 1) to i64))
-	// CHECK-NEXT:    store [[S9STRUCTABI1F]] zeroinitializer, ptr [[TMP2]], align 8
+	// CHECK-NEXT:    [[TMP2:%.*]] = call ptr @__sd_gc_alloc(i64 80)
+	// CHECK-NEXT:    store [[S9STRUCTABI1F:%.*]] zeroinitializer, ptr [[TMP2]], align 8
 	// CHECK-NEXT:    call void @_D9structabi1F6__ctorFMKS9structabi1FmZv(ptr [[TMP2]], i64 [[TMP1]])
 	// CHECK-NEXT:    ret ptr [[TMP2]]
 	//
