@@ -217,9 +217,8 @@ public:
 		auto gen = LLVMConstArray(llvmPtr, parents.ptr, count);
 
 		import std.string;
-		auto type = LLVMArrayType(llvmPtr, count);
-		auto primaries =
-			LLVMAddGlobal(dmodule, type, toStringz(mangle ~ ".primaries"));
+		auto primaries = LLVMAddGlobal(dmodule, LLVMTypeOf(gen),
+		                               toStringz(mangle ~ ".primaries"));
 		LLVMSetInitializer(primaries, gen);
 		LLVMSetGlobalConstant(primaries, true);
 		LLVMSetUnnamedAddress(primaries, LLVMUnnamedAddr.Global);
