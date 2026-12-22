@@ -69,9 +69,9 @@ alias LLVMOpInfoCallback = int function(void* DisInfo, ulong PC, ulong Offset,
  * operands like "_foo@GOT", ":lower16:_foo", etc.
  */
 struct LLVMOpInfoSymbol1 {
-  ulong Present;  /* 1 if this symbol is present */
+  ulong Present;      /* 1 if this symbol is present */
   const(char)* Name;  /* symbol name if not NULL */
-  ulong Value;    /* symbol value if name is NULL */
+  ulong Value;        /* symbol value if name is NULL */
 }
 
 struct LLVMOpInfo1 {

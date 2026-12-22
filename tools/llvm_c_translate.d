@@ -942,9 +942,10 @@ struct Translator {
 	}
 
 	string translateFields(string body) {
-		return scan(body)
+		auto d = scan(body)
 			.map!(c => c.kind == Kind.Code ? translateTypes(c.text) : c.text)
 			.join();
+		return layout(body, d, field => 0);
 	}
 
 	void directive(string text) {
