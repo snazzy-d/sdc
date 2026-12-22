@@ -1,6 +1,7 @@
 module d.llvm.backend;
 
 import d.llvm.codegen;
+import d.llvm.error;
 
 import d.ir.symbol;
 
@@ -49,13 +50,7 @@ public:
 		scope(exit) LLVMDisposeMessage(triple);
 
 		LLVMTargetRef target;
-		char* errorPtr;
-		if (LLVMGetTargetFromTriple(triple, &target, &errorPtr)) {
-			scope(exit) LLVMDisposeMessage(errorPtr);
-
-			import core.stdc.string;
-			throw new Exception(errorPtr[0 .. strlen(errorPtr)].idup);
-		}
+		checkLLVMError(e => LLVMGetTargetFromTriple(triple, &target, e));
 
 		auto cpu = LLVMGetHostCPUName();
 		scope(exit) LLVMDisposeMessage(cpu);
@@ -116,18 +111,9 @@ public:
 		import std.string;
 		auto cobjFile = objFile.toStringz();
 
-		char* errorPtr;
-		if (!LLVMTargetMachineEmitToFile(
-			    targetMachine, dmodule, cobjFile, LLVMCodeGenFileType.Object,
-			    &errorPtr)) {
-			return;
-		}
-
-		scope(exit) LLVMDisposeMessage(errorPtr);
-
-		import core.stdc.string;
-		auto error = errorPtr[0 .. strlen(errorPtr)].idup;
-		throw new Exception(error);
+		checkLLVMError(e =>
+			LLVMTargetMachineEmitToFile(targetMachine, dmodule, cobjFile,
+			                            LLVMCodeGenFileType.Object, e));
 	}
 
 	void emitAsm(Module[] modules, string filename) {
@@ -136,18 +122,9 @@ public:
 		import std.string;
 		auto cfilename = filename.toStringz();
 
-		char* errorPtr;
-		if (!LLVMTargetMachineEmitToFile(
-			    targetMachine, dmodule, cfilename, LLVMCodeGenFileType.Assembly,
-			    &errorPtr)) {
-			return;
-		}
-
-		scope(exit) LLVMDisposeMessage(errorPtr);
-
-		import core.stdc.string;
-		auto error = errorPtr[0 .. strlen(errorPtr)].idup;
-		throw new Exception(error);
+		checkLLVMError(e =>
+			LLVMTargetMachineEmitToFile(targetMachine, dmodule, cfilename,
+			                            LLVMCodeGenFileType.Assembly, e));
 	}
 
 	void emitLLVMAsm(Module[] modules, string filename) {
@@ -156,16 +133,7 @@ public:
 		import std.string;
 		auto cfilename = filename.toStringz();
 
-		char* errorPtr;
-		if (!LLVMPrintModuleToFile(dmodule, cfilename, &errorPtr)) {
-			return;
-		}
-
-		scope(exit) LLVMDisposeMessage(errorPtr);
-
-		import core.stdc.string;
-		auto error = errorPtr[0 .. strlen(errorPtr)].idup;
-		throw new Exception(error);
+		checkLLVMError(e => LLVMPrintModuleToFile(dmodule, cfilename, e));
 	}
 
 	void emitLLVMBitcode(Module[] modules, string filename) {
