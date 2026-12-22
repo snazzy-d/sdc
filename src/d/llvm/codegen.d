@@ -106,7 +106,6 @@ final class CodeGen {
 		auto dloc = floc.start.getDebugLocation();
 		auto name = dloc.filename.toStringz(context);
 		dmodule = LLVMModuleCreateWithNameInContext(name, llvmCtx);
-		LLVMSetIsNewDbgInfoFormat(dmodule, true);
 
 		targetData = LLVMCreateTargetDataLayout(targetMachine);
 		LLVMSetModuleDataLayout(dmodule, targetData);
