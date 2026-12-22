@@ -80,7 +80,7 @@ struct ConstantGen {
 			LLVMSetInitializer(globalVar, charArray);
 			LLVMSetLinkage(globalVar, LLVMLinkage.Private);
 			LLVMSetGlobalConstant(globalVar, true);
-			LLVMSetUnnamedAddr(globalVar, true);
+			LLVMSetUnnamedAddress(globalVar, LLVMUnnamedAddr.Global);
 
 			auto zero = LLVMConstInt(i32, 0, true);
 			LLVMValueRef[2] indices = [zero, zero];

@@ -222,7 +222,7 @@ public:
 			LLVMAddGlobal(dmodule, type, toStringz(mangle ~ ".primaries"));
 		LLVMSetInitializer(primaries, gen);
 		LLVMSetGlobalConstant(primaries, true);
-		LLVMSetUnnamedAddr(primaries, true);
+		LLVMSetUnnamedAddress(primaries, LLVMUnnamedAddr.Global);
 		LLVMSetLinkage(primaries, LLVMLinkage.LinkOnceODR);
 
 		LLVMValueRef[2] elts = [typeSize, primaries];
