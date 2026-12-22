@@ -81,11 +81,7 @@ struct ConstantGen {
 			LLVMSetLinkage(globalVar, LLVMLinkage.Private);
 			LLVMSetGlobalConstant(globalVar, true);
 			LLVMSetUnnamedAddress(globalVar, LLVMUnnamedAddr.Global);
-
-			auto zero = LLVMConstInt(i32, 0, true);
-			LLVMValueRef[2] indices = [zero, zero];
-			return LLVMConstInBoundsGEP2(type, globalVar, indices.ptr,
-			                             indices.length);
+			return globalVar;
 		}());
 	}
 
