@@ -289,17 +289,18 @@ private:
 				case SuspendState.Notified:
 					// If after several attempts, the thread still hasn't suspended,
 					// we check whether it should be detached.
-					if (count <= 32) {
-						break;
-					}
-
 					import d.gc.proc;
-					if (isDetached(tc.tid)) {
+					if (count > 32 && isDetached(tc.tid)) {
 						tc.state.detach();
 						continue;
 					}
 
-					break;
+					// The notification is cancelled when the signal cannot be
+					// sent, so the thread was signaled. Signaling it again would
+					// leave a blocked signal behind while it suspends, which
+					// looks like a detached thread.
+					retry = true;
+					continue;
 
 				default:
 					assert(0, "Invalid thread state!");
