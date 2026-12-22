@@ -11,11 +11,6 @@ import util.visitor;
 
 import llvm.c.core;
 
-struct StatementGenData {
-private:
-	LLVMValueRef llvmEhTypeIdFor;
-}
-
 struct StatementGen {
 	private LocalPass pass;
 	alias pass this;
@@ -177,9 +172,10 @@ struct StatementGen {
 
 						LLVMValueRef[1] args = [getClassInfo(c.type)];
 
-						import d.llvm.expression;
-						auto ehForTypeid = ExpressionGen(pass)
-							.callGlobal(getEhTypeidFor(), args);
+						import d.llvm.intrinsic;
+						auto ehForTypeid = IntrinsicGen(pass)
+							.call("llvm.eh.typeid.for", (&llvmPtr)[0 .. 1],
+							      args);
 
 						auto cmp = LLVMBuildICmp(builder, LLVMIntPredicate.EQ,
 						                         ehForTypeid, actionid, "");
@@ -210,16 +206,6 @@ struct StatementGen {
 				LLVMBuildUnreachable(builder);
 				break;
 		}
-	}
-
-	private auto getEhTypeidFor() {
-		if (statementGenData.llvmEhTypeIdFor !is null) {
-			return statementGenData.llvmEhTypeIdFor;
-		}
-
-		auto type = LLVMFunctionType(i32, &llvmPtr, 1, false);
-		return statementGenData.llvmEhTypeIdFor =
-			LLVMAddFunction(dmodule, "llvm.eh.typeid.for.p0", type);
 	}
 
 	private auto genExpression(Expression e) {

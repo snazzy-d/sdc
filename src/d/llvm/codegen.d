@@ -67,12 +67,6 @@ final class CodeGen {
 	import d.llvm.runtime;
 	RuntimeData runtimeData;
 
-	import d.llvm.statement;
-	StatementGenData statementGenData;
-
-	import d.llvm.intrinsic;
-	IntrinsicGenData intrinsicGenData;
-
 	LLVMValueRef unlikelyBranch;
 	uint profKindID;
 

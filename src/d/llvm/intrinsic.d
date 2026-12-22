@@ -2,16 +2,9 @@ module d.llvm.intrinsic;
 
 import d.llvm.local;
 
-import source.name;
-
 import d.ir.expression;
 
 import llvm.c.core;
-
-struct IntrinsicGenData {
-private:
-	LLVMValueRef[Name] cache;
-}
 
 struct IntrinsicGen {
 	private LocalPass pass;
@@ -19,10 +12,6 @@ struct IntrinsicGen {
 
 	this(LocalPass pass) {
 		this.pass = pass;
-	}
-
-	private @property ref LLVMValueRef[Name] cache() {
-		return intrinsicGenData.cache;
 	}
 
 	LLVMValueRef build(Intrinsic i, Expression[] args) {
@@ -105,22 +94,7 @@ struct IntrinsicGen {
 
 	LLVMValueRef expect(LLVMValueRef v, LLVMValueRef e) {
 		LLVMValueRef[2] args = [v, e];
-		auto fun = getExpect();
-		auto t = LLVMGlobalGetValueType(fun);
-		return LLVMBuildCall2(builder, t, fun, args.ptr, args.length, "");
-	}
-
-	auto getExpect() {
-		auto name = context.getName("llvm.expect.i1");
-		if (auto fPtr = name in cache) {
-			return *fPtr;
-		}
-
-		LLVMTypeRef[2] params = [i1, i1];
-		auto type = LLVMFunctionType(i1, params.ptr, params.length, false);
-
-		return cache[name] =
-			LLVMAddFunction(dmodule, name.toStringz(context), type);
+		return callOverloaded("llvm.expect", args);
 	}
 
 	auto alloca(LLVMValueRef[] args)
@@ -132,98 +106,22 @@ struct IntrinsicGen {
 
 	LLVMValueRef ctpop(LLVMValueRef[] args)
 			in(args.length == 1, "Invalid argument count") {
-		return ctpop(args[0]);
-	}
-
-	LLVMValueRef ctpop(LLVMValueRef n) {
-		auto bits = LLVMGetIntTypeWidth(LLVMTypeOf(n));
-		auto fun = getCtpop(bits);
-		auto t = LLVMGlobalGetValueType(fun);
-		return LLVMBuildCall2(builder, t, fun, &n, 1, "");
-	}
-
-	auto getCtpop(uint bits) {
-		import std.conv;
-		auto name = context.getName("llvm.ctpop.i" ~ to!string(bits));
-		if (auto fPtr = name in cache) {
-			return *fPtr;
-		}
-
-		return cache[name] = LLVMAddFunction(dmodule, name.toStringz(context),
-		                                     getFunctionType(bits));
+		return callOverloaded("llvm.ctpop", args);
 	}
 
 	LLVMValueRef ctlz(LLVMValueRef[] args)
 			in(args.length == 1, "Invalid argument count") {
-		return ctlz(args[0]);
-	}
-
-	LLVMValueRef ctlz(LLVMValueRef n) {
-		LLVMValueRef[2] args = [n, LLVMConstInt(i1, false, false)];
-
-		auto bits = LLVMGetIntTypeWidth(LLVMTypeOf(n));
-		auto fun = getCtlz(bits);
-		auto t = LLVMGlobalGetValueType(fun);
-		return LLVMBuildCall2(builder, t, fun, args.ptr, args.length, "");
-	}
-
-	auto getCtlz(uint bits) {
-		import std.conv;
-		auto name = context.getName("llvm.ctlz.i" ~ to!string(bits));
-		if (auto fPtr = name in cache) {
-			return *fPtr;
-		}
-
-		return cache[name] = LLVMAddFunction(dmodule, name.toStringz(context),
-		                                     getFunctionTypeWithBool(bits));
+		return countZeros("llvm.ctlz", args[0]);
 	}
 
 	LLVMValueRef cttz(LLVMValueRef[] args)
 			in(args.length == 1, "Invalid argument count") {
-		return cttz(args[0]);
-	}
-
-	LLVMValueRef cttz(LLVMValueRef n) {
-		LLVMValueRef[2] args = [n, LLVMConstInt(i1, false, false)];
-
-		auto bits = LLVMGetIntTypeWidth(LLVMTypeOf(n));
-		auto fun = getCttz(bits);
-		auto t = LLVMGlobalGetValueType(fun);
-		return LLVMBuildCall2(builder, t, fun, args.ptr, args.length, "");
-	}
-
-	auto getCttz(uint bits) {
-		import std.conv;
-		auto name = context.getName("llvm.cttz.i" ~ to!string(bits));
-		if (auto fPtr = name in cache) {
-			return *fPtr;
-		}
-
-		return cache[name] = LLVMAddFunction(dmodule, name.toStringz(context),
-		                                     getFunctionTypeWithBool(bits));
+		return countZeros("llvm.cttz", args[0]);
 	}
 
 	LLVMValueRef bswap(LLVMValueRef[] args)
 			in(args.length == 1, "Invalid argument count") {
-		return bswap(args[0]);
-	}
-
-	LLVMValueRef bswap(LLVMValueRef n) {
-		auto bits = LLVMGetIntTypeWidth(LLVMTypeOf(n));
-		auto fun = getBswap(bits);
-		auto t = LLVMGlobalGetValueType(fun);
-		return LLVMBuildCall2(builder, t, fun, &n, 1, "");
-	}
-
-	auto getBswap(uint bits) {
-		import std.conv;
-		auto name = context.getName("llvm.bswap.i" ~ to!string(bits));
-		if (auto fPtr = name in cache) {
-			return *fPtr;
-		}
-
-		return cache[name] = LLVMAddFunction(dmodule, name.toStringz(context),
-		                                     getFunctionType(bits));
+		return callOverloaded("llvm.bswap", args);
 	}
 
 	LLVMValueRef fetchOp(LLVMAtomicRMWBinOp op, LLVMValueRef[] args)
@@ -250,51 +148,38 @@ struct IntrinsicGen {
 
 	LLVMValueRef readCycleCounter(LLVMValueRef[] args)
 			in(args.length == 0, "Invalid argument count") {
-		auto fun = getReadCycleCounter();
-		auto t = LLVMGlobalGetValueType(fun);
-		return LLVMBuildCall2(builder, t, fun, null, 0, "");
-	}
-
-	auto getReadCycleCounter() {
-		auto name = context.getName("llvm.readcyclecounter");
-		if (auto fPtr = name in cache) {
-			return *fPtr;
-		}
-
-		auto type = LLVMFunctionType(i64, null, 0, false);
-		return cache[name] =
-			LLVMAddFunction(dmodule, name.toStringz(context), type);
+		return call("llvm.readcyclecounter", [], args);
 	}
 
 	LLVMValueRef readFramePointer(LLVMValueRef[] args)
 			in(args.length == 0, "Invalid argument count") {
-		auto fun = getReadFramePointer();
-		auto t = LLVMGlobalGetValueType(fun);
 		auto zero = LLVMConstInt(i32, 0, false);
-		return LLVMBuildCall2(builder, t, fun, &zero, 1, "");
-	}
-
-	auto getReadFramePointer() {
-		auto name = context.getName("llvm.frameaddress.p0");
-		if (auto fPtr = name in cache) {
-			return *fPtr;
-		}
-
-		auto type = LLVMFunctionType(llvmPtr, &i32, 1, false);
-		return cache[name] =
-			LLVMAddFunction(dmodule, name.toStringz(context), type);
+		return call("llvm.frameaddress", (&llvmPtr)[0 .. 1], (&zero)[0 .. 1]);
 	}
 
 private:
-	auto getFunctionType(uint bits) {
-		auto t = LLVMIntTypeInContext(llvmCtx, bits);
-		return LLVMFunctionType(t, &t, 1, false);
+	// The result of ctlz and cttz is poison for 0 if the flag is set.
+	LLVMValueRef countZeros(string name, LLVMValueRef n) {
+		LLVMValueRef[2] args = [n, LLVMConstInt(i1, false, false)];
+		return callOverloaded(name, args);
 	}
 
-	auto getFunctionTypeWithBool(uint bits) {
-		auto t = LLVMIntTypeInContext(llvmCtx, bits);
+	// Calls an intrinsic overloaded on the type of its first argument.
+	LLVMValueRef callOverloaded(string name, LLVMValueRef[] args) {
+		auto t = LLVMTypeOf(args[0]);
+		return call(name, (&t)[0 .. 1], args);
+	}
 
-		LLVMTypeRef[2] params = [t, i1];
-		return LLVMFunctionType(t, params.ptr, params.length, false);
+public:
+	LLVMValueRef call(string name, LLVMTypeRef[] overloads,
+	                  LLVMValueRef[] args) {
+		auto id = LLVMLookupIntrinsicID(name.ptr, name.length);
+		assert(id != 0, "Unknown intrinsic " ~ name);
+
+		auto fun = LLVMGetIntrinsicDeclaration(dmodule, id, overloads.ptr,
+		                                       overloads.length);
+		auto t = LLVMGlobalGetValueType(fun);
+		return LLVMBuildCall2(builder, t, fun, args.ptr, cast(uint) args.length,
+		                      "");
 	}
 }
