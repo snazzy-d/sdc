@@ -16,7 +16,7 @@ from sys import stderr
 from traceback import print_exc
 import argparse
 import collections
-import json
+import contextlib
 import os
 import re
 import shlex
@@ -49,7 +49,7 @@ except ModuleNotFoundError:
     from UpdateTestChecks import common
 
 # get_autogennote_suffix skips a fixed set of destinations (--clang, --opt,
-# --llvm-bin). There is no flag to add one. Hide --sdc-bin from that walk.
+# --llvm-bin). There is no flag to add one. Hide our binaries from that walk.
 _autogennote_suffix = common.get_autogennote_suffix
 
 
@@ -60,16 +60,14 @@ def _autogennote_suffix_without_sdc(parser, args):
 
     wrapped = _Parser()
     wrapped._actions = [
-        action for action in parser._actions if action.dest != "sdc_bin"
+        action
+        for action in parser._actions
+        if action.dest not in ("sdc_bin", "sdfmt_bin")
     ]
     return _autogennote_suffix(wrapped, args)
 
 
 common.get_autogennote_suffix = _autogennote_suffix_without_sdc
-
-SUBST = {
-    "%sdc": [],
-}
 
 
 def d_name(mangled):
@@ -129,10 +127,11 @@ def str_to_commandline(value):
 
 
 def infer_dependent_args(args):
+    bin_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../bin")
     if not args.sdc_bin:
-        args.sdc_bin = os.path.abspath(
-            os.path.join(os.path.dirname(__file__), "../bin/sdc")
-        )
+        args.sdc_bin = os.path.abspath(os.path.join(bin_dir, "sdc"))
+    if not args.sdfmt_bin:
+        args.sdfmt_bin = os.path.abspath(os.path.join(bin_dir, "sdfmt"))
 
 
 def find_executable(executable):
@@ -149,6 +148,10 @@ def config():
     )
     parser.add_argument(
         "--sdc-bin", help='"sdc" executable, defaults to bin/sdc next to this script'
+    )
+    parser.add_argument(
+        "--sdfmt-bin",
+        help='"sdfmt" executable, defaults to bin/sdfmt next to this script',
     )
     parser.add_argument(
         "--sdc-args",
@@ -189,38 +192,14 @@ def config():
     args = common.parse_commandline_args(parser)
     infer_dependent_args(args)
 
-    if not find_executable(args.sdc_bin):
-        print("Please specify --sdc-bin", file=sys.stderr)
-        sys.exit(1)
+    for name in ("sdc", "sdfmt"):
+        if not find_executable(getattr(args, name + "_bin")):
+            print("Please specify --%s-bin" % name, file=sys.stderr)
+            sys.exit(1)
     return args, parser
 
 
-def invoke_sdc(sdc_bin, sdc_args, filename):
-    """Run sdc. Unlike clang, the module name must match the working directory."""
-    proc = subprocess.run(
-        [sdc_bin] + sdc_args,
-        cwd=os.path.dirname(os.path.abspath(filename)),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
-    if proc.returncode != 0:
-        sys.stderr.write("Failed to run %s %s\n" % (sdc_bin, " ".join(sdc_args)))
-        sys.stderr.write(proc.stderr.decode("utf-8", "replace"))
-        sys.exit(2)
-    if b"\x00" in proc.stdout:
-        raise RuntimeError("binary output from %s" % filename)
-    return proc.stdout.decode("utf-8", "replace")
-
-
-def get_function_body(
-    builder, args, filename, sdc_args, extra_commands, prefixes, raw_tool_output
-):
-    for extra_command in extra_commands:
-        extra_args = shlex.split(extra_command)
-        with tempfile.NamedTemporaryFile() as f:
-            f.write(raw_tool_output.encode())
-            f.flush()
-            raw_tool_output = common.invoke_tool(extra_args[0], extra_args[1:], f.name)
+def get_function_body(builder, sdc_args, prefixes, raw_tool_output):
     if "--emit-llvm" in sdc_args:
         builder.process_run_line(
             common.OPT_FUNCTION_RE, common.scrub_body, raw_tool_output, prefixes
@@ -234,67 +213,115 @@ def get_function_body(
         sys.exit(1)
 
 
-def exec_run_line(exe):
-    popen = subprocess.Popen(
-        exe, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True
+def lit_run_list(ti):
+    """RUN lines, parsed and run with lit's shell."""
+    # %s is a prefix of %sdc, so %sdc goes first.
+    substitutions = [("%sdc", ti.args.sdc_bin)] + common.getSubstitutions(
+        os.path.abspath(ti.path), ti.tmpdir
     )
-    stdout, stderr = popen.communicate()
-    if popen.returncode != 0:
-        sys.stderr.write("Failed to run " + " ".join(exe) + "\n")
-        sys.stderr.write(stderr)
-        sys.stderr.write(stdout)
-        sys.exit(3)
 
-
-def update_test(ti: common.TestInfo):
-    # Build a list of filechecked and non-filechecked RUN lines.
     run_list = []
-    line2func_list = collections.defaultdict(list)
+    for l in ti.run_lines:
+        run = common.parse_run_line(l)
+        if run is None:
+            continue
 
+        is_sdc = common.tool_name(run.commands[0]) == "%sdc"
+        commands = [common.substitute_command(c, substitutions) for c in run.commands]
+        if is_sdc:
+            sdc_cmd = commands[0]
+            commands[0] = common.Command(
+                sdc_cmd.args + ti.args.sdc_args, sdc_cmd.redirects
+            )
+
+        def execute(capture, commands=commands):
+            return common.run_pipeline(
+                commands, capture_output=capture, verbose=ti.args.verbose
+            )
+
+        sdc_args = [
+            a.pattern if isinstance(a, common.GlobItem) else a
+            for a in commands[0].args[1:]
+        ]
+
+        # Non-sdc and non-FileChecked RUN lines are only executed.
+        prefixes = run.check_prefixes if is_sdc and run.filecheck else None
+        run_list.append(
+            (prefixes, sdc_args, common.Pipeline(commands).to_shell(), execute)
+        )
+
+    return run_list
+
+
+# FIXME: UpdateTestChecks runs RUN lines with lit's shell since LLVM 24.
+# Remove this once LLVM 23 is not supported anymore.
+def legacy_run_list(ti):
+    """RUN lines, split on pipes and run directly."""
     subs = {
-        "%s": os.path.basename(os.path.abspath(ti.path)),
+        "%s": os.path.basename(ti.path),
         "%t": tempfile.NamedTemporaryFile().name,
         "%S": os.path.dirname(os.path.abspath(ti.path)),
     }
 
+    def substitute(args):
+        for s in subs:
+            args = [a.replace(s, subs[s]) for a in args]
+        return args
+
+    def run(args, pipes=[]):
+        def execute(capture):
+            proc = subprocess.run(
+                args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+            )
+            if proc.returncode != 0:
+                sys.stderr.write("Failed to run " + " ".join(args) + "\n")
+                sys.stderr.write(proc.stderr)
+                sys.exit(2)
+
+            output = proc.stdout
+            for pipe in pipes:
+                pipe = shlex.split(pipe)
+                with tempfile.NamedTemporaryFile("w") as f:
+                    f.write(output)
+                    f.flush()
+                    output = common.invoke_tool(pipe[0], pipe[1:], f.name)
+            return output
+
+        return execute
+
+    run_list = []
     for l in ti.run_lines:
         commands = [cmd.strip() for cmd in l.split("|")]
-
-        triple_in_cmd = None
-        m = common.TRIPLE_ARG_RE.search(commands[0])
-        if m:
-            triple_in_cmd = m.groups()[0]
-
-        # Parse executable args.
-        exec_args = shlex.split(commands[0])
-        # Execute non-sdc runline.
-        if exec_args[0] not in SUBST:
-            # Do lit-like substitutions.
-            for s in subs:
-                exec_args = [i.replace(s, subs[s]) if s in i else i for i in exec_args]
-            run_list.append((None, exec_args, None, None))
+        args = shlex.split(commands[0])
+        if args[0] != "%sdc":
+            args = substitute(args)
+            run_list.append((None, args, " ".join(args), run(args)))
             continue
-        # This is an sdc runline, apply %sdc substitution, do lit-like substitutions,
-        # and append args.sdc_args
-        sdc_args = exec_args
-        sdc_args[0:1] = SUBST[sdc_args[0]]
-        for s in subs:
-            sdc_args = [i.replace(s, subs[s]) if s in i else i for i in sdc_args]
-        sdc_args += ti.args.sdc_args
 
-        # Extract -check-prefix in FileCheck args
+        sdc_args = substitute(args[1:]) + ti.args.sdc_args
+        exe = [ti.args.sdc_bin] + sdc_args
         filecheck_cmd = commands[-1]
         common.verify_filecheck_prefixes(filecheck_cmd)
         if not filecheck_cmd.startswith("FileCheck "):
-            # Execute non-filechecked clang runline.
-            exe = [ti.args.sdc_bin] + sdc_args
-            run_list.append((None, exe, None, None))
+            run_list.append((None, sdc_args, " ".join(exe), run(exe)))
             continue
 
-        check_prefixes = common.get_check_prefixes(filecheck_cmd)
-        run_list.append((check_prefixes, sdc_args, commands[1:-1], triple_in_cmd))
+        prefixes = common.get_check_prefixes(filecheck_cmd)
+        run_list.append((prefixes, sdc_args, " ".join(exe), run(exe, commands[1:-1])))
 
-    # Execute clang, generate LLVM IR, and extract functions.
+    return run_list
+
+
+def update_test(ti: common.TestInfo):
+    # Build a list of filechecked and non-filechecked RUN lines.
+    if hasattr(common, "parse_run_line"):
+        run_list = lit_run_list(ti)
+    else:
+        run_list = legacy_run_list(ti)
+
+    line2func_list = collections.defaultdict(list)
+
+    # Execute sdc, generate LLVM IR, and extract functions.
 
     # Store only filechecked runlines.
     filecheck_run_list = [i for i in run_list if i[0]]
@@ -307,32 +334,26 @@ def update_test(ti: common.TestInfo):
         ginfo=ginfo,
     )
 
+    # Like lit, run from the test's directory, as sdc checks that the
+    # module name matches the path.
+    test_dir = os.path.dirname(os.path.abspath(ti.path))
+
     global_tbaa_records_for_prefixes = {}
-    for prefixes, args, extra_commands, triple_in_cmd in run_list:
+    for prefixes, sdc_args, shell, execute in run_list:
         # Execute non-filechecked runline.
         if not prefixes:
-            print(
-                "NOTE: Executing non-FileChecked RUN line: " + " ".join(args),
-                file=sys.stderr,
-            )
-            exec_run_line(args)
+            print("NOTE: Executing non-FileChecked RUN line: " + shell, file=sys.stderr)
+            with contextlib.chdir(test_dir):
+                execute(False)
             continue
 
-        sdc_args = args
         common.debug("Extracted sdc cmd: sdc {}".format(sdc_args))
         common.debug("Extracted FileCheck prefixes: {}".format(prefixes))
 
         # Invoke external tool and extract function bodies.
-        raw_tool_output = invoke_sdc(ti.args.sdc_bin, sdc_args, ti.path)
-        get_function_body(
-            builder,
-            ti.args,
-            ti.path,
-            sdc_args,
-            extra_commands,
-            prefixes,
-            raw_tool_output,
-        )
+        with contextlib.chdir(test_dir):
+            raw_tool_output = execute(True)
+        get_function_body(builder, sdc_args, prefixes, raw_tool_output)
 
         # Extract TBAA metadata for later usage in check lines.
         tbaa_map = common.get_tbaa_records(ti.args.version, raw_tool_output)
@@ -467,6 +488,7 @@ def update_test(ti: common.TestInfo):
                         if added:
                             output_lines.append("//")
                         added.add(mangled)
+                        start = len(output_lines)
                         generated_prefixes.extend(
                             common.add_ir_checks(
                                 output_lines,
@@ -482,6 +504,11 @@ def update_test(ti: common.TestInfo):
                                 is_filtered=builder.is_filtered(),
                             )
                         )
+                        # Checks are indented as the function. This is a best
+                        # effort, sdfmt formats the test afterward.
+                        indent = line[: len(line) - len(line.lstrip())]
+                        for i in range(start, len(output_lines)):
+                            output_lines[i] = indent + output_lines[i]
                         if line.rstrip("\n") == "//":
                             include_line = False
 
@@ -510,6 +537,8 @@ def update_test(ti: common.TestInfo):
     common.debug("Writing %d lines to %s..." % (len(output_lines), ti.path))
     with open(ti.path, "wb") as f:
         f.writelines(["{}\n".format(l).encode("utf-8") for l in output_lines])
+
+    subprocess.run([ti.args.sdfmt_bin, "-i", ti.path], check=True)
 
 
 def main():
