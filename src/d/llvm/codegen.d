@@ -116,13 +116,16 @@ final class CodeGen {
 		LLVMSetTarget(dmodule, triple);
 
 		const branch_weights = "branch_weights";
-		LLVMValueRef[3] branch_metadata = [
-			LLVMMDStringInContext(llvmCtx, branch_weights.ptr,
-			                      branch_weights.length),
-			LLVMConstInt(i32, 2000, false), LLVMConstInt(i32, 0, false)];
+		LLVMMetadataRef[3] branch_metadata = [
+			LLVMMDStringInContext2(llvmCtx, branch_weights.ptr,
+			                       branch_weights.length),
+			LLVMValueAsMetadata(LLVMConstInt(i32, 2000, false)),
+			LLVMValueAsMetadata(LLVMConstInt(i32, 0, false)),
+		];
 
-		unlikelyBranch = LLVMMDNodeInContext(llvmCtx, branch_metadata.ptr,
-		                                     branch_metadata.length);
+		auto unlikelyNode = LLVMMDNodeInContext2(llvmCtx, branch_metadata.ptr,
+		                                         branch_metadata.length);
+		unlikelyBranch = LLVMMetadataAsValue(llvmCtx, unlikelyNode);
 
 		const prof = "prof";
 		profKindID = LLVMGetMDKindIDInContext(llvmCtx, prof.ptr, prof.length);
