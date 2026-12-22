@@ -35,6 +35,7 @@ default: all
 
 include src/sdc.mak
 include src/sdfmt.mak
+include test/translator.mak
 include test/unit.mak
 
 all: $(ALL_EXECUTABLES) $(ALL_TOOLS) $(LIBSDRT) $(LIBDMDALLOC) $(PHOBOS)

@@ -1,0 +1,10 @@
+/* A subset of the generated llvm/Config/Targets.def. */
+
+#ifndef LLVM_TARGET
+#  error Please define the macro LLVM_TARGET(TargetName)
+#endif
+
+LLVM_TARGET(AArch64)
+LLVM_TARGET(X86)
+
+#undef LLVM_TARGET
