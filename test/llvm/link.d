@@ -13,7 +13,6 @@
 // CHECK-NEXT: ./fail.d
 // CHECK-NEXT: ./link
 // CHECK-NEXT: ./link.d
-// CHECK-NEXT: ./link.o
 // CHECK-NEXT: ./tmp
 // CHECK-NOT:  {{.+}}
 

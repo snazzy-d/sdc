@@ -118,8 +118,15 @@ int run(Context context, string[] args) {
 			c.outputObj(objFile);
 		}
 	} else {
-		c.outputObj(objFile);
-		c.linkExecutable(objFile, executable);
+		// The object file is only needed to link, so it is a temporary.
+		auto tmpObjFile = createTemporaryFile(baseName(files[0]));
+		scope(exit) {
+			import std.file;
+			remove(tmpObjFile);
+		}
+
+		c.outputObj(tmpObjFile);
+		c.linkExecutable(tmpObjFile, executable);
 	}
 
 	if (deps.length > 0) {
@@ -131,4 +138,17 @@ int run(Context context, string[] args) {
 	}
 
 	return 0;
+}
+
+string createTemporaryFile(string name) {
+	import std.file, std.path;
+	auto tmpl =
+		(buildPath(tempDir(), stripExtension(name) ~ "-XXXXXX") ~ '\0').dup;
+
+	import std.exception, core.sys.posix.stdlib, core.sys.posix.unistd;
+	auto fd = mkstemp(tmpl.ptr);
+	errnoEnforce(fd != -1, "Cannot create a temporary file.");
+	close(fd);
+
+	return tmpl[0 .. $ - 1].idup;
 }
