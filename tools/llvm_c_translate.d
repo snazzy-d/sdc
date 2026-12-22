@@ -225,7 +225,14 @@ string stars(string s) {
 	return s.filter!(c => c == '*').to!string();
 }
 
-string translateTypes(string code) {
+// Translates the types in the code of s, leaving its comments untouched.
+string translateTypes(string s) {
+	return scan(s)
+		.map!(c => c.kind == Kind.Code ? translateCodeTypes(c.text) : c.text)
+		.join();
+}
+
+string translateCodeTypes(string code) {
 	// Tags are plain types in D.
 	code = code.replaceAll(re!`\b(?:enum|struct)\s+(\w+)\s+(?=[\w*])`, "$1 ");
 	code = code.replaceAll(re!`\b(?:extern|inline)\s+`, "");
@@ -963,10 +970,7 @@ struct Translator {
 	}
 
 	string translateFields(string body) {
-		auto d = scan(body)
-			.map!(c => c.kind == Kind.Code ? translateTypes(c.text) : c.text)
-			.join();
-		return layout(body, d, field => 0);
+		return layout(body, translateTypes(body), field => 0);
 	}
 
 	void directive(string text) {

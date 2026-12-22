@@ -9,7 +9,9 @@
 
 LLVM_C_EXTERN_C_BEGIN
 
-LLVM_C_ABI LLVMBool LLVMRunPasses(LLVMValueRef M, const char *Passes);
+/* Comments in declarations are left as is. */
+LLVM_C_ABI LLVMBool LLVMRunPasses(LLVMValueRef M, unsigned Level /* 0 to 3 */,
+                                  const char *Passes /* Comma separated */);
 
 LLVM_C_EXTERN_C_END
 
