@@ -161,6 +161,18 @@ public:
 	}
 }
 
+/**
+ * An operand of an operation, with where it is.
+ */
+struct Operand {
+	Location location;
+	Value value;
+
+	Expression getExpression() {
+		return value.getExpression(location);
+	}
+}
+
 unittest {
 	import d.ir.symbol, source.name;
 

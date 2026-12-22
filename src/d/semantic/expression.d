@@ -17,18 +17,6 @@ import source.location;
 
 import source.exception;
 
-/**
- * An operand of an operation, with where it is.
- */
-struct Operand {
-	Location location;
-	Value value;
-
-	Expression getExpression() {
-		return value.getExpression(location);
-	}
-}
-
 struct ExpressionVisitor {
 	private SemanticPass pass;
 	alias pass this;
