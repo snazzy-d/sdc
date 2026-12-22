@@ -23,7 +23,6 @@ import shlex
 import shutil
 import subprocess
 import sys
-import tempfile
 
 # UpdateTestChecks is not installed with LLVM. It must already be on
 # PYTHONPATH, or LLVM_UTILS must name the LLVM source tree or its utils/.
@@ -253,71 +252,9 @@ def lit_run_list(ti):
     return run_list
 
 
-# FIXME: UpdateTestChecks runs RUN lines with lit's shell since LLVM 24.
-# Remove this once LLVM 23 is not supported anymore.
-def legacy_run_list(ti):
-    """RUN lines, split on pipes and run directly."""
-    subs = {
-        "%s": os.path.basename(ti.path),
-        "%t": tempfile.NamedTemporaryFile().name,
-        "%S": os.path.dirname(os.path.abspath(ti.path)),
-    }
-
-    def substitute(args):
-        for s in subs:
-            args = [a.replace(s, subs[s]) for a in args]
-        return args
-
-    def run(args, pipes=[]):
-        def execute(capture):
-            proc = subprocess.run(
-                args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
-            )
-            if proc.returncode != 0:
-                sys.stderr.write("Failed to run " + " ".join(args) + "\n")
-                sys.stderr.write(proc.stderr)
-                sys.exit(2)
-
-            output = proc.stdout
-            for pipe in pipes:
-                pipe = shlex.split(pipe)
-                with tempfile.NamedTemporaryFile("w") as f:
-                    f.write(output)
-                    f.flush()
-                    output = common.invoke_tool(pipe[0], pipe[1:], f.name)
-            return output
-
-        return execute
-
-    run_list = []
-    for l in ti.run_lines:
-        commands = [cmd.strip() for cmd in l.split("|")]
-        args = shlex.split(commands[0])
-        if args[0] != "%sdc":
-            args = substitute(args)
-            run_list.append((None, args, " ".join(args), run(args)))
-            continue
-
-        sdc_args = substitute(args[1:]) + ti.args.sdc_args
-        exe = [ti.args.sdc_bin] + sdc_args
-        filecheck_cmd = commands[-1]
-        common.verify_filecheck_prefixes(filecheck_cmd)
-        if not filecheck_cmd.startswith("FileCheck "):
-            run_list.append((None, sdc_args, " ".join(exe), run(exe)))
-            continue
-
-        prefixes = common.get_check_prefixes(filecheck_cmd)
-        run_list.append((prefixes, sdc_args, " ".join(exe), run(exe, commands[1:-1])))
-
-    return run_list
-
-
 def update_test(ti: common.TestInfo):
     # Build a list of filechecked and non-filechecked RUN lines.
-    if hasattr(common, "parse_run_line"):
-        run_list = lit_run_list(ti)
-    else:
-        run_list = legacy_run_list(ti)
+    run_list = lit_run_list(ti)
 
     line2func_list = collections.defaultdict(list)
 
