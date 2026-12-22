@@ -138,6 +138,18 @@ enum LLVMDWARFSourceLanguage {
   Move,
   Hylo,
   Metal,
+  C_plus_plus_23,
+  Odin,
+  P4,
+  C23,
+  Fortran23,
+  V,
+  Algol68,
+  Nim,
+  Erlang,
+  Elixir,
+  Gleam,
+  Roc,
 
   // Vendor extensions:
   Mips_Assembler,
@@ -198,6 +210,10 @@ enum : uint {
   LLVMDIAssignIDMetadataKind,
   LLVMDISubrangeTypeMetadataKind,
   LLVMDIFixedPointTypeMetadataKind,
+  LLVMDIPropertyMetadataKind,
+  LLVMDILayerLocMetadataKind,
+  LLVMDILayerLocListMetadataKind,
+  LLVMMDFunctionLocalContextMetadataKind,
 }
 alias LLVMMetadataKind = uint;
 

@@ -41,10 +41,22 @@ LLVMBool LLVMLoadLibraryPermanently(const(char)* Filename);
  * cannot rely on any particular set of command line arguments being interpreted
  * the same way across LLVM versions.
  *
+ * Library options, which passes read from their LLVMContext, apply to contexts
+ * that the C API creates afterwards, including the global context, which is
+ * created on first use.
+ *
  * @see llvm::cl::ParseCommandLineOptions()
  */
 void LLVMParseCommandLineOptions(int argc, const(char*)* argv,
                                  const(char)* Overview);
+
+/**
+ * Like LLVMParseCommandLineOptions() but returns non-zero and sets
+ * *ErrorMessage on error. Use LLVMDisposeMessage to free the error message.
+ */
+LLVMBool
+LLVMParseCommandLineOptionsWithError(int argc, const(char*)* argv,
+                                     const(char)* Overview, char** ErrorMessage);
 
 /**
  * This function will search through all previously loaded dynamic

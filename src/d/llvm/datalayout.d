@@ -6,7 +6,7 @@ import d.ir.type;
 
 import d.semantic.datalayout;
 
-import llvm.c.target;
+import llvm.c.core;
 
 final class LLVMDataLayout : DataLayout {
 	private CodeGen pass;

@@ -406,6 +406,13 @@ alias LLVMOrcGenericIRModuleOperationFunction = LLVMErrorRef function(
     void* Ctx, LLVMModuleRef M);
 
 /**
+ * A function for inspecting/mutating LLVM contexts, suitable for use with
+ * LLVMOrcThreadSafeContextWithContextDo.
+ */
+alias LLVMOrcGenericContextOperationFunction = LLVMErrorRef function(
+    void* Ctx, LLVMContextRef C);
+
+/**
  * A reference to an orc::JITTargetMachineBuilder instance.
  */
 struct __LLVMOrcOpaqueJITTargetMachineBuilder {}
@@ -1068,13 +1075,12 @@ LLVMErrorRef LLVMOrcCreateDynamicLibrarySearchGeneratorForPath(
  * generator is owned by the client. Ownership is typically transferred by
  * adding the instance to a JITDylib using LLVMOrcJITDylibAddGenerator,
  *
- * Call with the optional TargetTriple argument will succeed if the file at
- * the given path is a static library or a MachO universal binary containing a
- * static library that is compatible with the given triple. Otherwise it will
- * return an error.
+ * Call will succeed if the file at the given path is a static library or a
+ * MachO universal binary containing a static library that is compatible with
+ * the ExecutionSession's triple. Otherwise it will return an error.
  *
  * THIS API IS EXPERIMENTAL AND LIKELY TO CHANGE IN THE NEAR FUTURE!
- * 
+ *
  */
 LLVMErrorRef LLVMOrcCreateStaticLibrarySearchGeneratorForPath(
     LLVMOrcDefinitionGeneratorRef* Result, LLVMOrcObjectLayerRef ObjLayer,
@@ -1113,6 +1119,22 @@ LLVMOrcCreateNewThreadSafeContextFromLLVMContext(LLVMContextRef Ctx);
  */
 void
 LLVMOrcDisposeThreadSafeContext(LLVMOrcThreadSafeContextRef TSCtx);
+
+/**
+ * Apply the given function to the LLVMContext contained in this
+ * ThreadSafeContext.
+ *
+ * The context lock is held for the duration of the call, so the function has
+ * exclusive access to the LLVMContext. The lock is recursive, so the function
+ * may call LLVMOrcThreadSafeModuleWithModuleDo on modules associated with the
+ * same ThreadSafeContext.
+ *
+ * The LLVMContextRef passed to the function must not be used after the
+ * function returns.
+ */
+LLVMErrorRef LLVMOrcThreadSafeContextWithContextDo(
+    LLVMOrcThreadSafeContextRef TSCtx, LLVMOrcGenericContextOperationFunction F,
+    void* Ctx);
 
 /**
  * Create a ThreadSafeModule wrapper around the given LLVM module. This takes

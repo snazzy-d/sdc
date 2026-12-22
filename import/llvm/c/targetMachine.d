@@ -18,7 +18,7 @@
 
 module llvm.c.targetMachine;
 
-public import llvm.c.target;
+public import llvm.c.core;
 public import llvm.c.types;
 public import llvm.c.config;
 

@@ -15,9 +15,8 @@
 module llvm.c.core;
 
 public import llvm.c.errorHandling;
-public import llvm.c.config;
-
 public import llvm.c.types;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -28,6 +27,9 @@ extern(C) nothrow:
  *
  * @{
  */
+
+struct __LLVMOpaqueTargetData {}
+alias LLVMTargetDataRef = __LLVMOpaqueTargetData*;
 
 /**
  * @defgroup LLVMCTransforms Transforms
@@ -130,6 +132,8 @@ enum LLVMOpcode {
   ExtractValue   = 53,
   InsertValue    = 54,
   Freeze         = 68,
+  BitInsert      = 72,
+  BitExtract     = 73,
 
   /* Atomic operators */
   Fence          = 55,
@@ -2687,7 +2691,9 @@ LLVMValueRef LLVMConstantPtrAuth(LLVMValueRef Ptr, LLVMValueRef Key,
  * @{
  */
 LLVMOpcode LLVMGetConstOpcode(LLVMValueRef ConstantVal);
+deprecated("Create a constant based on LLVMABIAlignmentOfType() instead")
 LLVMValueRef LLVMAlignOf(LLVMTypeRef Ty);
+deprecated("Create a constant based on LLVMABISizeOfType() instead")
 LLVMValueRef LLVMSizeOf(LLVMTypeRef Ty);
 LLVMValueRef LLVMConstNeg(LLVMValueRef ConstantVal);
 LLVMValueRef LLVMConstNSWNeg(LLVMValueRef ConstantVal);
@@ -2708,22 +2714,43 @@ LLVMValueRef LLVMConstNUWSub(LLVMValueRef LHSConstant,
                              LLVMValueRef RHSConstant);
 LLVMValueRef LLVMConstXor(LLVMValueRef LHSConstant,
                           LLVMValueRef RHSConstant);
+
+deprecated("Use LLVMConstPtrAdd() or LLVMConstPtrAddFromIndices() instead")
 LLVMValueRef LLVMConstGEP2(LLVMTypeRef Ty, LLVMValueRef ConstantVal,
                            LLVMValueRef* ConstantIndices,
                            uint NumIndices);
-LLVMValueRef LLVMConstInBoundsGEP2(LLVMTypeRef Ty,
-                                   LLVMValueRef ConstantVal,
+deprecated("Use LLVMConstPtrAdd() or LLVMConstPtrAddFromIndices() instead")
+LLVMValueRef LLVMConstInBoundsGEP2(LLVMTypeRef Ty, LLVMValueRef ConstantVal,
                                    LLVMValueRef* ConstantIndices,
                                    uint NumIndices);
-/**
- * Creates a constant GetElementPtr expression. Similar to LLVMConstGEP2, but
- * allows specifying the no-wrap flags.
- *
- * @see llvm::ConstantExpr::getGetElementPtr()
- */
+deprecated("Use LLVMConstPtrAdd() or LLVMConstPtrAddFromIndices() instead")
 LLVMValueRef LLVMConstGEPWithNoWrapFlags(
     LLVMTypeRef Ty, LLVMValueRef ConstantVal, LLVMValueRef* ConstantIndices,
     uint NumIndices, LLVMGEPNoWrapFlags NoWrapFlags);
+
+/**
+ * Creates a constant ptradd expression (getelementptr i8).
+ *
+ * @see llvm::ConstantExpr::getPtrAdd()
+ */
+LLVMValueRef LLVMConstPtrAdd(LLVMValueRef ConstantVal,
+                             LLVMValueRef ConstantOffset,
+                             LLVMGEPNoWrapFlags NoWrapFlags);
+
+/**
+ * Creates a constant ptradd expression (getelementptr i8) by converting the
+ * provided GEP indices for the provided source element type into a constant
+ * offset using the provided data layout.
+ *
+ * May return null if the indices are not representable as a constant ptradd.
+ *
+ * @see llvm::ConstantExpr::getGetElementPtr()
+ */
+LLVMValueRef LLVMConstPtrAddFromIndices(
+    LLVMTargetDataRef DataLayout, LLVMTypeRef Ty, LLVMValueRef ConstantVal,
+    LLVMValueRef* ConstantIndices, uint NumIndices,
+    LLVMGEPNoWrapFlags NoWrapFlags);
+
 LLVMValueRef LLVMConstTrunc(LLVMValueRef ConstantVal,
                             LLVMTypeRef ToType);
 LLVMValueRef LLVMConstPtrToInt(LLVMValueRef ConstantVal,
@@ -2795,6 +2822,24 @@ void LLVMSetDLLStorageClass(LLVMValueRef Global,
 LLVMUnnamedAddr LLVMGetUnnamedAddress(LLVMValueRef Global);
 void LLVMSetUnnamedAddress(LLVMValueRef Global,
                            LLVMUnnamedAddr UnnamedAddr);
+
+/**
+ * Returns whether the global value is marked as dso_local, i.e. whether it
+ * will resolve to a symbol within the same linkage unit.
+ *
+ * @see llvm::GlobalValue::isDSOLocal()
+ */
+LLVMBool LLVMIsDSOLocal(LLVMValueRef Global);
+
+/**
+ * Sets whether the global value is marked as dso_local.
+ *
+ * Note that globals with local linkage or non-default visibility are always
+ * implicitly dso_local.
+ *
+ * @see llvm::GlobalValue::setDSOLocal()
+ */
+void LLVMSetDSOLocal(LLVMValueRef Global, LLVMBool IsDSOLocal);
 
 /**
  * Returns the "value type" of a global value.  This differs from the formal
@@ -3485,6 +3530,14 @@ LLVMValueRef LLVMMetadataAsValue(LLVMContextRef C,
  * Obtain a Value as a Metadata.
  */
 LLVMMetadataRef LLVMValueAsMetadata(LLVMValueRef Val);
+
+/**
+ * Return a string representation of the metadata. Use
+ * LLVMDisposeMessage to free the string.
+ *
+ * @see llvm::Metadata::print()
+ */
+char* LLVMPrintMetadataToString(LLVMMetadataRef MD);
 
 /**
  * Obtain the underlying string from a MDString value.
@@ -4507,9 +4560,12 @@ const(uint)* LLVMGetIndices(LLVMValueRef Inst);
  * @{
  */
 
+deprecated("Use LLVMCreateBuilderForModule instead")
 LLVMBuilderRef LLVMCreateBuilderInContext(LLVMContextRef C);
-deprecated("Use of the global context is deprecated, use LLVMCreateBuilderInContext instead")
+deprecated("Use of the global context is deprecated, use LLVMCreateBuilderForModule instead")
 LLVMBuilderRef LLVMCreateBuilder();
+
+LLVMBuilderRef LLVMCreateBuilderForModule(LLVMModuleRef M);
 /**
  * Set the builder position before Instr but after any attached debug records,
  * or if Instr is null set the position to the end of Block.
@@ -4943,6 +4999,27 @@ LLVMValueRef LLVMBuildGEPWithNoWrapFlags(
 LLVMValueRef LLVMBuildStructGEP2(LLVMBuilderRef B, LLVMTypeRef Ty,
                                  LLVMValueRef Pointer, uint Idx,
                                  const(char)* Name);
+
+/**
+ * Create an unscaled ptradd instruction, currently represented as
+ * getelementptr i8.
+ *
+ * @see llvm::IRBuilderBase::CreatePtrAdd()
+ */
+LLVMValueRef LLVMBuildPtrAdd(LLVMBuilderRef B, LLVMValueRef Pointer,
+                             LLVMValueRef Offset, const(char)* Name,
+                             LLVMGEPNoWrapFlags NoWrapFlags);
+
+/**
+ * Create a scaled ptradd instruction, currently represented as
+ * getelementptr [Scale x i8].
+ *
+ * @see llvm::IRBuilderBase::CreateScaledPtrAdd()
+ */
+LLVMValueRef LLVMBuildScaledPtrAdd(
+    LLVMBuilderRef B, LLVMValueRef Pointer, ulong Scale, LLVMValueRef Offset,
+    const(char)* Name, LLVMGEPNoWrapFlags NoWrapFlags);
+
 LLVMValueRef LLVMBuildGlobalString(LLVMBuilderRef B, const(char)* Str,
                                    const(char)* Name);
 /**
@@ -5067,6 +5144,14 @@ LLVMValueRef LLVMBuildInsertValue(LLVMBuilderRef,
                                   uint Index, const(char)* Name);
 LLVMValueRef LLVMBuildFreeze(LLVMBuilderRef, LLVMValueRef Val,
                              const(char)* Name);
+LLVMValueRef LLVMBuildBitExtract(LLVMBuilderRef, LLVMTypeRef Type,
+                                 LLVMValueRef Src,
+                                 LLVMValueRef Offset,
+                                 const(char)* Name);
+LLVMValueRef LLVMBuildBitInsert(LLVMBuilderRef, LLVMValueRef Base,
+                                LLVMValueRef Val,
+                                LLVMValueRef Offset,
+                                const(char)* Name);
 
 LLVMValueRef LLVMBuildIsNull(LLVMBuilderRef, LLVMValueRef Val,
                              const(char)* Name);
@@ -5273,6 +5358,129 @@ void LLVMStopMultithreaded();
 /** Check whether LLVM is executing in thread-safe mode or not.
     @see llvm::llvm_is_multithreaded */
 LLVMBool LLVMIsMultithreaded();
+
+/**
+ * @}
+ */
+
+/**
+ * @defgroup LLVMCCoreDataLayout Data Layout
+ *
+ * @{
+ */
+
+enum LLVMByteOrdering { BigEndian, LittleEndian }
+
+/**
+ * Obtain the data layout for a module.
+ *
+ * @see Module::getDataLayout()
+ */
+LLVMTargetDataRef LLVMGetModuleDataLayout(LLVMModuleRef M);
+
+/**
+ * Set the data layout for a module.
+ *
+ * @see Module::setDataLayout()
+ */
+void LLVMSetModuleDataLayout(LLVMModuleRef M, LLVMTargetDataRef DL);
+
+/** Creates target data from a target layout string.
+    See the constructor llvm::DataLayout::DataLayout. */
+LLVMTargetDataRef LLVMCreateTargetData(const(char)* StringRep);
+
+/** Deallocates a TargetData.
+    See the destructor llvm::DataLayout::~DataLayout. */
+void LLVMDisposeTargetData(LLVMTargetDataRef TD);
+
+/** Converts target data to a target layout string. The string must be disposed
+    with LLVMDisposeMessage.
+    See the constructor llvm::DataLayout::DataLayout. */
+char* LLVMCopyStringRepOfTargetData(LLVMTargetDataRef TD);
+
+/** Returns the byte order of a target, either LLVMBigEndian or
+    LLVMLittleEndian.
+    See the method llvm::DataLayout::isLittleEndian. */
+LLVMByteOrdering LLVMByteOrder(LLVMTargetDataRef TD);
+
+/** Returns the pointer size in bytes for a target.
+    See the method llvm::DataLayout::getPointerSize. */
+uint LLVMPointerSize(LLVMTargetDataRef TD);
+
+/** Returns the pointer size in bytes for a target for a specified
+    address space.
+    See the method llvm::DataLayout::getPointerSize. */
+uint LLVMPointerSizeForAS(LLVMTargetDataRef TD, uint AS);
+
+/** Returns the integer type that is the same size as a pointer on a target.
+    See the method llvm::DataLayout::getIntPtrType. */
+deprecated("Use of the global context is deprecated, use LLVMIntPtrTypeInContext instead")
+LLVMTypeRef LLVMIntPtrType(LLVMTargetDataRef TD);
+
+/** Returns the integer type that is the same size as a pointer on a target.
+    This version allows the address space to be specified.
+    See the method llvm::DataLayout::getIntPtrType. */
+deprecated("Use of the global context is deprecated, use LLVMIntPtrTypeForASInContext instead")
+LLVMTypeRef LLVMIntPtrTypeForAS(LLVMTargetDataRef TD, uint AS);
+
+/** Returns the integer type that is the same size as a pointer on a target.
+    See the method llvm::DataLayout::getIntPtrType. */
+LLVMTypeRef LLVMIntPtrTypeInContext(LLVMContextRef C,
+                                    LLVMTargetDataRef TD);
+
+/** Returns the integer type that is the same size as a pointer on a target.
+    This version allows the address space to be specified.
+    See the method llvm::DataLayout::getIntPtrType. */
+LLVMTypeRef LLVMIntPtrTypeForASInContext(LLVMContextRef C,
+                                         LLVMTargetDataRef TD,
+                                         uint AS);
+
+/** Computes the size of a type in bits for a target.
+    See the method llvm::DataLayout::getTypeSizeInBits. */
+ulong LLVMSizeOfTypeInBits(LLVMTargetDataRef TD,
+                           LLVMTypeRef Ty);
+
+/** Computes the storage size of a type in bytes for a target.
+    See the method llvm::DataLayout::getTypeStoreSize. */
+ulong LLVMStoreSizeOfType(LLVMTargetDataRef TD,
+                          LLVMTypeRef Ty);
+
+/** Computes the ABI size of a type in bytes for a target.
+    See the method llvm::DataLayout::getTypeAllocSize. */
+ulong LLVMABISizeOfType(LLVMTargetDataRef TD,
+                        LLVMTypeRef Ty);
+
+/** Computes the ABI alignment of a type in bytes for a target.
+    See the method llvm::DataLayout::getTypeABISize. */
+uint LLVMABIAlignmentOfType(LLVMTargetDataRef TD,
+                            LLVMTypeRef Ty);
+
+/** Computes the call frame alignment of a type in bytes for a target.
+    See the method llvm::DataLayout::getTypeABISize. */
+uint LLVMCallFrameAlignmentOfType(LLVMTargetDataRef TD,
+                                  LLVMTypeRef Ty);
+
+/** Computes the preferred alignment of a type in bytes for a target.
+    See the method llvm::DataLayout::getTypeABISize. */
+uint LLVMPreferredAlignmentOfType(LLVMTargetDataRef TD,
+                                  LLVMTypeRef Ty);
+
+/** Computes the preferred alignment of a global variable in bytes for a target.
+    See the method llvm::DataLayout::getPreferredAlignment. */
+uint LLVMPreferredAlignmentOfGlobal(LLVMTargetDataRef TD,
+                                    LLVMValueRef GlobalVar);
+
+/** Computes the structure element that contains the byte offset for a target.
+    See the method llvm::StructLayout::getElementContainingOffset. */
+uint LLVMElementAtOffset(LLVMTargetDataRef TD,
+                         LLVMTypeRef StructTy,
+                         ulong Offset);
+
+/** Computes the byte offset of the indexed struct element for a target.
+    See the method llvm::StructLayout::getElementContainingOffset. */
+ulong LLVMOffsetOfElement(LLVMTargetDataRef TD,
+                          LLVMTypeRef StructTy,
+                          uint Element);
 
 /**
  * @}
