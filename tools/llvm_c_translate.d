@@ -1266,7 +1266,7 @@ int main(string[] args) {
 		return 1;
 	}
 
-	auto includeDir = args[1];
+	auto includeDir = absolutePath(args[1]);
 	auto importDir = args[2];
 
 	Set!string config;
