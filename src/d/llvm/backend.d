@@ -45,15 +45,27 @@ public:
 			enum Reloc = LLVMRelocMode.Default;
 		}
 
+		auto triple = LLVMGetDefaultTargetTriple();
+		scope(exit) LLVMDisposeMessage(triple);
+
+		LLVMTargetRef target;
+		char* errorPtr;
+		if (LLVMGetTargetFromTriple(triple, &target, &errorPtr)) {
+			scope(exit) LLVMDisposeMessage(errorPtr);
+
+			import core.stdc.string;
+			throw new Exception(errorPtr[0 .. strlen(errorPtr)].idup);
+		}
+
+		auto cpu = LLVMGetHostCPUName();
+		scope(exit) LLVMDisposeMessage(cpu);
+
+		auto features = LLVMGetHostCPUFeatures();
+		scope(exit) LLVMDisposeMessage(features);
+
 		targetMachine = LLVMCreateTargetMachine(
-			LLVMGetFirstTarget(),
-			LLVMGetDefaultTargetTriple(),
-			LLVMGetHostCPUName(),
-			LLVMGetHostCPUFeatures(),
-			LLVMCodeGenOptLevel.Default,
-			Reloc,
-			LLVMCodeModel.Default,
-		);
+			target, triple, cpu, features, LLVMCodeGenOptLevel.Default, Reloc,
+			LLVMCodeModel.Default);
 
 		pass = new CodeGen(sema, main, targetMachine, config.debugBuild);
 	}
