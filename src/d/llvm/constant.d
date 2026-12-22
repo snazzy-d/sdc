@@ -134,8 +134,7 @@ struct ConstantGen {
 			fields[padIndex] = LLVMConstNull(pt);
 		}
 
-		return
-			LLVMConstStructInContext(llvmCtx, fields.ptr, elementCount, false);
+		return LLVMConstNamedStruct(t, fields.ptr, elementCount);
 	}
 
 	LLVMValueRef visit(SplatConstant s) {
