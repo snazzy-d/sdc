@@ -180,21 +180,33 @@ string realign(string c, string d) {
 	return dl.join('\n');
 }
 
+// The C types named differently in D. The size of long depends on the target,
+// so it maps to the types of core.stdc.config.
 enum Builtins = [
-	[`\bunsigned\s+long\s+long\b`, "ulong"],
-	[`\blong\s+long\b`, "long"],
-	[`\bunsigned\s+char\b`, "ubyte"],
-	[`\bunsigned\s+int\b`, "uint"],
-	[`\bunsigned\b`, "uint"],
-	[`\buint64_t\b`, "ulong"],
-	[`\bint64_t\b`, "long"],
-	[`\buint32_t\b`, "uint"],
-	[`\bint32_t\b`, "int"],
-	[`\buint16_t\b`, "ushort"],
-	[`\bint16_t\b`, "short"],
-	[`\buint8_t\b`, "ubyte"],
-	[`\bint8_t\b`, "byte"],
+	"unsigned long long": "ulong",
+	"long long": "long",
+	"unsigned long": "c_ulong",
+	"long double": "c_long_double",
+	"long": "c_long",
+	"unsigned short": "ushort",
+	"signed char": "byte",
+	"unsigned char": "ubyte",
+	"unsigned int": "uint",
+	"unsigned": "uint",
+	"uint64_t": "ulong",
+	"int64_t": "long",
+	"uint32_t": "uint",
+	"int32_t": "int",
+	"uint16_t": "ushort",
+	"int16_t": "short",
+	"uint8_t": "ubyte",
+	"int8_t": "byte",
 ];
+
+// Longer names first, so long long is not read as long.
+enum BuiltinPattern = `\b(?:`
+	~ Builtins.keys.sort!((a, b) => a.length > b.length)
+	          .map!(k => k.replace(" ", `\s+`)).join('|') ~ `)\b`;
 
 immutable DKeywords = [
 	"abstract", "alias", "align", "assert", "body", "bool", "byte", "cast",
@@ -215,9 +227,8 @@ string translateTypes(string code) {
 	// Tags are plain types in D.
 	code = code.replaceAll(re!`\b(?:enum|struct)\s+(\w+)\s+(?=[\w*])`, "$1 ");
 	code = code.replaceAll(re!`\b(?:extern|inline)\s+`, "");
-	static foreach (b; Builtins) {
-		code = code.replaceAll(re!(b[0]), b[1]);
-	}
+	code = code
+		.replaceAll!(m => Builtins[m.hit.split().join(' ')])(re!BuiltinPattern);
 
 	code = code.replaceAll(re!`\(\s*void\s*\)`, "()");
 
@@ -647,6 +658,15 @@ struct Translator {
 
 		if (usesDefFiles) {
 			ret ~= "\n\n" ~ ExpandDef;
+		}
+
+		// The C types without a D builtin come from druntime.
+		if (codeOf(ret).matchFirst(re!`\bc_(?:u?long|long_double)\b`)) {
+			auto e = ret.indexOf("extern(C) nothrow:");
+			auto i = ret[0 .. e].lastIndexOf("public import ");
+			auto at = i < 0 ? e : ret.indexOf('\n', i) + 1;
+			ret = ret[0 .. at] ~ "public import core.stdc.config;\n"
+				~ (i < 0 ? "\n" : "") ~ ret[at .. $];
 		}
 
 		// What is dropped leaves blank lines behind.
