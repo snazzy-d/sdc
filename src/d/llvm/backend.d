@@ -160,7 +160,14 @@ public:
 			~ escapeShellFileName(objFile) ~ params
 			~ " -lsdrt -lphobos -lpthread -ldl";
 
-		wait(spawnShell(linkCommand));
+		auto status = wait(spawnShell(linkCommand));
+		if (status == 0) {
+			return;
+		}
+
+		import std.format;
+		throw new Exception(
+			format!"Linker command failed with exit code %d."(status));
 	}
 
 	private auto createTestStub(Function f) {
