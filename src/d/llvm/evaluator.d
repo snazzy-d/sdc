@@ -173,7 +173,7 @@ public:
 		auto type = TypeGen(pass).visit(value.type);
 
 		static if (R == JitReturn.Direct) {
-			auto returnType = type;
+			auto returnType = i64;
 		} else {
 			auto buffer = LLVMAddGlobal(dmodule, type, "__ctBuf");
 			scope(exit) LLVMDeleteGlobal(buffer);
@@ -181,7 +181,7 @@ public:
 			LLVMSetInitializer(buffer, LLVMGetUndef(type));
 
 			auto size = LLVMABISizeOfType(targetData, type);
-			auto returnType = i64;
+			auto returnType = llvmPtr;
 		}
 
 		// Generate function signature.
@@ -204,13 +204,10 @@ public:
 		auto generated = ValueGen(&lg).visit(value);
 
 		static if (R == JitReturn.Direct) {
-			LLVMBuildRet(builder, generated);
+			LLVMBuildRet(builder, LLVMBuildSExt(builder, generated, i64, ""));
 		} else {
 			LLVMBuildStore(builder, generated, buffer);
-			// FIXME This is 64bit only code.
-			auto ptrToInt = LLVMBuildPtrToInt(builder, buffer, i64, "");
-
-			LLVMBuildRet(builder, ptrToInt);
+			LLVMBuildRet(builder, buffer);
 		}
 
 		globalGen.checkModule();
@@ -219,18 +216,11 @@ public:
 		auto ee = createExecutionEngine(dmodule);
 		scope(exit) destroyExecutionEngine(ee, dmodule);
 
-		import llvm.c.executionEngine;
-		auto result = LLVMRunFunction(ee, fun, 0, null);
-		scope(exit) LLVMDisposeGenericValue(result);
-
 		static if (R == JitReturn.Direct) {
-			return handler(LLVMGenericValueToInt(result, true));
+			return handler(runFunction!ulong(ee, fun));
 		} else {
-			// FIXME This only works for 64 bit platforms because the retval
-			// of the "__ctfe" is specifically a i64. This is due to MCJIT
-			// not supporting pointer return values directly at this time.
-			auto asInt = LLVMGenericValueToInt(result, false);
-			return handler(pass, value, (cast(void*) asInt)[0 .. size]);
+			auto result = runFunction!(void*)(ee, fun);
+			return handler(pass, value, result[0 .. size]);
 		}
 	}
 }

@@ -17,3 +17,15 @@ void destroyExecutionEngine(LLVMExecutionEngineRef ee, LLVMModuleRef dmodule) {
 	checkLLVMError(e => LLVMRemoveModule(ee, dmodule, &outMod, e));
 	LLVMDisposeExecutionEngine(ee);
 }
+
+/**
+ * Calls a function of the module that takes no argument.
+ */
+R runFunction(R)(LLVMExecutionEngineRef ee, LLVMValueRef fun) {
+	size_t length;
+	auto name = LLVMGetValueName2(fun, &length);
+
+	alias F = extern(C) R function();
+	auto f = cast(F) LLVMGetFunctionAddress(ee, name);
+	return f();
+}

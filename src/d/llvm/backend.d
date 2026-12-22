@@ -257,14 +257,10 @@ public:
 		Result[] results;
 
 		foreach (t; tests) {
-			import llvm.c.executionEngine;
-			auto result = LLVMRunFunction(ee, t.stub, 0, null);
-			scope(exit) LLVMDisposeGenericValue(result);
-
 			// Check the return value and report.
 			// TODO: We need to make a specific report of the failure
 			// if indeed there is failure.
-			bool pass = !LLVMGenericValueToInt(result, false);
+			bool pass = !runFunction!ulong(ee, t.stub);
 			results ~= Result(t.unit, pass);
 		}
 
