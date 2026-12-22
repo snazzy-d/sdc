@@ -20,7 +20,9 @@ obj/libd-llvm.o: $(LIBD_LLVM_SRC)
 $(LIBD_LLVM): obj/libd-llvm.o
 	ar rcs "$@" $^
 
-check-llvm: sdc $(LIBSDRT) $(PHOBOS)
+# The runtime is defined in sdrt.mak, which is included after this file.
+.SECONDEXPANSION:
+check-llvm: sdc $$(LIBSDRT) $$(PHOBOS)
 	cd test/llvm; $(LLVM_LIT) . -v
 
 check: check-llvm
