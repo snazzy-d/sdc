@@ -334,18 +334,28 @@ string translateEnum(string name, string body) {
 			: c.text.replaceAll!(m => names.get(m.hit, m.hit))(re!`\b\w+\b`))
 		.join());
 
-	auto cLines = body.split('\n');
-	auto lines = renamed.split('\n');
-	auto code = scan(body)
+	return layout(body, renamed,
+	              member => member.length - names.get(member, member).length);
+}
+
+// Lays d out as the C list c it translates, line for line. Trailing comments
+// aligned in C stay so, and continuations follow what they continue. Items
+// shrink by shrink(the first word of the item).
+string layout(string c, string d, ptrdiff_t delegate(string) shrink) {
+	auto cLines = c.split('\n');
+	auto lines = d.split('\n');
+	enforce(cLines.length == lines.length, "Lines changed in " ~ c);
+
+	auto code = scan(c)
 		.map!(c => c.kind == Kind.Code
 			? c.text
 			: c.text.map!(c => c == '\n' ? '\n' : ' ').to!string)
 		.join().split('\n');
 
-	// Trailing comments aligned in C stay so, as far after the longest member.
+	// Trailing comments aligned in C stay so, as far after the longest item.
 	// Those which do not fit stick out, so they do not end the alignment.
-	auto cComments = trailingComments(body);
-	auto dComments = trailingComments(renamed);
+	auto cComments = trailingComments(c);
+	auto dComments = trailingComments(d);
 	size_t[ptrdiff_t] cWidths, dWidths;
 	foreach (k; 0 .. lines.length) {
 		auto column = cComments[k];
@@ -363,37 +373,35 @@ string translateEnum(string name, string body) {
 		return dWidths[column] + gap;
 	}
 
-	// Continuations were aligned after the full member name, or comment.
+	// Continuations were aligned after the item as it is in C, or its comment.
 	ptrdiff_t shift = 0, commentShift = 0;
 	size_t indent = 0;
-	bool isMember = true;
+	bool isItem = true;
 	foreach (k, o; cLines) {
 		auto i = indentOf(o);
-		auto c = code[k].strip();
-		if (isMember && !c.empty) {
-			auto member = firstWord(c);
-			shift = member.length - names.get(member, member).length;
-			commentShift = shift;
+		auto t = code[k].strip();
+		if (isItem && !t.empty) {
+			shift = commentShift = shrink(firstWord(t));
 			indent = i;
 
 			if (cComments[k] >= 0) {
-				auto d = dComments[k];
-				lines[k] = lines[k][0 .. d].stripRight().leftJustify(target(k))
-					~ lines[k][d .. $];
+				auto e = dComments[k];
+				lines[k] = lines[k][0 .. e].stripRight().leftJustify(target(k))
+					~ lines[k][e .. $];
 				commentShift = cComments[k] - target(k);
 			}
 		} else if (i > indent) {
-			auto by = c.empty ? commentShift : shift;
+			auto by = t.empty ? commentShift : shift;
 			lines[k] = by < 0
 				? ' '.repeat(-by).array.idup ~ lines[k]
 				: lines[k][min(by, i - indent) .. $];
 		} else if (!o.strip().empty) {
-			// A comment for the next member.
+			// A comment for the next item.
 			shift = commentShift = 0;
 		}
 
-		if (!c.empty) {
-			isMember = c.endsWith(",");
+		if (!t.empty) {
+			isItem = t.endsWith(",") || t.endsWith(";");
 		}
 	}
 
