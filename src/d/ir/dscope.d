@@ -71,8 +71,8 @@ private:
 	Symbol[Name] symbols;
 
 	static if (ST) {
-		// XXX: Use a proper set :D
-		bool[Variable] captures;
+		// In order of first use, so that codegen is deterministic.
+		Variable[] captures;
 	}
 
 	Module[] imports;
@@ -105,7 +105,7 @@ public:
 	}
 
 	static if (ST) {
-		bool[Variable] getCaptures() {
+		Variable[] getCaptures() {
 			return captures;
 		}
 	}
@@ -139,8 +139,9 @@ public:
 		static if (ST) {
 			if (auto v = cast(Variable) s) {
 				import d.common.qualifier;
-				if (v.storage.isLocal) {
-					captures[v] = true;
+				import std.algorithm;
+				if (v.storage.isLocal && !captures.canFind(v)) {
+					captures ~= v;
 					v.storage = Storage.Capture;
 				}
 			}

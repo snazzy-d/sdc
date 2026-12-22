@@ -364,7 +364,7 @@ struct LocalGen {
 	}
 
 	private void buildCapturedVariables(LLVMValueRef root, Closure[] contexts,
-	                                    bool[Variable] capture) {
+	                                    Variable[] capture) {
 		auto closureCount = capture.length;
 
 		// Try to find out if we have the variable in a closure.
@@ -374,7 +374,7 @@ struct LocalGen {
 			}
 
 			// Create enclosed variables.
-			foreach (v; capture.byKey()) {
+			foreach (v; capture) {
 				if (auto indexPtr = v in closure.indices) {
 					// Register the variable.
 					auto index = *indexPtr;
