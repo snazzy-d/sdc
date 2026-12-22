@@ -23,16 +23,16 @@
 
 module llvm.c.orcEE;
 
-import llvm.c.error;
-import llvm.c.executionEngine;
-import llvm.c.orc;
-import llvm.c.targetMachine;
-
+public import llvm.c.error;
+public import llvm.c.executionEngine;
+public import llvm.c.orc;
+public import llvm.c.targetMachine;
 public import llvm.c.types;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
-alias LLVMMemoryManagerCreateContextCallback = void function(void* CtxCtx);
+alias LLVMMemoryManagerCreateContextCallback = void* function(void* CtxCtx);
 alias LLVMMemoryManagerNotifyTerminatingCallback = void function(void* CtxCtx);
 
 /**
@@ -43,12 +43,29 @@ alias LLVMMemoryManagerNotifyTerminatingCallback = void function(void* CtxCtx);
  */
 
 /**
+ * Create a ObjectLinkingLayer instance using the standard JITLink
+ * InProcessMemoryManager for memory management.
+ */
+LLVMErrorRef
+LLVMOrcCreateObjectLinkingLayerWithInProcessMemoryManager(
+    LLVMOrcObjectLayerRef* Result, LLVMOrcExecutionSessionRef ES);
+
+/**
  * Create a RTDyldObjectLinkingLayer instance using the standard
  * SectionMemoryManager for memory management.
  */
 LLVMOrcObjectLayerRef
 LLVMOrcCreateRTDyldObjectLinkingLayerWithSectionMemoryManager(
     LLVMOrcExecutionSessionRef ES);
+
+/**
+ * Create a RTDyldObjectLinkingLayer instance using the standard
+ * SectionMemoryManager for memory management. If ReserveAlloc is true then
+ * a contiguous range of memory will be reserved for each object file.
+ */
+LLVMOrcObjectLayerRef
+LLVMOrcCreateRTDyldObjectLinkingLayerWithSectionMemoryManagerReserveAlloc(
+    LLVMOrcExecutionSessionRef ES, LLVMBool ReserveAlloc);
 
 /**
  * Create a RTDyldObjectLinkingLayer instance using MCJIT-memory-manager-like
@@ -67,9 +84,9 @@ LLVMOrcCreateRTDyldObjectLinkingLayerWithSectionMemoryManager(
  * To implement MCJIT-like behavior clients can implement CreateContext,
  * NotifyTerminating, and Destroy as:
  *
- *   void* CreateContext(void* CtxCtx) { return CtxCtx; }
- *   void NotifyTerminating(void* CtxCtx) { MyOriginalDestroy(CtxCtx); }
- *   void Destroy(void* Ctx) { }
+ *   void *CreateContext(void *CtxCtx) { return CtxCtx; }
+ *   void NotifyTerminating(void *CtxCtx) { MyOriginalDestroy(CtxCtx); }
+ *   void Destroy(void *Ctx) { }
  *
  * This scheme simply reuses the CreateContextCtx pointer as the one-and-only
  * allocation context.

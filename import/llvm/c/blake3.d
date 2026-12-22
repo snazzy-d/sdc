@@ -14,11 +14,15 @@
 |*                                                                            *|
 \*===----------------------------------------------------------------------===*/
 
-module llvm.c.blake3d;
+module llvm.c.blake3;
+
+public import llvm.c.config;
+public import core.stdc.stddef;
+public import core.stdc.stdint;
 
 extern(C) nothrow:
 
-enum LLVM_BLAKE3_VERSION_STRING = "1.3.1";
+enum LLVM_BLAKE3_VERSION_STRING = "1.8.2";
 enum LLVM_BLAKE3_KEY_LEN = 32;
 enum LLVM_BLAKE3_OUT_LEN = 32;
 enum LLVM_BLAKE3_BLOCK_LEN = 64;
@@ -50,18 +54,19 @@ struct llvm_blake3_hasher {
 
 const(char)* llvm_blake3_version();
 void llvm_blake3_hasher_init(llvm_blake3_hasher* self);
-void llvm_blake3_hasher_init_keyed(llvm_blake3_hasher* self,
-                                   const ubyte[LLVM_BLAKE3_KEY_LEN] key);
+void
+llvm_blake3_hasher_init_keyed(llvm_blake3_hasher* self,
+                              const ubyte[LLVM_BLAKE3_KEY_LEN] key);
 void llvm_blake3_hasher_init_derive_key(llvm_blake3_hasher* self,
                                         const(char)* context);
 void llvm_blake3_hasher_init_derive_key_raw(llvm_blake3_hasher* self,
                                             const(void)* context,
                                             size_t context_len);
-void llvm_blake3_hasher_update(llvm_blake3_hasher* self, const(void)* input,
-                               size_t input_len);
-void llvm_blake3_hasher_finalize(const llvm_blake3_hasher* self, ubyte* out,
-                                 size_t out_len);
-void llvm_blake3_hasher_finalize_seek(const llvm_blake3_hasher* self,
-                                      uint64_t seek, ubyte* out,
+void llvm_blake3_hasher_update(llvm_blake3_hasher* self,
+                               const(void)* input, size_t input_len);
+void llvm_blake3_hasher_finalize(const(llvm_blake3_hasher)* self,
+                                 ubyte* out_, size_t out_len);
+void llvm_blake3_hasher_finalize_seek(const(llvm_blake3_hasher)* self,
+                                      ulong seek, ubyte* out_,
                                       size_t out_len);
 void llvm_blake3_hasher_reset(llvm_blake3_hasher* self);

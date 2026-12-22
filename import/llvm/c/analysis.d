@@ -19,6 +19,7 @@
 module llvm.c.analysis;
 
 public import llvm.c.types;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -32,19 +33,20 @@ extern(C) nothrow:
 enum LLVMVerifierFailureAction {
   AbortProcess, /* verifier will print to stderr and abort() */
   PrintMessage, /* verifier will print to stderr and return 1 */
-  ReturnStatus  /* verifier will just return 1 */
+  ReturnStatus, /* verifier will just return 1 */
 }
-
 
 /* Verifies that a module is valid, taking the specified action if not.
    Optionally returns a human-readable description of any invalid constructs.
    OutMessage must be disposed with LLVMDisposeMessage. */
-LLVMBool LLVMVerifyModule(LLVMModuleRef M, LLVMVerifierFailureAction Action,
+LLVMBool LLVMVerifyModule(LLVMModuleRef M,
+                          LLVMVerifierFailureAction Action,
                           char** OutMessage);
 
 /* Verifies that a single function is valid, taking the specified action. Useful
    for debugging. */
-LLVMBool LLVMVerifyFunction(LLVMValueRef Fn, LLVMVerifierFailureAction Action);
+LLVMBool LLVMVerifyFunction(LLVMValueRef Fn,
+                            LLVMVerifierFailureAction Action);
 
 /* Open up a ghostview window that displays the CFG of the current function.
    Useful for debugging. */

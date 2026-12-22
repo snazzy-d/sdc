@@ -9,6 +9,11 @@
 
 module llvm.c.disassemblerTypes;
 
+public import core.stdc.inttypes;
+public import core.stdc.stdint;
+public import core.sys.posix.sys.types;
+public import core.stdc.stddef;
+
 extern(C) nothrow:
 
 /**
@@ -64,17 +69,17 @@ alias LLVMOpInfoCallback = int function(void* DisInfo, ulong PC, ulong Offset,
  * operands like "_foo@GOT", ":lower16:_foo", etc.
  */
 struct LLVMOpInfoSymbol1 {
-  ulong Present;      /* 1 if this symbol is present */
+  ulong Present;  /* 1 if this symbol is present */
   const(char)* Name;  /* symbol name if not NULL */
-  ulong Value;        /* symbol value if name is NULL */
-};
+  ulong Value;    /* symbol value if name is NULL */
+}
 
 struct LLVMOpInfo1 {
   LLVMOpInfoSymbol1 AddSymbol;
   LLVMOpInfoSymbol1 SubtractSymbol;
   ulong Value;
   ulong VariantKind;
-};
+}
 
 /**
  * The operand VariantKinds for symbolic disassembly.
@@ -90,12 +95,12 @@ enum LLVMDisassembler_VariantKind_ARM_LO16 = 2; /* :lower16: */
 /**
  * The ARM64 target VariantKinds.
  */
-enum LLVMDisassembler_VariantKind_ARM64_PAGE =       1; /* @page */
-enum LLVMDisassembler_VariantKind_ARM64_PAGEOFF =    2; /* @pageoff */
-enum LLVMDisassembler_VariantKind_ARM64_GOTPAGE =    3; /* @gotpage */
+enum LLVMDisassembler_VariantKind_ARM64_PAGE = 1; /* @page */
+enum LLVMDisassembler_VariantKind_ARM64_PAGEOFF = 2; /* @pageoff */
+enum LLVMDisassembler_VariantKind_ARM64_GOTPAGE = 3; /* @gotpage */
 enum LLVMDisassembler_VariantKind_ARM64_GOTPAGEOFF = 4; /* @gotpageoff */
-enum LLVMDisassembler_VariantKind_ARM64_TLVP =       5; /* @tvlppage */
-enum LLVMDisassembler_VariantKind_ARM64_TLVOFF =     6; /* @tvlppageoff */
+enum LLVMDisassembler_VariantKind_ARM64_TLVP = 5; /* @tvlppage */
+enum LLVMDisassembler_VariantKind_ARM64_TLVOFF = 6; /* @tvlppageoff */
 
 /**
  * The type for the symbol lookup function.  This may be called by the
@@ -114,7 +119,6 @@ alias LLVMSymbolLookupCallback = const(char)* function(void* DisInfo,
                                                        ulong* ReferenceType,
                                                        ulong ReferencePC,
                                                        const(char)** ReferenceName);
-
 /**
  * The reference types on input and output.
  */

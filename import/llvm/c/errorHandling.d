@@ -13,6 +13,8 @@
 
 module llvm.c.errorHandling;
 
+public import llvm.c.config;
+
 extern(C) nothrow:
 
 /**

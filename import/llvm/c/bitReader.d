@@ -19,6 +19,7 @@
 module llvm.c.bitReader;
 
 public import llvm.c.types;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -34,18 +35,21 @@ extern(C) nothrow:
    Optionally returns a human-readable error message via OutMessage.
 
    This is deprecated. Use LLVMParseBitcode2. */
-LLVMBool LLVMParseBitcode(LLVMMemoryBufferRef MemBuf, LLVMModuleRef* OutModule,
-                          char** OutMessage);
+deprecated("Use of the global context is deprecated, use LLVMParseBitcodeInContext2 instead")
+LLVMBool LLVMParseBitcode(LLVMMemoryBufferRef MemBuf,
+                          LLVMModuleRef* OutModule, char** OutMessage);
 
 /* Builds a module from the bitcode in the specified memory buffer, returning a
    reference to the module via the OutModule parameter. Returns 0 on success. */
+deprecated("Use of the global context is deprecated, use LLVMParseBitcodeInContext2 instead")
 LLVMBool LLVMParseBitcode2(LLVMMemoryBufferRef MemBuf,
                            LLVMModuleRef* OutModule);
 
 /* This is deprecated. Use LLVMParseBitcodeInContext2. */
 LLVMBool LLVMParseBitcodeInContext(LLVMContextRef ContextRef,
                                    LLVMMemoryBufferRef MemBuf,
-                                   LLVMModuleRef* OutModule, char** OutMessage);
+                                   LLVMModuleRef* OutModule,
+                                   char** OutMessage);
 
 LLVMBool LLVMParseBitcodeInContext2(LLVMContextRef ContextRef,
                                     LLVMMemoryBufferRef MemBuf,
@@ -57,7 +61,8 @@ LLVMBool LLVMParseBitcodeInContext2(LLVMContextRef ContextRef,
     This is deprecated. Use LLVMGetBitcodeModuleInContext2. */
 LLVMBool LLVMGetBitcodeModuleInContext(LLVMContextRef ContextRef,
                                        LLVMMemoryBufferRef MemBuf,
-                                       LLVMModuleRef* OutM, char** OutMessage);
+                                       LLVMModuleRef* OutM,
+                                       char** OutMessage);
 
 /** Reads a module from the given memory buffer, returning via the OutMP
  * parameter a module provider which performs lazy deserialization.
@@ -71,10 +76,13 @@ LLVMBool LLVMGetBitcodeModuleInContext2(LLVMContextRef ContextRef,
                                         LLVMModuleRef* OutM);
 
 /* This is deprecated. Use LLVMGetBitcodeModule2. */
-LLVMBool LLVMGetBitcodeModule(LLVMMemoryBufferRef MemBuf, LLVMModuleRef* OutM,
-                              char** OutMessage);
+deprecated("Use of the global context is deprecated, use LLVMGetBitcodeModuleInContext2 instead")
+LLVMBool LLVMGetBitcodeModule(LLVMMemoryBufferRef MemBuf,
+                              LLVMModuleRef* OutM, char** OutMessage);
 
-LLVMBool LLVMGetBitcodeModule2(LLVMMemoryBufferRef MemBuf, LLVMModuleRef* OutM);
+deprecated("Use of the global context is deprecated, use LLVMGetBitcodeModuleInContext2 instead")
+LLVMBool LLVMGetBitcodeModule2(LLVMMemoryBufferRef MemBuf,
+                               LLVMModuleRef* OutM);
 
 /**
  * @}

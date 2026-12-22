@@ -22,6 +22,16 @@ import llvm.c.target;
 // Conflict with Interface in object.di
 alias Interface = d.ir.symbol.Interface;
 
+// The DWARF base type encodings, DW_ATE_*.
+enum DwarfTypeEncoding : LLVMDWARFTypeEncoding {
+	None = 0x00,
+	Boolean = 0x02,
+	Float = 0x04,
+	Signed = 0x05,
+	Unsigned = 0x07,
+	UnsignedChar = 0x08,
+}
+
 struct DebugInfoData {
 private:
 	LLVMDIBuilderRef builder;
@@ -461,25 +471,25 @@ struct DebugInfoTypeGen {
 		}
 
 		static immutable TypeDef[] BasicTypeDefinitions = [
-			TypeDef("", 0, LLVMDWARFTypeEncoding.None),
-			TypeDef("void", 0, LLVMDWARFTypeEncoding.None),
-			TypeDef("bool", 8, LLVMDWARFTypeEncoding.Boolean),
-			TypeDef("char", 8, LLVMDWARFTypeEncoding.UnsignedChar),
-			TypeDef("wchar", 16, LLVMDWARFTypeEncoding.UnsignedChar),
-			TypeDef("dchar", 32, LLVMDWARFTypeEncoding.UnsignedChar),
-			TypeDef("byte", 8, LLVMDWARFTypeEncoding.Signed),
-			TypeDef("ubyte", 8, LLVMDWARFTypeEncoding.Unsigned),
-			TypeDef("short", 16, LLVMDWARFTypeEncoding.Signed),
-			TypeDef("ushort", 16, LLVMDWARFTypeEncoding.Unsigned),
-			TypeDef("int", 32, LLVMDWARFTypeEncoding.Signed),
-			TypeDef("uint", 32, LLVMDWARFTypeEncoding.Unsigned),
-			TypeDef("long", 64, LLVMDWARFTypeEncoding.Signed),
-			TypeDef("ulong", 64, LLVMDWARFTypeEncoding.Unsigned),
-			TypeDef("cent", 128, LLVMDWARFTypeEncoding.Signed),
-			TypeDef("ucent", 128, LLVMDWARFTypeEncoding.Unsigned),
-			TypeDef("float", 32, LLVMDWARFTypeEncoding.Float),
-			TypeDef("double", 64, LLVMDWARFTypeEncoding.Float),
-			TypeDef("real", 64, LLVMDWARFTypeEncoding.Float),
+			TypeDef("", 0, DwarfTypeEncoding.None),
+			TypeDef("void", 0, DwarfTypeEncoding.None),
+			TypeDef("bool", 8, DwarfTypeEncoding.Boolean),
+			TypeDef("char", 8, DwarfTypeEncoding.UnsignedChar),
+			TypeDef("wchar", 16, DwarfTypeEncoding.UnsignedChar),
+			TypeDef("dchar", 32, DwarfTypeEncoding.UnsignedChar),
+			TypeDef("byte", 8, DwarfTypeEncoding.Signed),
+			TypeDef("ubyte", 8, DwarfTypeEncoding.Unsigned),
+			TypeDef("short", 16, DwarfTypeEncoding.Signed),
+			TypeDef("ushort", 16, DwarfTypeEncoding.Unsigned),
+			TypeDef("int", 32, DwarfTypeEncoding.Signed),
+			TypeDef("uint", 32, DwarfTypeEncoding.Unsigned),
+			TypeDef("long", 64, DwarfTypeEncoding.Signed),
+			TypeDef("ulong", 64, DwarfTypeEncoding.Unsigned),
+			TypeDef("cent", 128, DwarfTypeEncoding.Signed),
+			TypeDef("ucent", 128, DwarfTypeEncoding.Unsigned),
+			TypeDef("float", 32, DwarfTypeEncoding.Float),
+			TypeDef("double", 64, DwarfTypeEncoding.Float),
+			TypeDef("real", 64, DwarfTypeEncoding.Float),
 		];
 
 		auto td = BasicTypeDefinitions[t];

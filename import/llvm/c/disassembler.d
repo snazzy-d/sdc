@@ -15,6 +15,7 @@
 module llvm.c.disassembler;
 
 public import llvm.c.disassemblerTypes;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -33,9 +34,9 @@ extern(C) nothrow:
  * returns NULL. This function is equivalent to calling
  * LLVMCreateDisasmCPUFeatures() with an empty CPU name and feature set.
  */
-LLVMDisasmContextRef LLVMCreateDisasm(const(char)* TripleName, void* DisInfo,
-                                      int TagType, LLVMOpInfoCallback GetOpInfo,
-                                      LLVMSymbolLookupCallback SymbolLookUp);
+LLVMDisasmContextRef LLVMCreateDisasm(
+    const(char)* TripleName, void* DisInfo, int TagType,
+    LLVMOpInfoCallback GetOpInfo, LLVMSymbolLookupCallback SymbolLookUp);
 
 /**
  * Create a disassembler for the TripleName and a specific CPU.  Symbolic
@@ -45,10 +46,9 @@ LLVMDisasmContextRef LLVMCreateDisasm(const(char)* TripleName, void* DisInfo,
  * disassembler context.  If not, it returns NULL. This function is equivalent
  * to calling LLVMCreateDisasmCPUFeatures() with an empty feature set.
  */
-LLVMDisasmContextRef LLVMCreateDisasmCPU(const(char)* Triple, const(char)* CPU,
-                                         void* DisInfo, int TagType,
-                                         LLVMOpInfoCallback GetOpInfo,
-                                         LLVMSymbolLookupCallback SymbolLookUp);
+LLVMDisasmContextRef LLVMCreateDisasmCPU(
+    const(char)* Triple, const(char)* CPU, void* DisInfo, int TagType,
+    LLVMOpInfoCallback GetOpInfo, LLVMSymbolLookupCallback SymbolLookUp);
 
 /**
  * Create a disassembler for the TripleName, a specific CPU and specific feature
@@ -57,11 +57,10 @@ LLVMDisasmContextRef LLVMCreateDisasmCPU(const(char)* Triple, const(char)* CPU,
  * described above.  These can all be passed * as NULL.  If successful, this
  * returns a disassembler context.  If not, it returns NULL.
  */
-LLVMDisasmContextRef
-LLVMCreateDisasmCPUFeatures(const(char)* Triple, const(char)* CPU,
-                            const(char)* Features, void* DisInfo, int TagType,
-                            LLVMOpInfoCallback GetOpInfo,
-                            LLVMSymbolLookupCallback SymbolLookUp);
+LLVMDisasmContextRef LLVMCreateDisasmCPUFeatures(
+    const(char)* Triple, const(char)* CPU, const(char)* Features, void* DisInfo,
+    int TagType, LLVMOpInfoCallback GetOpInfo,
+    LLVMSymbolLookupCallback SymbolLookUp);
 
 /**
  * Set the disassembler's options.  Returns 1 if it can set the Options and 0
@@ -79,6 +78,8 @@ enum LLVMDisassembler_Option_AsmPrinterVariant = 4;
 enum LLVMDisassembler_Option_SetInstrComments = 8;
 /* The option to print latency information alongside instructions */
 enum LLVMDisassembler_Option_PrintLatency = 16;
+/* The option to print in color */
+enum LLVMDisassembler_Option_Color = 32;
 
 /**
  * Dispose of a disassembler context.

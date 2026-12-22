@@ -14,6 +14,7 @@
 module llvm.c.comdat;
 
 public import llvm.c.types;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -31,8 +32,8 @@ enum LLVMComdatSelectionKind {
   Largest,    ///< The linker will choose the largest
               ///< COMDAT.
   NoDeduplicate, ///< No deduplication is performed.
-  SameSize,   ///< The data referenced by the COMDAT must be
-              ///< the same size.
+  SameSize, ///< The data referenced by the COMDAT must be
+            ///< the same size.
 }
 
 /**
@@ -41,7 +42,8 @@ enum LLVMComdatSelectionKind {
  *
  * @see llvm::Module::getOrInsertComdat()
  */
-LLVMComdatRef LLVMGetOrInsertComdat(LLVMModuleRef M, const(char)* Name);
+LLVMComdatRef LLVMGetOrInsertComdat(LLVMModuleRef M,
+                                    const(char)* Name);
 
 /**
  * Get the Comdat assigned to the given global object.
@@ -69,7 +71,8 @@ LLVMComdatSelectionKind LLVMGetComdatSelectionKind(LLVMComdatRef C);
  *
  * @see llvm::Comdat::setSelectionKind()
  */
-void LLVMSetComdatSelectionKind(LLVMComdatRef C, LLVMComdatSelectionKind Kind);
+void LLVMSetComdatSelectionKind(LLVMComdatRef C,
+                                LLVMComdatSelectionKind Kind);
 
 /**
  * @}

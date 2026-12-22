@@ -13,6 +13,10 @@
 
 module llvm.c.types;
 
+public import core.stdc.inttypes;
+public import core.stdc.stdint;
+public import core.sys.posix.sys.types;
+
 extern(C) nothrow:
 
 /**
@@ -41,13 +45,13 @@ alias LLVMBool = int;
  *
  * @see llvm::MemoryBuffer
  */
-struct __LLVMOpaqueMemoryBuffer {};
+struct __LLVMOpaqueMemoryBuffer {}
 alias LLVMMemoryBufferRef = __LLVMOpaqueMemoryBuffer*;
 
 /**
  * The top-level container for all LLVM global data. See the LLVMContext class.
  */
-struct __LLVMOpaqueContext {};
+struct __LLVMOpaqueContext {}
 alias LLVMContextRef = __LLVMOpaqueContext*;
 
 /**
@@ -56,7 +60,7 @@ alias LLVMContextRef = __LLVMOpaqueContext*;
  *
  * @see llvm::Module
  */
-struct __LLVMOpaqueModule {};
+struct __LLVMOpaqueModule {}
 alias LLVMModuleRef = __LLVMOpaqueModule*;
 
 /**
@@ -64,7 +68,7 @@ alias LLVMModuleRef = __LLVMOpaqueModule*;
  *
  * @see llvm::Type
  */
-struct __LLVMOpaqueType {};
+struct __LLVMOpaqueType {}
 alias LLVMTypeRef = __LLVMOpaqueType*;
 
 /**
@@ -72,7 +76,7 @@ alias LLVMTypeRef = __LLVMOpaqueType*;
  *
  * This models llvm::Value.
  */
-struct __LLVMOpaqueValue {};
+struct __LLVMOpaqueValue {}
 alias LLVMValueRef = __LLVMOpaqueValue*;
 
 /**
@@ -80,7 +84,7 @@ alias LLVMValueRef = __LLVMOpaqueValue*;
  *
  * This models llvm::BasicBlock.
  */
-struct __LLVMOpaqueBasicBlock {};
+struct __LLVMOpaqueBasicBlock {}
 alias LLVMBasicBlockRef = __LLVMOpaqueBasicBlock*;
 
 /**
@@ -88,7 +92,7 @@ alias LLVMBasicBlockRef = __LLVMOpaqueBasicBlock*;
  *
  * This models llvm::Metadata.
  */
-struct __LLVMOpaqueMetadata {};
+struct __LLVMOpaqueMetadata {}
 alias LLVMMetadataRef = __LLVMOpaqueMetadata*;
 
 /**
@@ -96,7 +100,7 @@ alias LLVMMetadataRef = __LLVMOpaqueMetadata*;
  *
  * This models llvm::NamedMDNode.
  */
-struct __LLVMOpaqueNamedMDNode {};
+struct __LLVMOpaqueNamedMDNode {}
 alias LLVMNamedMDNodeRef = __LLVMOpaqueNamedMDNode*;
 
 /**
@@ -104,15 +108,15 @@ alias LLVMNamedMDNodeRef = __LLVMOpaqueNamedMDNode*;
  *
  * This models std::pair<unsigned, MDNode *>
  */
-struct __LLVMOpaqueValueMetadataEntry {};
-alias LLVMValueMetadataEntry = __LLVMOpaqueValueMetadataEntry*;
+struct __LLVMOpaqueValueMetadataEntry {}
+alias LLVMValueMetadataEntry = __LLVMOpaqueValueMetadataEntry;
 
 /**
  * Represents an LLVM basic block builder.
  *
  * This models llvm::IRBuilder.
  */
-struct __LLVMOpaqueBuilder {};
+struct __LLVMOpaqueBuilder {}
 alias LLVMBuilderRef = __LLVMOpaqueBuilder*;
 
 /**
@@ -120,7 +124,7 @@ alias LLVMBuilderRef = __LLVMOpaqueBuilder*;
  *
  * This models llvm::DIBuilder.
  */
-struct __LLVMOpaqueDIBuilder {};
+struct __LLVMOpaqueDIBuilder {}
 alias LLVMDIBuilderRef = __LLVMOpaqueDIBuilder*;
 
 /**
@@ -128,24 +132,24 @@ alias LLVMDIBuilderRef = __LLVMOpaqueDIBuilder*;
  * This is now just a synonym for llvm::Module, but we have to keep using the
  * different type to keep binary compatibility.
  */
-struct __LLVMOpaqueModuleProvider {};
+struct __LLVMOpaqueModuleProvider {}
 alias LLVMModuleProviderRef = __LLVMOpaqueModuleProvider*;
 
 /** @see llvm::PassManagerBase */
-struct __LLVMOpaquePassManager {};
+struct __LLVMOpaquePassManager {}
 alias LLVMPassManagerRef = __LLVMOpaquePassManager*;
 
 /**
  * Used to get the users and usees of a Value.
  *
  * @see llvm::Use */
-struct __LLVMOpaqueUse {};
+struct __LLVMOpaqueUse {}
 alias LLVMUseRef = __LLVMOpaqueUse*;
 
 /**
  * @see llvm::OperandBundleDef
  */
-struct __LLVMOpaqueOperandBundle {};
+struct __LLVMOpaqueOperandBundle {}
 alias LLVMOperandBundleRef = __LLVMOpaqueOperandBundle*;
 
 /**
@@ -153,43 +157,43 @@ alias LLVMOperandBundleRef = __LLVMOpaqueOperandBundle*;
  *
  * @see llvm::Attribute
  */
-struct __LLVMOpaqueAttribute {};
-alias LLVMAttributeRef = __LLVMOpaqueAttribute*;
+struct __LLVMOpaqueAttributeRef {}
+alias LLVMAttributeRef = __LLVMOpaqueAttributeRef*;
 
 /**
  * @see llvm::DiagnosticInfo
  */
-struct __LLVMOpaqueDiagnosticInfo {};
+struct __LLVMOpaqueDiagnosticInfo {}
 alias LLVMDiagnosticInfoRef = __LLVMOpaqueDiagnosticInfo*;
 
 /**
  * @see llvm::Comdat
  */
-struct __LLVMComdat {};
+struct __LLVMComdat {}
 alias LLVMComdatRef = __LLVMComdat*;
 
 /**
  * @see llvm::Module::ModuleFlagEntry
  */
-struct __LLVMOpaqueModuleFlagEntry {};
-alias LLVMModuleFlagEntry = __LLVMOpaqueModuleFlagEntry*;
+struct __LLVMOpaqueModuleFlagEntry {}
+alias LLVMModuleFlagEntry = __LLVMOpaqueModuleFlagEntry;
 
 /**
  * @see llvm::JITEventListener
  */
-struct __LLVMOpaqueJITEventListener {};
+struct __LLVMOpaqueJITEventListener {}
 alias LLVMJITEventListenerRef = __LLVMOpaqueJITEventListener*;
 
 /**
  * @see llvm::object::Binary
  */
-struct __LLVMOpaqueBinary {};
+struct __LLVMOpaqueBinary {}
 alias LLVMBinaryRef = __LLVMOpaqueBinary*;
 
 /**
  * @see llvm::DbgRecord
  */
-struct __LLVMOpaqueDbgRecord {};
+struct __LLVMOpaqueDbgRecord {}
 alias LLVMDbgRecordRef = __LLVMOpaqueDbgRecord*;
 
 /**

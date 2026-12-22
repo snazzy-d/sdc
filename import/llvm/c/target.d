@@ -18,18 +18,8 @@
 
 module llvm.c.target;
 
-import llvm.c.config;
-
 public import llvm.c.types;
-
-private auto genTargets(string Path, string Prefix)() {
-  enum Match = Prefix ~ '(';
-
-  import std.algorithm, std.range, std.string;
-  return import(Path)
-    .splitLines().filter!(l => l.startsWith(Match) && l.endsWith(")"))
-    .map!(l => l[Match.length .. $ - 1]).array;
-}
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -47,107 +37,62 @@ alias LLVMTargetDataRef = __LLVMOpaqueTargetData*;
 struct __LLVMOpaqueTargetLibraryInfotData {}
 alias LLVMTargetLibraryInfoRef = __LLVMOpaqueTargetLibraryInfotData*;
 
-extern(D) string LLVM_TARGET(string delegate(string) nothrow fun) {
-  enum Targets = genTargets!("llvm/Config/Targets.def", "LLVM_TARGET");
-
-  string ret;
-  foreach (str; Targets) {
-    ret ~= fun(str) ~ "\n";
-  }
-
-  return ret;
-}
-
 /* Declare all of the target-initialization functions that are available. */
-mixin(LLVM_TARGET(name => "void LLVMInitialize" ~ name ~ "TargetInfo();"));
+mixin(expandDef!("llvm/Config/Targets.def", "LLVM_TARGET")(TargetName => "void LLVMInitialize" ~ TargetName ~ "TargetInfo();"));
 
-mixin(LLVM_TARGET(name => "void LLVMInitialize" ~ name ~ "Target();"));
+mixin(expandDef!("llvm/Config/Targets.def", "LLVM_TARGET")(TargetName => "void LLVMInitialize" ~ TargetName ~ "Target();"));
 
-mixin(LLVM_TARGET(name => "void LLVMInitialize" ~ name ~ "TargetMC();"));
-
-extern(D) string LLVM_ASM_PRINTER(string delegate(string) nothrow fun) {
-  enum Targets = genTargets!("llvm/Config/AsmPrinters.def", "LLVM_ASM_PRINTER");
-
-  string ret;
-  foreach (str; Targets) {
-    ret ~= fun(str) ~ "\n";
-  }
-
-  return ret;
-}
+mixin(expandDef!("llvm/Config/Targets.def", "LLVM_TARGET")(TargetName => "void LLVMInitialize" ~ TargetName ~ "TargetMC();"));
 
 /* Declare all of the available assembly printer initialization functions. */
-mixin(LLVM_ASM_PRINTER(name => "void LLVMInitialize" ~ name ~ "AsmPrinter();"));
-
-extern(D) string LLVM_ASM_PARSER(string delegate(string) nothrow fun) {
-  enum Targets = genTargets!("llvm/Config/AsmParsers.def", "LLVM_ASM_PARSER");
-
-  string ret;
-  foreach (str; Targets) {
-    ret ~= fun(str) ~ "\n";
-  }
-
-  return ret;
-}
+mixin(expandDef!("llvm/Config/AsmPrinters.def", "LLVM_ASM_PRINTER")(TargetName => "void LLVMInitialize" ~ TargetName ~ "AsmPrinter();"));
 
 /* Declare all of the available assembly parser initialization functions. */
-mixin(LLVM_ASM_PARSER(name => "void LLVMInitialize" ~ name ~ "AsmParser();"));
-
-extern(D) string LLVM_DISASSEMBLER(string delegate(string) nothrow fun) {
-  enum Targets =
-    genTargets!("llvm/Config/Disassemblers.def", "LLVM_DISASSEMBLER");
-
-  string ret;
-  foreach (str; Targets) {
-    ret ~= fun(str) ~ "\n";
-  }
-
-  return ret;
-}
+mixin(expandDef!("llvm/Config/AsmParsers.def", "LLVM_ASM_PARSER")(TargetName => "void LLVMInitialize" ~ TargetName ~ "AsmParser();"));
 
 /* Declare all of the available disassembler initialization functions. */
-mixin(LLVM_DISASSEMBLER(name => "void LLVMInitialize" ~ name ~ "Disassembler();"));
+mixin(expandDef!("llvm/Config/Disassemblers.def", "LLVM_DISASSEMBLER")(TargetName => "void LLVMInitialize" ~ TargetName ~ "Disassembler();"));
 
 /** LLVMInitializeAllTargetInfos - The main program should call this function if
     it wants access to all available targets that LLVM is configured to
     support. */
 static void LLVMInitializeAllTargetInfos() {
-  mixin(LLVM_TARGET(name => "LLVMInitialize" ~ name ~ "TargetInfo();"));
+  mixin(expandDef!("llvm/Config/Targets.def", "LLVM_TARGET")(TargetName => "LLVMInitialize" ~ TargetName ~ "TargetInfo();"));
 }
 
 /** LLVMInitializeAllTargets - The main program should call this function if it
     wants to link in all available targets that LLVM is configured to
     support. */
 static void LLVMInitializeAllTargets() {
-  mixin(LLVM_TARGET(name => "LLVMInitialize" ~ name ~ "Target();"));
+  mixin(expandDef!("llvm/Config/Targets.def", "LLVM_TARGET")(TargetName => "LLVMInitialize" ~ TargetName ~ "Target();"));
 }
 
 /** LLVMInitializeAllTargetMCs - The main program should call this function if
     it wants access to all available target MC that LLVM is configured to
     support. */
 static void LLVMInitializeAllTargetMCs() {
-  mixin(LLVM_TARGET(name => "LLVMInitialize" ~ name ~ "TargetMC();"));
+  mixin(expandDef!("llvm/Config/Targets.def", "LLVM_TARGET")(TargetName => "LLVMInitialize" ~ TargetName ~ "TargetMC();"));
 }
 
 /** LLVMInitializeAllAsmPrinters - The main program should call this function if
     it wants all asm printers that LLVM is configured to support, to make them
     available via the TargetRegistry. */
 static void LLVMInitializeAllAsmPrinters() {
-  mixin(LLVM_ASM_PRINTER(name => "LLVMInitialize" ~ name ~ "AsmPrinter();"));
+  mixin(expandDef!("llvm/Config/AsmPrinters.def", "LLVM_ASM_PRINTER")(TargetName => "LLVMInitialize" ~ TargetName ~ "AsmPrinter();"));
 }
 
 /** LLVMInitializeAllAsmParsers - The main program should call this function if
     it wants all asm parsers that LLVM is configured to support, to make them
     available via the TargetRegistry. */
 static void LLVMInitializeAllAsmParsers() {
-  mixin(LLVM_ASM_PARSER(name => "LLVMInitialize" ~ name ~ "AsmParser();"));
+  mixin(expandDef!("llvm/Config/AsmParsers.def", "LLVM_ASM_PARSER")(TargetName => "LLVMInitialize" ~ TargetName ~ "AsmParser();"));
 }
 
 /** LLVMInitializeAllDisassemblers - The main program should call this function
     if it wants all disassemblers that LLVM is configured to support, to make
     them available via the TargetRegistry. */
 static void LLVMInitializeAllDisassemblers() {
-  mixin(LLVM_DISASSEMBLER(name => "LLVMInitialize" ~ name ~ "Disassembler();"));
+  mixin(expandDef!("llvm/Config/Disassemblers.def", "LLVM_DISASSEMBLER")(TargetName => "LLVMInitialize" ~ TargetName ~ "Disassembler();"));
 }
 
 /** LLVMInitializeNativeTarget - The main program should call this function to
@@ -155,34 +100,50 @@ static void LLVMInitializeAllDisassemblers() {
     for JIT applications to ensure that the target gets linked in correctly. */
 static LLVMBool LLVMInitializeNativeTarget() {
   /* If we have a native target, initialize it to ensure it is linked in. */
-  mixin(LLVM_NATIVE_TARGETINFO ~ "();");
-  mixin(LLVM_NATIVE_TARGET ~ "();");
-  mixin(LLVM_NATIVE_TARGETMC ~ "();");
-  return 0;
+  static if (__traits(compiles, LLVM_NATIVE_TARGET)) {
+    mixin(LLVM_NATIVE_TARGETINFO ~ "();");
+    mixin(LLVM_NATIVE_TARGET ~ "();");
+    mixin(LLVM_NATIVE_TARGETMC ~ "();");
+    return 0;
+  } else {
+    return 1;
+  }
 }
 
 /** LLVMInitializeNativeTargetAsmParser - The main program should call this
     function to initialize the parser for the native target corresponding to the
     host. */
 static LLVMBool LLVMInitializeNativeAsmParser() {
-  mixin(LLVM_NATIVE_ASMPARSER ~ "();");
-  return 0;
+  static if (__traits(compiles, LLVM_NATIVE_ASMPARSER)) {
+    mixin(LLVM_NATIVE_ASMPARSER ~ "();");
+    return 0;
+  } else {
+    return 1;
+  }
 }
 
 /** LLVMInitializeNativeTargetAsmPrinter - The main program should call this
     function to initialize the printer for the native target corresponding to
     the host. */
 static LLVMBool LLVMInitializeNativeAsmPrinter() {
-  mixin(LLVM_NATIVE_ASMPRINTER ~ "();");
-  return 0;
+  static if (__traits(compiles, LLVM_NATIVE_ASMPRINTER)) {
+    mixin(LLVM_NATIVE_ASMPRINTER ~ "();");
+    return 0;
+  } else {
+    return 1;
+  }
 }
 
 /** LLVMInitializeNativeTargetDisassembler - The main program should call this
     function to initialize the disassembler for the native target corresponding
     to the host. */
 static LLVMBool LLVMInitializeNativeDisassembler() {
-  mixin(LLVM_NATIVE_DISASSEMBLER ~ "();");
-  return 0;
+  static if (__traits(compiles, LLVM_NATIVE_DISASSEMBLER)) {
+    mixin(LLVM_NATIVE_DISASSEMBLER ~ "();");
+    return 0;
+  } else {
+    return 1;
+  }
 }
 
 /*===-- Target Data -------------------------------------------------------===*/
@@ -236,46 +197,56 @@ uint LLVMPointerSizeForAS(LLVMTargetDataRef TD, uint AS);
 
 /** Returns the integer type that is the same size as a pointer on a target.
     See the method llvm::DataLayout::getIntPtrType. */
+deprecated("Use of the global context is deprecated, use LLVMIntPtrTypeInContext instead")
 LLVMTypeRef LLVMIntPtrType(LLVMTargetDataRef TD);
 
 /** Returns the integer type that is the same size as a pointer on a target.
     This version allows the address space to be specified.
     See the method llvm::DataLayout::getIntPtrType. */
+deprecated("Use of the global context is deprecated, use LLVMIntPtrTypeForASInContext instead")
 LLVMTypeRef LLVMIntPtrTypeForAS(LLVMTargetDataRef TD, uint AS);
 
 /** Returns the integer type that is the same size as a pointer on a target.
     See the method llvm::DataLayout::getIntPtrType. */
-LLVMTypeRef LLVMIntPtrTypeInContext(LLVMContextRef C, LLVMTargetDataRef TD);
+LLVMTypeRef LLVMIntPtrTypeInContext(LLVMContextRef C,
+                                    LLVMTargetDataRef TD);
 
 /** Returns the integer type that is the same size as a pointer on a target.
     This version allows the address space to be specified.
     See the method llvm::DataLayout::getIntPtrType. */
-LLVMTypeRef LLVMIntPtrTypeForASInContext(LLVMContextRef C, LLVMTargetDataRef TD,
+LLVMTypeRef LLVMIntPtrTypeForASInContext(LLVMContextRef C,
+                                         LLVMTargetDataRef TD,
                                          uint AS);
 
-/** Computes the size of a type in bytes for a target.
+/** Computes the size of a type in bits for a target.
     See the method llvm::DataLayout::getTypeSizeInBits. */
-ulong LLVMSizeOfTypeInBits(LLVMTargetDataRef TD, LLVMTypeRef Ty);
+ulong LLVMSizeOfTypeInBits(LLVMTargetDataRef TD,
+                           LLVMTypeRef Ty);
 
 /** Computes the storage size of a type in bytes for a target.
     See the method llvm::DataLayout::getTypeStoreSize. */
-ulong LLVMStoreSizeOfType(LLVMTargetDataRef TD, LLVMTypeRef Ty);
+ulong LLVMStoreSizeOfType(LLVMTargetDataRef TD,
+                          LLVMTypeRef Ty);
 
 /** Computes the ABI size of a type in bytes for a target.
     See the method llvm::DataLayout::getTypeAllocSize. */
-ulong LLVMABISizeOfType(LLVMTargetDataRef TD, LLVMTypeRef Ty);
+ulong LLVMABISizeOfType(LLVMTargetDataRef TD,
+                        LLVMTypeRef Ty);
 
 /** Computes the ABI alignment of a type in bytes for a target.
     See the method llvm::DataLayout::getTypeABISize. */
-uint LLVMABIAlignmentOfType(LLVMTargetDataRef TD, LLVMTypeRef Ty);
+uint LLVMABIAlignmentOfType(LLVMTargetDataRef TD,
+                            LLVMTypeRef Ty);
 
 /** Computes the call frame alignment of a type in bytes for a target.
     See the method llvm::DataLayout::getTypeABISize. */
-uint LLVMCallFrameAlignmentOfType(LLVMTargetDataRef TD, LLVMTypeRef Ty);
+uint LLVMCallFrameAlignmentOfType(LLVMTargetDataRef TD,
+                                  LLVMTypeRef Ty);
 
 /** Computes the preferred alignment of a type in bytes for a target.
     See the method llvm::DataLayout::getTypeABISize. */
-uint LLVMPreferredAlignmentOfType(LLVMTargetDataRef TD, LLVMTypeRef Ty);
+uint LLVMPreferredAlignmentOfType(LLVMTargetDataRef TD,
+                                  LLVMTypeRef Ty);
 
 /** Computes the preferred alignment of a global variable in bytes for a target.
     See the method llvm::DataLayout::getPreferredAlignment. */
@@ -284,14 +255,40 @@ uint LLVMPreferredAlignmentOfGlobal(LLVMTargetDataRef TD,
 
 /** Computes the structure element that contains the byte offset for a target.
     See the method llvm::StructLayout::getElementContainingOffset. */
-uint LLVMElementAtOffset(LLVMTargetDataRef TD, LLVMTypeRef StructTy,
+uint LLVMElementAtOffset(LLVMTargetDataRef TD,
+                         LLVMTypeRef StructTy,
                          ulong Offset);
 
 /** Computes the byte offset of the indexed struct element for a target.
     See the method llvm::StructLayout::getElementContainingOffset. */
 ulong LLVMOffsetOfElement(LLVMTargetDataRef TD,
-                          LLVMTypeRef StructTy, uint Element);
+                          LLVMTypeRef StructTy,
+                          uint Element);
 
 /**
  * @}
  */
+
+private extern(D) string expandDef(string Path, string Macro)(
+  string delegate(string) nothrow expand,
+) {
+  enum Def = import(Path);
+  enum Start = Macro ~ "(";
+
+  string ret;
+  size_t start = 0;
+  foreach (i, c; Def) {
+    if (c != '\n') {
+      continue;
+    }
+
+    auto line = Def[start .. i];
+    start = i + 1;
+    if (line.length > Start.length && line[0 .. Start.length] == Start
+        && line[$ - 1] == ')') {
+      ret ~= expand(line[Start.length .. $ - 1]) ~ "\n";
+    }
+  }
+
+  return ret;
+}

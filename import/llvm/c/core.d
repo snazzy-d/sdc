@@ -14,6 +14,9 @@
 
 module llvm.c.core;
 
+public import llvm.c.errorHandling;
+public import llvm.c.config;
+
 public import llvm.c.types;
 
 extern(C) nothrow:
@@ -55,7 +58,9 @@ extern(C) nothrow:
 enum LLVMOpcode {
   /* Terminator Instructions */
   Ret            = 1,
-  Br             = 2,
+  /* removed 2 due to API changes */
+  UncondBr       = 70,
+  CondBr         = 71,
   Switch         = 3,
   IndirectBr     = 4,
   Invoke         = 5,
@@ -64,7 +69,7 @@ enum LLVMOpcode {
   CallBr         = 67,
 
   /* Standard Unary Operators */
-  Neg           = 66,
+  FNeg           = 66,
 
   /* Standard Binary Operators */
   Add            = 8,
@@ -105,6 +110,7 @@ enum LLVMOpcode {
   FPTrunc        = 37,
   FPExt          = 38,
   PtrToInt       = 39,
+  PtrToAddr      = 69,
   IntToPtr       = 40,
   BitCast        = 41,
   AddrSpaceCast  = 60,
@@ -141,48 +147,49 @@ enum LLVMOpcode {
 }
 
 enum LLVMTypeKind {
-  Void,        /**< type with no size */
-  Half,        /**< 16 bit floating point type */
-  Float,       /**< 32 bit floating point type */
-  Double,      /**< 64 bit floating point type */
-  X86_FP80,    /**< 80 bit floating point type (X87) */
-  FP128,       /**< 128 bit floating point type (112-bit mantissa)*/
-  PPC_FP128,   /**< 128 bit floating point type (two 64-bits) */
-  Label,       /**< Labels */
-  Integer,     /**< Arbitrary bit width integers */
-  Function,    /**< Functions */
-  Struct,      /**< Structures */
-  Array,       /**< Arrays */
-  Pointer,     /**< Pointers */
-  Vector,      /**< SIMD 'packed' format, or other vector type */
-  Metadata,    /**< Metadata */
-  X86_MMX,     /**< X86 MMX */
-  Token,       /**< Tokens */
-  ScalableVector, /**< Scalable SIMD vector type */
-  BFloat,      /**< 16 bit brain floating point type */
-  X86_AMX,     /**< X86 AMX */
-  TargetExt,   /**< Target extension type */
+  Void = 0,     /**< type with no size */
+  Half = 1,     /**< 16 bit floating point type */
+  Float = 2,    /**< 32 bit floating point type */
+  Double = 3,   /**< 64 bit floating point type */
+  X86_FP80 = 4, /**< 80 bit floating point type (X87) */
+  FP128 = 5, /**< 128 bit floating point type (112-bit mantissa)*/
+  PPC_FP128 = 6, /**< 128 bit floating point type (two 64-bits) */
+  Label = 7,     /**< Labels */
+  Integer = 8,   /**< Arbitrary bit width integers */
+  Function = 9,  /**< Functions */
+  Struct = 10,   /**< Structures */
+  Array = 11,    /**< Arrays */
+  Pointer = 12,  /**< Pointers */
+  Vector = 13,   /**< Fixed width SIMD vector type */
+  Metadata = 14, /**< Metadata */
+                 /* 15 previously used by LLVMX86_MMXTypeKind */
+  Token = 16,    /**< Tokens */
+  ScalableVector = 17, /**< Scalable SIMD vector type */
+  BFloat = 18,         /**< 16 bit brain floating point type */
+  X86_AMX = 19,        /**< X86 AMX */
+  TargetExt = 20,      /**< Target extension type */
+  Byte = 21,           /**< Arbitrary bit width bytes */
 }
 
 enum LLVMLinkage {
-  External,    /**< Externally visible function */
+  External,     /**< Externally visible function */
   AvailableExternally,
-  LinkOnceAny, /**< Keep one copy of function when linking (inline)*/
-  LinkOnceODR, /**< Same, but only replaced by something
-                            equivalent. */
+  LinkOnceAny,  /**< Keep one copy of function when linking (inline)*/
+  LinkOnceODR,  /**< Same, but only replaced by something
+                     equivalent. */
   LinkOnceODRAutoHide, /**< Obsolete */
-  WeakAny,     /**< Keep one copy of function when linking (weak) */
-  WeakODR,     /**< Same, but only replaced by something
-                            equivalent. */
-  Appending,   /**< Special purpose, only applies to global arrays */
-  Internal,    /**< Rename collisions when linking (static
-                               functions) */
-  Private,     /**< Like Internal, but omit from symbol table */
-  DLLImport,   /**< Obsolete */
-  DLLExport,   /**< Obsolete */
-  ExternalWeak,/**< ExternalWeak linkage description */
-  Ghost,       /**< Obsolete */
-  Common,      /**< Tentative definitions */
+  WeakAny,      /**< Keep one copy of function when linking (weak) */
+  WeakODR,      /**< Same, but only replaced by something
+                     equivalent. */
+  Appending,    /**< Special purpose, only applies to global arrays */
+  Internal,     /**< Rename collisions when linking (static
+                     functions) */
+  Private,      /**< Like Internal, but omit from symbol table */
+  DLLImport,    /**< Obsolete */
+  DLLExport,    /**< Obsolete */
+  ExternalWeak, /**< ExternalWeak linkage description */
+  Ghost,        /**< Obsolete */
+  Common,       /**< Tentative definitions */
   LinkerPrivate, /**< Like Private, but linker removes. */
   LinkerPrivateWeak, /**< Like LinkerPrivate, but is weak. */
 }
@@ -246,7 +253,7 @@ enum LLVMCallConv {
   AMDGPUHS      = 93,
   MSP430BUILTIN = 94,
   AMDGPULS      = 95,
-  AMDGPUES      = 96
+  AMDGPUES      = 96,
 }
 
 enum LLVMValueKind {
@@ -259,7 +266,7 @@ enum LLVMValueKind {
   Function,
   GlobalAlias,
   GlobalIFunc,
-  GobalVariable,
+  GlobalVariable,
   BlockAddress,
   ConstantExpr,
   ConstantArray,
@@ -271,6 +278,7 @@ enum LLVMValueKind {
   ConstantDataArray,
   ConstantDataVector,
   ConstantInt,
+  ConstantByte,
   ConstantFP,
   ConstantPointerNull,
   ConstantTokenNone,
@@ -281,6 +289,7 @@ enum LLVMValueKind {
   Instruction,
   PoisonValue,
   ConstantTargetNone,
+  ConstantPtrAuth,
 }
 
 enum LLVMIntPredicate {
@@ -315,11 +324,6 @@ enum LLVMRealPredicate {
   True,  /**< Always true (always folded) */
 }
 
-enum LLVMLandingPadClauseTy {
-  Catch,    /**< A catch clause   */
-  Filter,   /**< A filter clause  */
-}
-
 enum LLVMThreadLocalMode {
   NotThreadLocal = 0,
   GeneralDynamic,
@@ -331,71 +335,86 @@ enum LLVMThreadLocalMode {
 enum LLVMAtomicOrdering {
   NotAtomic = 0, /**< A load or store which is not atomic */
   Unordered = 1, /**< Lowest level of atomicity, guarantees
-                   somewhat sane results, lock free. */
+                      somewhat sane results, lock free. */
   Monotonic = 2, /**< guarantees that if you take all the
-                   operations affecting a specific address,
-                   a consistent ordering exists */
+                      operations affecting a specific address,
+                      a consistent ordering exists */
   Acquire = 4, /**< Acquire provides a barrier of the sort
-                 necessary to acquire a lock to access other
-                 memory with normal loads and stores. */
+                    necessary to acquire a lock to access other
+                    memory with normal loads and stores. */
   Release = 5, /**< Release is similar to Acquire, but with
-                 a barrier of the sort necessary to release
-                 a lock. */
+                    a barrier of the sort necessary to release
+                    a lock. */
   AcquireRelease = 6, /**< provides both an Acquire and a
-                        Release barrier (for fences and
-                        operations which both read and write
-                        memory). */
+                           Release barrier (for fences and
+                           operations which both read and write
+                            memory). */
   SequentiallyConsistent = 7, /**< provides Acquire semantics
-                                for loads and Release
-                                semantics for stores.
-                                Additionally, it guarantees
-                                that a total ordering exists
-                                between all
-                                SequentiallyConsistent
-                                operations. */
+                                   for loads and Release
+                                   semantics for stores.
+                                   Additionally, it guarantees
+                                   that a total ordering exists
+                                   between all
+                                   SequentiallyConsistent
+                                   operations. */
 }
 
 enum LLVMAtomicRMWBinOp {
   Xchg, /**< Set the new value and return the one old */
-  Add, /**< Add a value and return the old one */
-  Sub, /**< Subtract a value and return the old one */
-  And, /**< And a value and return the old one */
+  Add,  /**< Add a value and return the old one */
+  Sub,  /**< Subtract a value and return the old one */
+  And,  /**< And a value and return the old one */
   Nand, /**< Not-And a value and return the old one */
-  Or, /**< OR a value and return the old one */
-  Xor, /**< Xor a value and return the old one */
-  Max, /**< Sets the value if it's greater than the
-        original using a signed comparison and return
-        the old one */
-  Min, /**< Sets the value if it's Smaller than the
-        original using a signed comparison and return
-        the old one */
+  Or,   /**< OR a value and return the old one */
+  Xor,  /**< Xor a value and return the old one */
+  Max,  /**< Sets the value if it's greater than the
+             original using a signed comparison and return
+             the old one */
+  Min,  /**< Sets the value if it's Smaller than the
+             original using a signed comparison and return
+             the old one */
   UMax, /**< Sets the value if it's greater than the
-         original using an unsigned comparison and return
-         the old one */
+             original using an unsigned comparison and return
+             the old one */
   UMin, /**< Sets the value if it's greater than the
-         original using an unsigned comparison  and return
-         the old one */
+             original using an unsigned comparison and return
+             the old one */
   FAdd, /**< Add a floating point value and return the
-         old one */
+             old one */
   FSub, /**< Subtract a floating point value and return the
-         old one */
+             old one */
   FMax, /**< Sets the value if it's greater than the
-         original using an floating point comparison and
-         return the old one */
+             original using an floating point comparison and
+             return the old one */
   FMin, /**< Sets the value if it's smaller than the
-         original using an floating point comparison and
-         return the old one */
+             original using an floating point comparison and
+             return the old one */
   UIncWrap, /**< Increments the value, wrapping back to zero
-             when incremented above input value */
+                 when incremented above input value */
   UDecWrap, /**< Decrements the value, wrapping back to
-             the input value when decremented below zero */
+                 the input value when decremented below zero */
+  USubCond, /**<Subtracts the value only if no unsigned
+                overflow */
+  USubSat,  /**<Subtracts the value, clamping to zero */
+  FMaximum, /**< Sets the value if it's greater than the
+                 original using an floating point comparison and
+                 return the old one */
+  FMinimum, /**< Sets the value if it's smaller than the
+                 original using an floating point comparison and
+                 return the old one */
+  FMaximumNum, /**< Sets the value if it's greater than the
+                    original using an floating point comparison and
+                    return the old one */
+  FMinimumNum, /**< Sets the value if it's smaller than the
+                    original using an floating point comparison and
+                    return the old one */
 }
 
 enum LLVMDiagnosticSeverity {
-  Error,
-  Warning,
-  Remark,
-  Note,
+    Error,
+    Warning,
+    Remark,
+    Note,
 }
 
 enum LLVMInlineAsmDialect {
@@ -464,7 +483,7 @@ enum : uint {
   // (4294967295 is too large)
   // LLVMAttributeFunctionIndex = ~0U,
   LLVMAttributeFunctionIndex = -1,
-};
+}
 
 alias LLVMAttributeIndex = uint;
 
@@ -505,6 +524,27 @@ enum : uint {
  */
 alias LLVMFastMathFlags = uint;
 
+enum : uint {
+  LLVMGEPFlagInBounds = (1 << 0),
+  LLVMGEPFlagNUSW = (1 << 1),
+  LLVMGEPFlagNUW = (1 << 2),
+}
+
+/**
+ * Flags that constrain the allowed wrap semantics of a getelementptr
+ * instruction.
+ *
+ * See https://llvm.org/docs/LangRef.html#getelementptr-instruction
+ */
+alias LLVMGEPNoWrapFlags = uint;
+
+enum LLVMDbgRecordKind {
+  Label,
+  Declare,
+  Value,
+  Assign,
+}
+
 /**
  * @}
  */
@@ -522,7 +562,8 @@ void LLVMShutdown();
  * The version components are returned via the function's three output
  * parameters or skipped if a NULL pointer was supplied.
  */
-void LLVMGetVersion(uint* Major, uint* Minor, uint* Patch);
+void LLVMGetVersion(uint* Major, uint* Minor,
+                    uint* Patch);
 
 /*===-- Error handling ----------------------------------------------------===*/
 
@@ -555,6 +596,7 @@ LLVMContextRef LLVMContextCreate();
 /**
  * Obtain the global context instance.
  */
+deprecated("Use of the global context is deprecated, create one using LLVMContextCreate instead")
 LLVMContextRef LLVMGetGlobalContext();
 
 /**
@@ -567,7 +609,8 @@ void LLVMContextSetDiagnosticHandler(LLVMContextRef C,
 /**
  * Get the diagnostic handler of this context.
  */
-LLVMDiagnosticHandler LLVMContextGetDiagnosticHandler(LLVMContextRef C);
+LLVMDiagnosticHandler
+LLVMContextGetDiagnosticHandler(LLVMContextRef C);
 
 /**
  * Get the diagnostic context of this context.
@@ -579,7 +622,8 @@ void* LLVMContextGetDiagnosticContext(LLVMContextRef C);
  *
  * @see LLVMContext::setYieldCallback()
  */
-void LLVMContextSetYieldCallback(LLVMContextRef C, LLVMYieldCallback Callback,
+void LLVMContextSetYieldCallback(LLVMContextRef C,
+                                 LLVMYieldCallback Callback,
                                  void* OpaqueHandle);
 
 /**
@@ -597,7 +641,8 @@ LLVMBool LLVMContextShouldDiscardValueNames(LLVMContextRef C);
  *
  * @see LLVMContext::setDiscardValueNames()
  */
-void LLVMContextSetDiscardValueNames(LLVMContextRef C, LLVMBool Discard);
+void LLVMContextSetDiscardValueNames(LLVMContextRef C,
+                                     LLVMBool Discard);
 
 /**
  * Destroy a context instance.
@@ -620,11 +665,19 @@ char* LLVMGetDiagInfoDescription(LLVMDiagnosticInfoRef DI);
  *
  * @see DiagnosticInfo::getSeverity()
  */
-LLVMDiagnosticSeverity LLVMGetDiagInfoSeverity(LLVMDiagnosticInfoRef DI);
+LLVMDiagnosticSeverity
+LLVMGetDiagInfoSeverity(LLVMDiagnosticInfoRef DI);
 
 uint LLVMGetMDKindIDInContext(LLVMContextRef C, const(char)* Name,
                               uint SLen);
+deprecated("Use of the global context is deprecated, use LLVMGetMDKindIDInContext instead")
 uint LLVMGetMDKindID(const(char)* Name, uint SLen);
+
+/**
+ * Maps a synchronization scope name to a ID unique within this context.
+ */
+uint LLVMGetSyncScopeID(LLVMContextRef C, const(char)* Name,
+                        size_t SLen);
 
 /**
  * Return an unique id given the name of a enum attribute,
@@ -637,13 +690,15 @@ uint LLVMGetMDKindID(const(char)* Name, uint SLen);
  * NB: Attribute names and/or id are subject to change without
  * going through the C API deprecation cycle.
  */
-uint LLVMGetEnumAttributeKindForName(const(char)* Name, size_t SLen);
+uint LLVMGetEnumAttributeKindForName(const(char)* Name,
+                                     size_t SLen);
 uint LLVMGetLastEnumAttributeKind();
 
 /**
  * Create an enum attribute.
  */
-LLVMAttributeRef LLVMCreateEnumAttribute(LLVMContextRef C, uint KindID,
+LLVMAttributeRef LLVMCreateEnumAttribute(LLVMContextRef C,
+                                         uint KindID,
                                          ulong Val);
 
 /**
@@ -660,7 +715,8 @@ ulong LLVMGetEnumAttributeValue(LLVMAttributeRef A);
 /**
  * Create a type attribute
  */
-LLVMAttributeRef LLVMCreateTypeAttribute(LLVMContextRef C, uint KindID,
+LLVMAttributeRef LLVMCreateTypeAttribute(LLVMContextRef C,
+                                         uint KindID,
                                          LLVMTypeRef type_ref);
 
 /**
@@ -674,28 +730,64 @@ LLVMTypeRef LLVMGetTypeAttributeValue(LLVMAttributeRef A);
  * LowerWords and UpperWords need to be NumBits divided by 64 rounded up
  * elements long.
  */
-LLVMAttributeRef LLVMCreateConstantRangeAttribute(LLVMContextRef C,
-                                                  uint KindID,
-                                                  uint NumBits,
-                                                  const(ulong)* LowerWords,
-                                                  const(ulong)* UpperWords);
+LLVMAttributeRef LLVMCreateConstantRangeAttribute(
+    LLVMContextRef C, uint KindID, uint NumBits,
+    const(ulong)* LowerWords, const(ulong)* UpperWords);
+
+/**
+ * Represent different denormal handling kinds for use with
+ * LLVMCreateDenormalFPEnvAttribute.
+ */
+enum LLVMDenormalModeKind {
+  IEEE = 0,
+  PreserveSign = 1,
+  PositiveZero = 2,
+  Dynamic = 3,
+}
+
+/**
+ * Create a DenormalFPEnv attribute.
+ *
+ * \p DefaultModeOutput is the assumed denormal handling for the outputs of most
+ *    floating-point types.
+ *
+ * \p DefaultModeInput is the assumed denormal handling for the inputs of most
+ *    floating-point types.
+ *
+ * \p FloatModeOutput is the assumed denormal handling for the outputs of
+ *    float. This should always be the same as as DefaultModeOutput for most
+ *    targets.
+ *
+ * \p FloatModeInput is the assumed denormal handling for the inputs of
+ *    float. This should always be the same as as DefaultModeInput for most
+ *    targets.
+ *
+ */
+LLVMAttributeRef LLVMCreateDenormalFPEnvAttribute(
+    LLVMContextRef C, LLVMDenormalModeKind DefaultModeOutput,
+    LLVMDenormalModeKind DefaultModeInput, LLVMDenormalModeKind FloatModeOutput,
+    LLVMDenormalModeKind FloatModeInput);
 
 /**
  * Create a string attribute.
  */
 LLVMAttributeRef LLVMCreateStringAttribute(LLVMContextRef C,
-                                           const(char)* K, uint KLength,
-                                           const(char)* V, uint VLength);
+                                           const(char)* K,
+                                           uint KLength,
+                                           const(char)* V,
+                                           uint VLength);
 
 /**
  * Get the string attribute's kind.
  */
-const(char)* LLVMGetStringAttributeKind(LLVMAttributeRef A, uint* Length);
+const(char)* LLVMGetStringAttributeKind(LLVMAttributeRef A,
+                                        uint* Length);
 
 /**
  * Get the string attribute's value.
  */
-const(char)* LLVMGetStringAttributeValue(LLVMAttributeRef A, uint* Length);
+const(char)* LLVMGetStringAttributeValue(LLVMAttributeRef A,
+                                         uint* Length);
 
 /**
  * Check for the different types of attributes.
@@ -732,6 +824,7 @@ LLVMTypeRef LLVMGetTypeByName2(LLVMContextRef C, const(char)* Name);
  * Every invocation should be paired with LLVMDisposeModule() or memory
  * will be leaked.
  */
+deprecated("Use of the global context is deprecated, use LLVMModuleCreateWithNameInContext instead")
 LLVMModuleRef LLVMModuleCreateWithName(const(char)* ModuleID);
 
 /**
@@ -771,7 +864,8 @@ LLVMBool LLVMIsNewDbgInfoFormat(LLVMModuleRef M);
  *
  * Convert module into desired debug info format.
  */
-void LLVMSetIsNewDbgInfoFormat(LLVMModuleRef M, LLVMBool UseNewFormat);
+void LLVMSetIsNewDbgInfoFormat(LLVMModuleRef M,
+                               LLVMBool UseNewFormat);
 
 /**
  * Obtain the identifier of a module.
@@ -791,7 +885,8 @@ const(char)* LLVMGetModuleIdentifier(LLVMModuleRef M, size_t* Len);
  * @param Len Length of Ident
  * @see Module::setModuleIdentifier()
  */
-void LLVMSetModuleIdentifier(LLVMModuleRef M, const(char)* Ident, size_t Len);
+void LLVMSetModuleIdentifier(LLVMModuleRef M, const(char)* Ident,
+                             size_t Len);
 
 /**
  * Obtain the module's original source file name.
@@ -812,7 +907,8 @@ const(char)* LLVMGetSourceFileName(LLVMModuleRef M, size_t* Len);
  * @param Len Length of Name
  * @see Module::setSourceFileName()
  */
-void LLVMSetSourceFileName(LLVMModuleRef M, const(char)* Name, size_t Len);
+void LLVMSetSourceFileName(LLVMModuleRef M, const(char)* Name,
+                           size_t Len);
 
 /**
  * Obtain the data layout for a module.
@@ -854,7 +950,8 @@ void LLVMSetTarget(LLVMModuleRef M, const(char)* Triple);
  *
  * @see Module::getModuleFlagsMetadata()
  */
-LLVMModuleFlagEntry* LLVMCopyModuleFlagsMetadata(LLVMModuleRef M, size_t* Len);
+LLVMModuleFlagEntry* LLVMCopyModuleFlagsMetadata(LLVMModuleRef M,
+                                                 size_t* Len);
 
 /**
  * Destroys module flags metadata entries.
@@ -866,9 +963,8 @@ void LLVMDisposeModuleFlagsMetadata(LLVMModuleFlagEntry* Entries);
  *
  * @see Module::ModuleFlagEntry::Behavior
  */
-LLVMModuleFlagBehavior
-LLVMModuleFlagEntriesGetFlagBehavior(LLVMModuleFlagEntry* Entries,
-                                     uint Index);
+LLVMModuleFlagBehavior LLVMModuleFlagEntriesGetFlagBehavior(
+    LLVMModuleFlagEntry* Entries, uint Index);
 
 /**
  * Returns the key for a module flag entry at a specific index.
@@ -883,8 +979,8 @@ const(char)* LLVMModuleFlagEntriesGetKey(LLVMModuleFlagEntry* Entries,
  *
  * @see Module::ModuleFlagEntry::Val
  */
-LLVMMetadataRef LLVMModuleFlagEntriesGetMetadata(LLVMModuleFlagEntry* Entries,
-                                                 uint Index);
+LLVMMetadataRef
+LLVMModuleFlagEntriesGetMetadata(LLVMModuleFlagEntry* Entries, uint Index);
 
 /**
  * Add a module-level flag to the module-level flags metadata if it doesn't
@@ -892,8 +988,8 @@ LLVMMetadataRef LLVMModuleFlagEntriesGetMetadata(LLVMModuleFlagEntry* Entries,
  *
  * @see Module::getModuleFlag()
  */
-LLVMMetadataRef LLVMGetModuleFlag(LLVMModuleRef M,
-                                  const(char)* Key, size_t KeyLen);
+LLVMMetadataRef LLVMGetModuleFlag(LLVMModuleRef M, const(char)* Key,
+                                  size_t KeyLen);
 
 /**
  * Add a module-level flag to the module-level flags metadata if it doesn't
@@ -901,7 +997,8 @@ LLVMMetadataRef LLVMGetModuleFlag(LLVMModuleRef M,
  *
  * @see Module::addModuleFlag()
  */
-void LLVMAddModuleFlag(LLVMModuleRef M, LLVMModuleFlagBehavior Behavior,
+void LLVMAddModuleFlag(LLVMModuleRef M,
+                       LLVMModuleFlagBehavior Behavior,
                        const(char)* Key, size_t KeyLen,
                        LLVMMetadataRef Val);
 
@@ -941,44 +1038,46 @@ const(char)* LLVMGetModuleInlineAsm(LLVMModuleRef M, size_t* Len);
  *
  * @see Module::setModuleInlineAsm()
  */
-void LLVMSetModuleInlineAsm(LLVMModuleRef M, const(char)* Asm);
+void LLVMSetModuleInlineAsm2(LLVMModuleRef M, const(char)* Asm,
+                             size_t Len);
 
 /**
  * Append inline assembly to a module.
  *
  * @see Module::appendModuleInlineAsm()
  */
-void LLVMAppendModuleInlineAsm(LLVMModuleRef M, const(char)* Asm, size_t Len);
+void LLVMAppendModuleInlineAsm(LLVMModuleRef M, const(char)* Asm,
+                               size_t Len);
 
 /**
  * Create the specified uniqued inline asm string.
  *
  * @see InlineAsm::get()
  */
-LLVMValueRef LLVMGetInlineAsm(LLVMTypeRef Ty, char* AsmString,
-                              size_t AsmStringSize, char* Constraints,
-                              size_t ConstraintsSize, LLVMBool HasSideEffects,
-                              LLVMBool IsAlignStack,
-                              LLVMInlineAsmDialect Dialect, LLVMBool CanThrow);
+LLVMValueRef LLVMGetInlineAsm(
+    LLVMTypeRef Ty, const(char)* AsmString, size_t AsmStringSize,
+    const(char)* Constraints, size_t ConstraintsSize, LLVMBool HasSideEffects,
+    LLVMBool IsAlignStack, LLVMInlineAsmDialect Dialect, LLVMBool CanThrow);
 
 /**
  * Get the template string used for an inline assembly snippet
  *
  */
-const(char)* LLVMGetInlineAsmAsmString(LLVMValueRef InlineAsmVal, size_t* Len);
+const(char)* LLVMGetInlineAsmAsmString(LLVMValueRef InlineAsmVal,
+                                       size_t* Len);
 
 /**
  * Get the raw constraint string for an inline assembly snippet
  *
  */
-const(char)* LLVMGetInlineAsmConstraintString(LLVMValueRef InlineAsmVal,
-                                             size_t* Len);
+const(char)* LLVMGetInlineAsmConstraintString(LLVMValueRef InlineAsmVal, size_t* Len);
 
 /**
  * Get the dialect used by the inline asm snippet
  *
  */
-LLVMInlineAsmDialect LLVMGetInlineAsmDialect(LLVMValueRef InlineAsmVal);
+LLVMInlineAsmDialect
+LLVMGetInlineAsmDialect(LLVMValueRef InlineAsmVal);
 
 /**
  * Get the function type of the inline assembly snippet. The same type that
@@ -999,7 +1098,8 @@ LLVMBool LLVMGetInlineAsmHasSideEffects(LLVMValueRef InlineAsmVal);
  * Get if the inline asm snippet needs an aligned stack
  *
  */
-LLVMBool LLVMGetInlineAsmNeedsAlignedStack(LLVMValueRef InlineAsmVal);
+LLVMBool
+LLVMGetInlineAsmNeedsAlignedStack(LLVMValueRef InlineAsmVal);
 
 /**
  * Get if the inline asm snippet may unwind the stack
@@ -1037,7 +1137,8 @@ LLVMNamedMDNodeRef LLVMGetLastNamedMetadata(LLVMModuleRef M);
  * Returns NULL if the iterator was already at the end and there are no more
  * named metadata nodes.
  */
-LLVMNamedMDNodeRef LLVMGetNextNamedMetadata(LLVMNamedMDNodeRef NamedMDNode);
+LLVMNamedMDNodeRef
+LLVMGetNextNamedMetadata(LLVMNamedMDNodeRef NamedMDNode);
 
 /**
  * Decrement a NamedMDNode iterator to the previous NamedMDNode.
@@ -1045,7 +1146,8 @@ LLVMNamedMDNodeRef LLVMGetNextNamedMetadata(LLVMNamedMDNodeRef NamedMDNode);
  * Returns NULL if the iterator was already at the beginning and there are
  * no previous named metadata nodes.
  */
-LLVMNamedMDNodeRef LLVMGetPreviousNamedMetadata(LLVMNamedMDNodeRef NamedMDNode);
+LLVMNamedMDNodeRef
+LLVMGetPreviousNamedMetadata(LLVMNamedMDNodeRef NamedMDNode);
 
 /**
  * Retrieve a NamedMDNode with the given name, returning NULL if no such
@@ -1054,7 +1156,8 @@ LLVMNamedMDNodeRef LLVMGetPreviousNamedMetadata(LLVMNamedMDNodeRef NamedMDNode);
  * @see llvm::Module::getNamedMetadata()
  */
 LLVMNamedMDNodeRef LLVMGetNamedMetadata(LLVMModuleRef M,
-                                        const(char)* Name, size_t NameLen);
+                                        const(char)* Name,
+                                        size_t NameLen);
 
 /**
  * Retrieve a NamedMDNode with the given name, creating a new node if no such
@@ -1079,7 +1182,8 @@ const(char)* LLVMGetNamedMetadataName(LLVMNamedMDNodeRef NamedMD,
  *
  * @see llvm::Module::getNamedMetadata()
  */
-uint LLVMGetNamedMetadataNumOperands(LLVMModuleRef M, const(char)* Name);
+uint LLVMGetNamedMetadataNumOperands(LLVMModuleRef M,
+                                     const(char)* Name);
 
 /**
  * Obtain the named metadata operands for a module.
@@ -1112,7 +1216,8 @@ void LLVMAddNamedMetadataOperand(LLVMModuleRef M, const(char)* Name,
  * @see llvm::GlobalVariable::getDebugInfo()
  * @see llvm::Function::getSubprogram()
  */
-const(char)* LLVMGetDebugLocDirectory(LLVMValueRef Val, uint* Length);
+const(char)* LLVMGetDebugLocDirectory(LLVMValueRef Val,
+                                      uint* Length);
 
 /**
  * Return the filename of the debug location for this value, which must be
@@ -1122,7 +1227,8 @@ const(char)* LLVMGetDebugLocDirectory(LLVMValueRef Val, uint* Length);
  * @see llvm::GlobalVariable::getDebugInfo()
  * @see llvm::Function::getSubprogram()
  */
-const(char)* LLVMGetDebugLocFilename(LLVMValueRef Val, uint* Length);
+const(char)* LLVMGetDebugLocFilename(LLVMValueRef Val,
+                                     uint* Length);
 
 /**
  * Return the line number of the debug location for this value, which must be
@@ -1151,6 +1257,22 @@ LLVMValueRef LLVMAddFunction(LLVMModuleRef M, const(char)* Name,
                              LLVMTypeRef FunctionTy);
 
 /**
+ * Obtain or insert a function into a module.
+ *
+ * If a function with the specified name already exists in the module, it
+ * is returned. Otherwise, a new function is created in the module with the
+ * specified name and type and is returned.
+ *
+ * The returned value corresponds to a llvm::Function instance.
+ *
+ * @see llvm::Module::getOrInsertFunction()
+ */
+LLVMValueRef LLVMGetOrInsertFunction(LLVMModuleRef M,
+                                     const(char)* Name,
+                                     size_t NameLen,
+                                     LLVMTypeRef FunctionTy);
+
+/**
  * Obtain a Function value from a Module by its name.
  *
  * The returned value corresponds to a llvm::Function value.
@@ -1158,6 +1280,17 @@ LLVMValueRef LLVMAddFunction(LLVMModuleRef M, const(char)* Name,
  * @see llvm::Module::getFunction()
  */
 LLVMValueRef LLVMGetNamedFunction(LLVMModuleRef M, const(char)* Name);
+
+/**
+ * Obtain a Function value from a Module by its name.
+ *
+ * The returned value corresponds to a llvm::Function value.
+ *
+ * @see llvm::Module::getFunction()
+ */
+LLVMValueRef LLVMGetNamedFunctionWithLength(LLVMModuleRef M,
+                                            const(char)* Name,
+                                            size_t Length);
 
 /**
  * Obtain an iterator to the first Function in a Module.
@@ -1212,6 +1345,7 @@ void LLVMSetModuleInlineAsm(LLVMModuleRef M, const(char)* Asm);
  *
  *   types:
  *     integer type
+ *     byte type
  *     real type
  *     function type
  *     sequence types:
@@ -1264,6 +1398,25 @@ void LLVMDumpType(LLVMTypeRef Val);
 char* LLVMPrintTypeToString(LLVMTypeRef Val);
 
 /**
+ * @}
+ */
+
+/**
+ * @defgroup LLVMCCoreTypeByte Byte Types
+ *
+ * Functions in this section operate on byte types.
+ *
+ * @{
+ */
+
+/**
+ * Obtain a byte type from a context with specified bit width.
+ */
+LLVMTypeRef LLVMByteTypeInContext(LLVMContextRef C,
+                                  uint NumBits);
+uint LLVMGetByteTypeWidth(LLVMTypeRef ByteTy);
+
+/**
  * @defgroup LLVMCCoreTypeInt Integer Types
  *
  * Functions in this section operate on integer types.
@@ -1286,13 +1439,21 @@ LLVMTypeRef LLVMIntTypeInContext(LLVMContextRef C, uint NumBits);
  * Obtain an integer type from the global context with a specified bit
  * width.
  */
+deprecated("Use of the global context is deprecated, use LLVMInt1TypeInContext instead")
 LLVMTypeRef LLVMInt1Type();
+deprecated("Use of the global context is deprecated, use LLVMInt8TypeInContext instead")
 LLVMTypeRef LLVMInt8Type();
+deprecated("Use of the global context is deprecated, use LLVMInt16TypeInContext instead")
 LLVMTypeRef LLVMInt16Type();
+deprecated("Use of the global context is deprecated, use LLVMInt32TypeInContext instead")
 LLVMTypeRef LLVMInt32Type();
+deprecated("Use of the global context is deprecated, use LLVMInt64TypeInContext instead")
 LLVMTypeRef LLVMInt64Type();
+deprecated("Use of the global context is deprecated, use LLVMInt128TypeInContext instead")
 LLVMTypeRef LLVMInt128Type();
+deprecated("Use of the global context is deprecated, use LLVMIntTypeInContext instead")
 LLVMTypeRef LLVMIntType(uint NumBits);
+
 uint LLVMGetIntTypeWidth(LLVMTypeRef IntegerTy);
 
 /**
@@ -1346,12 +1507,19 @@ LLVMTypeRef LLVMPPCFP128TypeInContext(LLVMContextRef C);
  *
  * These map to the functions in this group of the same name.
  */
+deprecated("Use of the global context is deprecated, use LLVMHalfTypeInContext instead")
 LLVMTypeRef LLVMHalfType();
+deprecated("Use of the global context is deprecated, use LLVMBFloatTypeInContext instead")
 LLVMTypeRef LLVMBFloatType();
+deprecated("Use of the global context is deprecated, use LLVMFloatTypeInContext instead")
 LLVMTypeRef LLVMFloatType();
+deprecated("Use of the global context is deprecated, use LLVMDoubleTypeInContext instead")
 LLVMTypeRef LLVMDoubleType();
+deprecated("Use of the global context is deprecated, use LLVMX86FP80TypeInContext instead")
 LLVMTypeRef LLVMX86FP80Type();
+deprecated("Use of the global context is deprecated, use LLVMFP128TypeInContext instead")
 LLVMTypeRef LLVMFP128Type();
+deprecated("Use of the global context is deprecated, use LLVMPPCFP128TypeInContext instead")
 LLVMTypeRef LLVMPPCFP128Type();
 
 /**
@@ -1371,8 +1539,8 @@ LLVMTypeRef LLVMPPCFP128Type();
  * parameter types, and whether the function is variadic.
  */
 LLVMTypeRef LLVMFunctionType(LLVMTypeRef ReturnType,
-                             LLVMTypeRef *ParamTypes, uint ParamCount,
-                             LLVMBool IsVarArg);
+                             LLVMTypeRef* ParamTypes,
+                             uint ParamCount, LLVMBool IsVarArg);
 
 /**
  * Returns whether a function type is variadic.
@@ -1424,15 +1592,18 @@ void LLVMGetParamTypes(LLVMTypeRef FunctionTy, LLVMTypeRef* Dest);
  *
  * @see llvm::StructType::create()
  */
-LLVMTypeRef LLVMStructTypeInContext(LLVMContextRef C, LLVMTypeRef* ElementTypes,
-                                    uint ElementCount, LLVMBool Packed);
+LLVMTypeRef LLVMStructTypeInContext(LLVMContextRef C,
+                                    LLVMTypeRef* ElementTypes,
+                                    uint ElementCount,
+                                    LLVMBool Packed);
 
 /**
  * Create a new structure type in the global context.
  *
  * @see llvm::StructType::create()
  */
-LLVMTypeRef LLVMStructType(LLVMTypeRef *ElementTypes, uint ElementCount,
+deprecated("Use of the global context is deprecated, use LLVMStructTypeInContext instead")
+LLVMTypeRef LLVMStructType(LLVMTypeRef* ElementTypes, uint ElementCount,
                            LLVMBool Packed);
 
 /**
@@ -1440,7 +1611,8 @@ LLVMTypeRef LLVMStructType(LLVMTypeRef *ElementTypes, uint ElementCount,
  *
  * @see llvm::StructType::create()
  */
-LLVMTypeRef LLVMStructCreateNamed(LLVMContextRef C, const(char)* Name);
+LLVMTypeRef LLVMStructCreateNamed(LLVMContextRef C,
+                                  const(char)* Name);
 
 /**
  * Obtain the name of a structure.
@@ -1454,7 +1626,8 @@ const(char)* LLVMGetStructName(LLVMTypeRef Ty);
  *
  * @see llvm::StructType::setBody()
  */
-void LLVMStructSetBody(LLVMTypeRef StructTy, LLVMTypeRef* ElementTypes,
+void LLVMStructSetBody(LLVMTypeRef StructTy,
+                       LLVMTypeRef* ElementTypes,
                        uint ElementCount, LLVMBool Packed);
 
 /**
@@ -1474,14 +1647,16 @@ uint LLVMCountStructElementTypes(LLVMTypeRef StructTy);
  * of the structure type itself, which is the lifetime of the context it
  * is contained in.
  */
-void LLVMGetStructElementTypes(LLVMTypeRef StructTy, LLVMTypeRef* Dest);
+void LLVMGetStructElementTypes(LLVMTypeRef StructTy,
+                               LLVMTypeRef* Dest);
 
 /**
  * Get the type of the element at a given index in the structure.
  *
  * @see llvm::StructType::getTypeAtIndex()
  */
-LLVMTypeRef LLVMStructGetTypeAtIndex(LLVMTypeRef StructTy, uint i);
+LLVMTypeRef LLVMStructGetTypeAtIndex(LLVMTypeRef StructTy,
+                                     uint i);
 
 /**
  * Determine whether a structure is packed.
@@ -1548,7 +1723,8 @@ uint LLVMGetNumContainedTypes(LLVMTypeRef Tp);
  * LLVMArrayType2
  * @see llvm::ArrayType::get()
  */
-LLVMTypeRef LLVMArrayType(LLVMTypeRef ElementType, uint ElementCount);
+LLVMTypeRef LLVMArrayType(LLVMTypeRef ElementType,
+                          uint ElementCount);
 
 /**
  * Create a fixed size array type that refers to a specific type.
@@ -1558,7 +1734,8 @@ LLVMTypeRef LLVMArrayType(LLVMTypeRef ElementType, uint ElementCount);
  *
  * @see llvm::ArrayType::get()
  */
-LLVMTypeRef LLVMArrayType2(LLVMTypeRef ElementType, ulong ElementCount);
+LLVMTypeRef LLVMArrayType2(LLVMTypeRef ElementType,
+                           ulong ElementCount);
 
 /**
  * Obtain the length of an array type.
@@ -1588,7 +1765,8 @@ ulong LLVMGetArrayLength2(LLVMTypeRef ArrayTy);
  *
  * @see llvm::PointerType::get()
  */
-LLVMTypeRef LLVMPointerType(LLVMTypeRef ElementType, uint AddressSpace);
+LLVMTypeRef LLVMPointerType(LLVMTypeRef ElementType,
+                            uint AddressSpace);
 
 /**
  * Determine whether a pointer is opaque.
@@ -1604,7 +1782,8 @@ LLVMBool LLVMPointerTypeIsOpaque(LLVMTypeRef Ty);
  *
  * @see llvm::PointerType::get()
  */
-LLVMTypeRef LLVMPointerTypeInContext(LLVMContextRef C, uint AddressSpace);
+LLVMTypeRef LLVMPointerTypeInContext(LLVMContextRef C,
+                                     uint AddressSpace);
 
 /**
  * Obtain the address space of a pointer type.
@@ -1624,7 +1803,8 @@ uint LLVMGetPointerAddressSpace(LLVMTypeRef PointerTy);
  *
  * @see llvm::VectorType::get()
  */
-LLVMTypeRef LLVMVectorType(LLVMTypeRef ElementType, uint ElementCount);
+LLVMTypeRef LLVMVectorType(LLVMTypeRef ElementType,
+                           uint ElementCount);
 
 /**
  * Create a vector type that contains a defined type and has a scalable
@@ -1648,6 +1828,37 @@ LLVMTypeRef LLVMScalableVectorType(LLVMTypeRef ElementType,
 uint LLVMGetVectorSize(LLVMTypeRef VectorTy);
 
 /**
+ * Get the pointer value for the associated ConstantPtrAuth constant.
+ *
+ * @see llvm::ConstantPtrAuth::getPointer
+ */
+LLVMValueRef LLVMGetConstantPtrAuthPointer(LLVMValueRef PtrAuth);
+
+/**
+ * Get the key value for the associated ConstantPtrAuth constant.
+ *
+ * @see llvm::ConstantPtrAuth::getKey
+ */
+LLVMValueRef LLVMGetConstantPtrAuthKey(LLVMValueRef PtrAuth);
+
+/**
+ * Get the discriminator value for the associated ConstantPtrAuth constant.
+ *
+ * @see llvm::ConstantPtrAuth::getDiscriminator
+ */
+LLVMValueRef
+LLVMGetConstantPtrAuthDiscriminator(LLVMValueRef PtrAuth);
+
+/**
+ * Get the address discriminator value for the associated ConstantPtrAuth
+ * constant.
+ *
+ * @see llvm::ConstantPtrAuth::getAddrDiscriminator
+ */
+LLVMValueRef
+LLVMGetConstantPtrAuthAddrDiscriminator(LLVMValueRef PtrAuth);
+
+/**
  * @}
  */
 
@@ -1668,11 +1879,6 @@ LLVMTypeRef LLVMVoidTypeInContext(LLVMContextRef C);
 LLVMTypeRef LLVMLabelTypeInContext(LLVMContextRef C);
 
 /**
- * Create a X86 MMX type in a context.
- */
-LLVMTypeRef LLVMX86MMXTypeInContext(LLVMContextRef C);
-
-/**
  * Create a X86 AMX type in a context.
  */
 LLVMTypeRef LLVMX86AMXTypeInContext(LLVMContextRef C);
@@ -1691,19 +1897,56 @@ LLVMTypeRef LLVMMetadataTypeInContext(LLVMContextRef C);
  * These are similar to the above functions except they operate on the
  * global context.
  */
+deprecated("Use of the global context is deprecated, use LLVMVoidTypeInContext instead")
 LLVMTypeRef LLVMVoidType();
+deprecated("Use of the global context is deprecated, use LLVMLabelTypeInContext instead")
 LLVMTypeRef LLVMLabelType();
-LLVMTypeRef LLVMX86MMXType();
+deprecated("Use of the global context is deprecated, use LLVMX86AMXTypeInContext instead")
 LLVMTypeRef LLVMX86AMXType();
 
 /**
  * Create a target extension type in LLVM context.
  */
-LLVMTypeRef LLVMTargetExtTypeInContext(LLVMContextRef C, const(char)* Name,
-                                       LLVMTypeRef* TypeParams,
-                                       uint TypeParamCount,
-                                       uint* IntParams,
-                                       uint IntParamCount);
+LLVMTypeRef LLVMTargetExtTypeInContext(
+    LLVMContextRef C, const(char)* Name, LLVMTypeRef* TypeParams,
+    uint TypeParamCount, uint* IntParams, uint IntParamCount);
+
+/**
+ * Obtain the name for this target extension type.
+ *
+ * @see llvm::TargetExtType::getName()
+ */
+const(char)* LLVMGetTargetExtTypeName(LLVMTypeRef TargetExtTy);
+
+/**
+ * Obtain the number of type parameters for this target extension type.
+ *
+ * @see llvm::TargetExtType::getNumTypeParameters()
+ */
+uint LLVMGetTargetExtTypeNumTypeParams(LLVMTypeRef TargetExtTy);
+
+/**
+ * Get the type parameter at the given index for the target extension type.
+ *
+ * @see llvm::TargetExtType::getTypeParameter()
+ */
+LLVMTypeRef LLVMGetTargetExtTypeTypeParam(LLVMTypeRef TargetExtTy,
+                                          uint Idx);
+
+/**
+ * Obtain the number of int parameters for this target extension type.
+ *
+ * @see llvm::TargetExtType::getNumIntParameters()
+ */
+uint LLVMGetTargetExtTypeNumIntParams(LLVMTypeRef TargetExtTy);
+
+/**
+ * Get the int parameter at the given index for the target extension type.
+ *
+ * @see llvm::TargetExtType::getIntParameter()
+ */
+uint LLVMGetTargetExtTypeIntParam(LLVMTypeRef TargetExtTy,
+                                  uint Idx);
 
 /**
  * @}
@@ -1734,105 +1977,8 @@ LLVMTypeRef LLVMTargetExtTypeInContext(LLVMContextRef C, const(char)* Name,
  * @{
  */
 
-extern(D) string LLVM_FOR_EACH_VALUE_SUBCLASS(
-  string delegate(string) nothrow fun,
-) {
-  string ret;
-  foreach (str; [
-    "Argument",
-    "BasicBlock",
-    "InlineAsm",
-    "User",
-      "Constant",
-        "BlockAddress",
-        "ConstantAggregateZero",
-        "ConstantArray",
-        "ConstantDataSequential",
-          "ConstantDataArray",
-          "ConstantDataVector",
-        "ConstantExpr",
-        "ConstantFP",
-        "ConstantInt",
-        "ConstantPointerNull",
-        "ConstantStruct",
-        "ConstantTokenNone",
-        "ConstantVector",
-        "GlobalValue",
-          "GlobalAlias",
-          "GlobalObject",
-            "Function",
-            "GlobalVariable",
-            "GlobalIFunc",
-        "UndefValue",
-        "PoisonValue",
-      "Instruction",
-        "UnaryOperator",
-        "BinaryOperator",
-        "CallInst",
-          "IntrinsicInst",
-            "DbgInfoIntrinsic",
-              "DbgVariableIntrinsic",
-                "DbgDeclareInst",
-              "DbgLabelInst",
-            "MemIntrinsic",
-              "MemCpyInst",
-              "MemMoveInst",
-              "MemSetInst",
-        "CmpInst",
-          "FCmpInst",
-          "ICmpInst",
-        "ExtractElementInst",
-        "GetElementPtrInst",
-        "InsertElementInst",
-        "InsertValueInst",
-        "LandingPadInst",
-        "PHINode",
-        "SelectInst",
-        "ShuffleVectorInst",
-        "StoreInst",
-        "BranchInst",
-        "IndirectBrInst",
-        "InvokeInst",
-        "ReturnInst",
-        "SwitchInst",
-        "UnreachableInst",
-        "ResumeInst",
-        "CleanupReturnInst",
-        "CatchReturnInst",
-        "CatchSwitchInst",
-        "CallBrInst",
-        "FuncletPadInst",
-          "CatchPadInst",
-          "CleanupPadInst",
-        "UnaryInstruction",
-          "AllocaInst",
-          "CastInst",
-            "AddrSpaceCastInst",
-            "BitCastInst",
-            "FPExtInst",
-            "FPToSIInst",
-            "FPToUIInst",
-            "FPTruncInst",
-            "IntToPtrInst",
-            "PtrToIntInst",
-            "SExtInst",
-            "SIToFPInst",
-            "TruncInst",
-            "UIToFPInst",
-            "ZExtInst",
-          "ExtractValueInst",
-          "LoadInst",
-          "VAArgInst",
-          "FreezeInst",
-        "AtomicCmpXchgInst",
-        "AtomicRMWInst",
-        "FenceInst",
-  ]) {
-    ret ~= fun(str) ~ "\n";
-  }
-
-  return ret;
-}
+// Currently, clang-format tries to format the LLVM_FOR_EACH_VALUE_SUBCLASS
+// macro in a progressively-indented fashion, which is not desired
 
 /**
  * @defgroup LLVMCCoreValueGeneral General APIs
@@ -1870,7 +2016,8 @@ const(char)* LLVMGetValueName2(LLVMValueRef Val, size_t* Length);
  *
  * @see llvm::Value::setName()
  */
-void LLVMSetValueName2(LLVMValueRef Val, const(char)* Name, size_t NameLen);
+void LLVMSetValueName2(LLVMValueRef Val, const(char)* Name,
+                       size_t NameLen);
 
 /**
  * Dump a representation of a value to stderr.
@@ -1888,6 +2035,13 @@ void LLVMDumpValue(LLVMValueRef Val);
 char* LLVMPrintValueToString(LLVMValueRef Val);
 
 /**
+ * Obtain the context to which this value is associated.
+ *
+ * @see llvm::Value::getContext()
+ */
+LLVMContextRef LLVMGetValueContext(LLVMValueRef Val);
+
+/**
  * Return a string representation of the DbgRecord. Use
  * LLVMDisposeMessage to free the string.
  *
@@ -1900,7 +2054,8 @@ char* LLVMPrintDbgRecordToString(LLVMDbgRecordRef Record);
  *
  * @see llvm::Value::replaceAllUsesWith()
  */
-void LLVMReplaceAllUsesWith(LLVMValueRef OldVal, LLVMValueRef NewVal);
+void LLVMReplaceAllUsesWith(LLVMValueRef OldVal,
+                            LLVMValueRef NewVal);
 
 /**
  * Determine whether the specified value instance is constant.
@@ -1928,9 +2083,100 @@ LLVMBool LLVMIsPoison(LLVMValueRef Val);
  *
  * @see llvm::dyn_cast_or_null<>
  */
-extern(D) mixin(LLVM_FOR_EACH_VALUE_SUBCLASS(delegate string(string name) {
-  return "extern(C) LLVMValueRef LLVMIsA" ~ name ~ "(LLVMValueRef Val);";
-}));
+LLVMValueRef LLVMIsAArgument(LLVMValueRef Val);
+LLVMValueRef LLVMIsABasicBlock(LLVMValueRef Val);
+LLVMValueRef LLVMIsAInlineAsm(LLVMValueRef Val);
+LLVMValueRef LLVMIsAUser(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstant(LLVMValueRef Val);
+LLVMValueRef LLVMIsABlockAddress(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantAggregateZero(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantArray(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantDataSequential(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantDataArray(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantDataVector(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantExpr(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantFP(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantInt(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantByte(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantPointerNull(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantStruct(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantTokenNone(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantVector(LLVMValueRef Val);
+LLVMValueRef LLVMIsAConstantPtrAuth(LLVMValueRef Val);
+LLVMValueRef LLVMIsAGlobalValue(LLVMValueRef Val);
+LLVMValueRef LLVMIsAGlobalAlias(LLVMValueRef Val);
+LLVMValueRef LLVMIsAGlobalObject(LLVMValueRef Val);
+LLVMValueRef LLVMIsAFunction(LLVMValueRef Val);
+LLVMValueRef LLVMIsAGlobalVariable(LLVMValueRef Val);
+LLVMValueRef LLVMIsAGlobalIFunc(LLVMValueRef Val);
+LLVMValueRef LLVMIsAUndefValue(LLVMValueRef Val);
+LLVMValueRef LLVMIsAPoisonValue(LLVMValueRef Val);
+LLVMValueRef LLVMIsAInstruction(LLVMValueRef Val);
+LLVMValueRef LLVMIsAUnaryOperator(LLVMValueRef Val);
+LLVMValueRef LLVMIsABinaryOperator(LLVMValueRef Val);
+LLVMValueRef LLVMIsACallInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAIntrinsicInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsADbgInfoIntrinsic(LLVMValueRef Val);
+LLVMValueRef LLVMIsADbgVariableIntrinsic(LLVMValueRef Val);
+LLVMValueRef LLVMIsADbgDeclareInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsADbgLabelInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAMemIntrinsic(LLVMValueRef Val);
+LLVMValueRef LLVMIsAMemCpyInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAMemMoveInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAMemSetInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsACmpInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAFCmpInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAICmpInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAExtractElementInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAGetElementPtrInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAInsertElementInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAInsertValueInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsALandingPadInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAPHINode(LLVMValueRef Val);
+LLVMValueRef LLVMIsASelectInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAShuffleVectorInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAStoreInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAUncondBrInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsACondBrInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAIndirectBrInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAInvokeInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAReturnInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsASwitchInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAUnreachableInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAResumeInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsACleanupReturnInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsACatchReturnInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsACatchSwitchInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsACallBrInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAFuncletPadInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsACatchPadInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsACleanupPadInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAUnaryInstruction(LLVMValueRef Val);
+LLVMValueRef LLVMIsAAllocaInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsACastInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAAddrSpaceCastInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsABitCastInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAFPExtInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAFPToSIInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAFPToUIInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAFPTruncInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAIntToPtrInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAPtrToIntInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsASExtInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsASIToFPInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsATruncInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAUIToFPInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAZExtInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAExtractValueInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsALoadInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAVAArgInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAFreezeInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAAtomicCmpXchgInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAAtomicRMWInst(LLVMValueRef Val);
+LLVMValueRef LLVMIsAFenceInst(LLVMValueRef Val);
+
+deprecated("Use LLVMIsAUncondBrInst/LLVMIsACondBrInst instead")
+LLVMValueRef LLVMIsABranchInst(LLVMValueRef Val);
 
 LLVMValueRef LLVMIsAMDNode(LLVMValueRef Val);
 LLVMValueRef LLVMIsAValueAsMetadata(LLVMValueRef Val);
@@ -2027,7 +2273,8 @@ LLVMUseRef LLVMGetOperandUse(LLVMValueRef Val, uint Index);
  *
  * @see llvm::User::setOperand()
  */
-void LLVMSetOperand(LLVMValueRef User, uint Index, LLVMValueRef Val);
+void LLVMSetOperand(LLVMValueRef User, uint Index,
+                    LLVMValueRef Val);
 
 /**
  * Obtain the number of operands in a llvm::User value.
@@ -2131,9 +2378,8 @@ LLVMValueRef LLVMConstInt(LLVMTypeRef IntTy, ulong N,
  *
  * @see llvm::ConstantInt::get()
  */
-LLVMValueRef LLVMConstIntOfArbitraryPrecision(LLVMTypeRef IntTy,
-                                              uint NumWords,
-                                              const(ulong)* Words);
+LLVMValueRef LLVMConstIntOfArbitraryPrecision(
+    LLVMTypeRef IntTy, uint NumWords, const(ulong)* Words);
 
 /**
  * Obtain a constant value for an integer parsed from a string.
@@ -2144,8 +2390,8 @@ LLVMValueRef LLVMConstIntOfArbitraryPrecision(LLVMTypeRef IntTy,
  *
  * @see llvm::ConstantInt::get()
  */
-LLVMValueRef LLVMConstIntOfString(LLVMTypeRef IntTy, const(char)* Text,
-                                  ubyte Radix);
+LLVMValueRef LLVMConstIntOfString(LLVMTypeRef IntTy,
+                                  const(char)* Text, ubyte Radix);
 
 /**
  * Obtain a constant value for an integer parsed from a string with
@@ -2153,8 +2399,40 @@ LLVMValueRef LLVMConstIntOfString(LLVMTypeRef IntTy, const(char)* Text,
  *
  * @see llvm::ConstantInt::get()
  */
-LLVMValueRef LLVMConstIntOfStringAndSize(LLVMTypeRef IntTy, const(char)* Text,
-                                         uint SLen, ubyte Radix);
+LLVMValueRef LLVMConstIntOfStringAndSize(LLVMTypeRef IntTy,
+                                         const(char)* Text,
+                                         uint SLen,
+                                         ubyte Radix);
+
+/**
+ * Obtain a constant value for a byte type.
+ *
+ * The returned value corresponds to a llvm::ConstantByte.
+ *
+ * @see llvm::ConstantByte::get()
+ *
+ * @param ByteTy Byte type to obtain value of.
+ * @param N The value the returned instance should refer to.
+ */
+LLVMValueRef LLVMConstByte(LLVMTypeRef ByteTy, ulong N);
+
+/**
+ * Obtain a constant value for a byte of arbitrary precision.
+ *
+ * @see llvm::ConstantByte::get()
+ */
+LLVMValueRef LLVMConstByteOfArbitraryPrecision(
+    LLVMTypeRef ByteTy, uint NumWords, const(ulong)* Words);
+
+/**
+ * Obtain a constant value for a byte parsed from a string with specified
+ * length.
+ * @see llvm::ConstantByte::get()
+ */
+LLVMValueRef LLVMConstByteOfStringAndSize(LLVMTypeRef ByteTy,
+                                          const(char)* Text,
+                                          size_t SLen,
+                                          ubyte Radix);
 
 /**
  * Obtain a constant value referring to a double floating point value.
@@ -2167,20 +2445,31 @@ LLVMValueRef LLVMConstReal(LLVMTypeRef RealTy, double N);
  * A similar API, LLVMConstRealOfStringAndSize is also available. It
  * should be used if the input string's length is known.
  */
-LLVMValueRef LLVMConstRealOfString(LLVMTypeRef RealTy, const(char)* Text);
+LLVMValueRef LLVMConstRealOfString(LLVMTypeRef RealTy,
+                                   const(char)* Text);
 
 /**
  * Obtain a constant for a floating point value parsed from a string.
  */
-LLVMValueRef LLVMConstRealOfStringAndSize(LLVMTypeRef RealTy, const(char)* Text,
+LLVMValueRef LLVMConstRealOfStringAndSize(LLVMTypeRef RealTy,
+                                          const(char)* Text,
                                           uint SLen);
+
+/**
+ * Obtain a constant for a floating point value from array of 64 bit values.
+ * The length of the array N must be ceildiv(bits, 64), where bits is the
+ * scalar size in bits of the floating-point type.
+ */
+
+LLVMValueRef LLVMConstFPFromBits(LLVMTypeRef Ty, const(ulong)* N);
 
 /**
  * Obtain the zero extended value for an integer constant value.
  *
  * @see llvm::ConstantInt::getZExtValue()
  */
-ulong LLVMConstIntGetZExtValue(LLVMValueRef ConstantVal);
+ulong
+LLVMConstIntGetZExtValue(LLVMValueRef ConstantVal);
 
 /**
  * Obtain the sign extended value for an integer constant value.
@@ -2190,12 +2479,28 @@ ulong LLVMConstIntGetZExtValue(LLVMValueRef ConstantVal);
 long LLVMConstIntGetSExtValue(LLVMValueRef ConstantVal);
 
 /**
+ * Obtain the zero extended value for a byte constant value.
+ *
+ * @see llvm::ConstantByte::getZExtValue()
+ */
+ulong
+LLVMConstByteGetZExtValue(LLVMValueRef ConstantVal);
+
+/**
+ * Obtain the sign extended value for a byte constant value.
+ *
+ * @see llvm::ConstantByte::getSExtValue()
+ */
+long LLVMConstByteGetSExtValue(LLVMValueRef ConstantVal);
+
+/**
  * Obtain the double value for an floating point constant value.
  * losesInfo indicates if some precision was lost in the conversion.
  *
  * @see llvm::ConstantFP::getDoubleValue
  */
-double LLVMConstRealGetDouble(LLVMValueRef ConstantVal, LLVMBool *losesInfo);
+double LLVMConstRealGetDouble(LLVMValueRef ConstantVal,
+                              LLVMBool* losesInfo);
 
 /**
  * @}
@@ -2216,15 +2521,18 @@ double LLVMConstRealGetDouble(LLVMValueRef ConstantVal, LLVMBool *losesInfo);
  * accurate LLVMConstStringInContext2
  * @see llvm::ConstantDataArray::getString()
  */
-LLVMValueRef LLVMConstStringInContext(LLVMContextRef C, const(char)* Str,
-                                      uint Length, LLVMBool DontNullTerminate);
+LLVMValueRef LLVMConstStringInContext(LLVMContextRef C,
+                                      const(char)* Str,
+                                      uint Length,
+                                      LLVMBool DontNullTerminate);
 
 /**
  * Create a ConstantDataSequential and initialize it with a string.
  *
  * @see llvm::ConstantDataArray::getString()
  */
-LLVMValueRef LLVMConstStringInContext2(LLVMContextRef C, const(char)* Str,
+LLVMValueRef LLVMConstStringInContext2(LLVMContextRef C,
+                                       const(char)* Str,
                                        size_t Length,
                                        LLVMBool DontNullTerminate);
 
@@ -2237,6 +2545,7 @@ LLVMValueRef LLVMConstStringInContext2(LLVMContextRef C, const(char)* Str,
  * @see LLVMConstStringInContext()
  * @see llvm::ConstantDataArray::getString()
  */
+deprecated("Use of the global context is deprecated, use LLVMConstStringInContext2 instead")
 LLVMValueRef LLVMConstString(const(char)* Str, uint Length,
                              LLVMBool DontNullTerminate);
 
@@ -2255,13 +2564,25 @@ LLVMBool LLVMIsConstantString(LLVMValueRef c);
 const(char)* LLVMGetAsString(LLVMValueRef c, size_t* Length);
 
 /**
+ * Get the raw, underlying bytes of the given constant data sequential.
+ *
+ * This is the same as LLVMGetAsString except it works for all constant data
+ * sequentials, not just i8 arrays.
+ *
+ * @see ConstantDataSequential::getRawDataValues()
+ */
+const(char)* LLVMGetRawDataValues(LLVMValueRef c,
+                                  size_t* SizeInBytes);
+
+/**
  * Create an anonymous ConstantStruct with the specified values.
  *
  * @see llvm::ConstantStruct::getAnon()
  */
 LLVMValueRef LLVMConstStructInContext(LLVMContextRef C,
                                       LLVMValueRef* ConstantVals,
-                                      uint Count, LLVMBool Packed);
+                                      uint Count,
+                                      LLVMBool Packed);
 
 /**
  * Create a ConstantStruct in the global Context.
@@ -2271,6 +2592,7 @@ LLVMValueRef LLVMConstStructInContext(LLVMContextRef C,
  *
  * @see LLVMConstStructInContext()
  */
+deprecated("Use of the global context is deprecated, use LLVMConstStructInContext instead")
 LLVMValueRef LLVMConstStruct(LLVMValueRef* ConstantVals, uint Count,
                              LLVMBool Packed);
 
@@ -2282,15 +2604,30 @@ LLVMValueRef LLVMConstStruct(LLVMValueRef* ConstantVals, uint Count,
  * @see llvm::ConstantArray::get()
  */
 LLVMValueRef LLVMConstArray(LLVMTypeRef ElementTy,
-                            LLVMValueRef* ConstantVals, uint Length);
+                            LLVMValueRef* ConstantVals,
+                            uint Length);
 
 /**
  * Create a ConstantArray from values.
  *
  * @see llvm::ConstantArray::get()
  */
-LLVMValueRef LLVMConstArray2(LLVMTypeRef ElementTy, LLVMValueRef* ConstantVals,
+LLVMValueRef LLVMConstArray2(LLVMTypeRef ElementTy,
+                             LLVMValueRef* ConstantVals,
                              ulong Length);
+
+/**
+ * Create a ConstantDataArray from raw values.
+ *
+ * ElementTy must be one of i8, i16, i32, i64, half, bfloat, float, or double.
+ * Data points to a contiguous buffer of raw values in the host endianness. The
+ * element count is inferred from the element type and the data size in bytes.
+ *
+ * @see llvm::ConstantDataArray::getRaw()
+ */
+LLVMValueRef LLVMConstDataArray(LLVMTypeRef ElementTy,
+                                const(char)* Data,
+                                size_t SizeInBytes);
 
 /**
  * Create a non-anonymous ConstantStruct from values.
@@ -2298,7 +2635,7 @@ LLVMValueRef LLVMConstArray2(LLVMTypeRef ElementTy, LLVMValueRef* ConstantVals,
  * @see llvm::ConstantStruct::get()
  */
 LLVMValueRef LLVMConstNamedStruct(LLVMTypeRef StructTy,
-                                  LLVMValueRef *ConstantVals,
+                                  LLVMValueRef* ConstantVals,
                                   uint Count);
 
 /**
@@ -2316,6 +2653,7 @@ LLVMValueRef LLVMGetAggregateElement(LLVMValueRef C, uint Idx);
  *
  * @see ConstantDataSequential::getElementAsConstant()
  */
+deprecated("Use LLVMGetAggregateElement instead")
 LLVMValueRef LLVMGetElementAsConstant(LLVMValueRef C, uint idx);
 
 /**
@@ -2323,7 +2661,17 @@ LLVMValueRef LLVMGetElementAsConstant(LLVMValueRef C, uint idx);
  *
  * @see llvm::ConstantVector::get()
  */
-LLVMValueRef LLVMConstVector(LLVMValueRef *ScalarConstantVals, uint Size);
+LLVMValueRef LLVMConstVector(LLVMValueRef* ScalarConstantVals,
+                             uint Size);
+
+/**
+ * Create a ConstantPtrAuth constant with the given values.
+ *
+ * @see llvm::ConstantPtrAuth::get()
+ */
+LLVMValueRef LLVMConstantPtrAuth(LLVMValueRef Ptr, LLVMValueRef Key,
+                                 LLVMValueRef Disc,
+                                 LLVMValueRef AddrDisc);
 
 /**
  * @}
@@ -2343,42 +2691,58 @@ LLVMValueRef LLVMAlignOf(LLVMTypeRef Ty);
 LLVMValueRef LLVMSizeOf(LLVMTypeRef Ty);
 LLVMValueRef LLVMConstNeg(LLVMValueRef ConstantVal);
 LLVMValueRef LLVMConstNSWNeg(LLVMValueRef ConstantVal);
+deprecated("Use LLVMConstNull instead.")
 LLVMValueRef LLVMConstNUWNeg(LLVMValueRef ConstantVal);
 LLVMValueRef LLVMConstNot(LLVMValueRef ConstantVal);
-LLVMValueRef LLVMConstAdd(LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
-LLVMValueRef LLVMConstNSWAdd(LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
-LLVMValueRef LLVMConstNUWAdd(LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
-LLVMValueRef LLVMConstSub(LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
-LLVMValueRef LLVMConstNSWSub(LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
-LLVMValueRef LLVMConstNUWSub(LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
-LLVMValueRef LLVMConstMul(LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
-LLVMValueRef LLVMConstNSWMul(LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
-LLVMValueRef LLVMConstNUWMul(LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
-LLVMValueRef LLVMConstXor(LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
-LLVMValueRef LLVMConstICmp(LLVMIntPredicate Predicate,
-                           LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
-LLVMValueRef LLVMConstFCmp(LLVMRealPredicate Predicate,
-                           LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
-LLVMValueRef LLVMConstShl(LLVMValueRef LHSConstant, LLVMValueRef RHSConstant);
+LLVMValueRef LLVMConstAdd(LLVMValueRef LHSConstant,
+                          LLVMValueRef RHSConstant);
+LLVMValueRef LLVMConstNSWAdd(LLVMValueRef LHSConstant,
+                             LLVMValueRef RHSConstant);
+LLVMValueRef LLVMConstNUWAdd(LLVMValueRef LHSConstant,
+                             LLVMValueRef RHSConstant);
+LLVMValueRef LLVMConstSub(LLVMValueRef LHSConstant,
+                          LLVMValueRef RHSConstant);
+LLVMValueRef LLVMConstNSWSub(LLVMValueRef LHSConstant,
+                             LLVMValueRef RHSConstant);
+LLVMValueRef LLVMConstNUWSub(LLVMValueRef LHSConstant,
+                             LLVMValueRef RHSConstant);
+LLVMValueRef LLVMConstXor(LLVMValueRef LHSConstant,
+                          LLVMValueRef RHSConstant);
 LLVMValueRef LLVMConstGEP2(LLVMTypeRef Ty, LLVMValueRef ConstantVal,
-                           LLVMValueRef* ConstantIndices, uint NumIndices);
-LLVMValueRef LLVMConstInBoundsGEP2(LLVMTypeRef Ty, LLVMValueRef ConstantVal,
+                           LLVMValueRef* ConstantIndices,
+                           uint NumIndices);
+LLVMValueRef LLVMConstInBoundsGEP2(LLVMTypeRef Ty,
+                                   LLVMValueRef ConstantVal,
                                    LLVMValueRef* ConstantIndices,
                                    uint NumIndices);
-LLVMValueRef LLVMConstTrunc(LLVMValueRef ConstantVal, LLVMTypeRef ToType);
-LLVMValueRef LLVMConstPtrToInt(LLVMValueRef ConstantVal, LLVMTypeRef ToType);
-LLVMValueRef LLVMConstIntToPtr(LLVMValueRef ConstantVal, LLVMTypeRef ToType);
-LLVMValueRef LLVMConstBitCast(LLVMValueRef ConstantVal, LLVMTypeRef ToType);
-LLVMValueRef LLVMConstAddrSpaceCast(LLVMValueRef ConstantVal, LLVMTypeRef ToType);
+/**
+ * Creates a constant GetElementPtr expression. Similar to LLVMConstGEP2, but
+ * allows specifying the no-wrap flags.
+ *
+ * @see llvm::ConstantExpr::getGetElementPtr()
+ */
+LLVMValueRef LLVMConstGEPWithNoWrapFlags(
+    LLVMTypeRef Ty, LLVMValueRef ConstantVal, LLVMValueRef* ConstantIndices,
+    uint NumIndices, LLVMGEPNoWrapFlags NoWrapFlags);
+LLVMValueRef LLVMConstTrunc(LLVMValueRef ConstantVal,
+                            LLVMTypeRef ToType);
+LLVMValueRef LLVMConstPtrToInt(LLVMValueRef ConstantVal,
+                               LLVMTypeRef ToType);
+LLVMValueRef LLVMConstIntToPtr(LLVMValueRef ConstantVal,
+                               LLVMTypeRef ToType);
+LLVMValueRef LLVMConstBitCast(LLVMValueRef ConstantVal,
+                              LLVMTypeRef ToType);
+LLVMValueRef LLVMConstAddrSpaceCast(LLVMValueRef ConstantVal,
+                                    LLVMTypeRef ToType);
 LLVMValueRef LLVMConstTruncOrBitCast(LLVMValueRef ConstantVal,
                                      LLVMTypeRef ToType);
 LLVMValueRef LLVMConstPointerCast(LLVMValueRef ConstantVal,
                                   LLVMTypeRef ToType);
 LLVMValueRef LLVMConstExtractElement(LLVMValueRef VectorConstant,
                                      LLVMValueRef IndexConstant);
-LLVMValueRef LLVMConstInsertElement(LLVMValueRef VectorConstant,
-                                    LLVMValueRef ElementValueConstant,
-                                    LLVMValueRef IndexConstant);
+LLVMValueRef LLVMConstInsertElement(
+    LLVMValueRef VectorConstant, LLVMValueRef ElementValueConstant,
+    LLVMValueRef IndexConstant);
 LLVMValueRef LLVMConstShuffleVector(LLVMValueRef VectorAConstant,
                                     LLVMValueRef VectorBConstant,
                                     LLVMValueRef MaskConstant);
@@ -2392,12 +2756,15 @@ LLVMValueRef LLVMGetBlockAddressFunction(LLVMValueRef BlockAddr);
 /**
  * Gets the basic block associated with a given BlockAddress constant value.
  */
-LLVMBasicBlockRef LLVMGetBlockAddressBasicBlock(LLVMValueRef BlockAddr);
+LLVMBasicBlockRef
+LLVMGetBlockAddressBasicBlock(LLVMValueRef BlockAddr);
 
 /** Deprecated: Use LLVMGetInlineAsm instead. */
 LLVMValueRef LLVMConstInlineAsm(LLVMTypeRef Ty,
-                                const(char)* AsmString, const(char)* Constraints,
-                                LLVMBool HasSideEffects, LLVMBool IsAlignStack);
+                                const(char)* AsmString,
+                                const(char)* Constraints,
+                                LLVMBool HasSideEffects,
+                                LLVMBool IsAlignStack);
 
 /**
  * @}
@@ -2423,22 +2790,26 @@ void LLVMSetSection(LLVMValueRef Global, const(char)* Section);
 LLVMVisibility LLVMGetVisibility(LLVMValueRef Global);
 void LLVMSetVisibility(LLVMValueRef Global, LLVMVisibility Viz);
 LLVMDLLStorageClass LLVMGetDLLStorageClass(LLVMValueRef Global);
-void LLVMSetDLLStorageClass(LLVMValueRef Global, LLVMDLLStorageClass Class);
+void LLVMSetDLLStorageClass(LLVMValueRef Global,
+                            LLVMDLLStorageClass Class);
 LLVMUnnamedAddr LLVMGetUnnamedAddress(LLVMValueRef Global);
-void LLVMSetUnnamedAddress(LLVMValueRef Global, LLVMUnnamedAddr UnnamedAddr);
+void LLVMSetUnnamedAddress(LLVMValueRef Global,
+                           LLVMUnnamedAddr UnnamedAddr);
 
 /**
  * Returns the "value type" of a global value.  This differs from the formal
  * type of a global value which is always a pointer type.
  *
  * @see llvm::GlobalValue::getValueType()
+ * @see llvm::Function::getFunctionType()
  */
 LLVMTypeRef LLVMGlobalGetValueType(LLVMValueRef Global);
 
 /** Deprecated: Use LLVMGetUnnamedAddress instead. */
 LLVMBool LLVMHasUnnamedAddr(LLVMValueRef Global);
 /** Deprecated: Use LLVMSetUnnamedAddress instead. */
-void LLVMSetUnnamedAddr(LLVMValueRef Global, LLVMBool HasUnnamedAddr);
+void LLVMSetUnnamedAddr(LLVMValueRef Global,
+                        LLVMBool HasUnnamedAddr);
 
 /**
  * @defgroup LLVMCCoreValueWithAlignment Values with alignment
@@ -2479,6 +2850,14 @@ void LLVMGlobalSetMetadata(LLVMValueRef Global, uint Kind,
                            LLVMMetadataRef MD);
 
 /**
+ * Adds a metadata attachment.
+ *
+ * @see llvm::GlobalObject::addMetadata()
+ */
+void LLVMGlobalAddMetadata(LLVMValueRef Global, uint Kind,
+                           LLVMMetadataRef MD);
+
+/**
  * Erases a metadata attachment of the given kind if it exists.
  *
  * @see llvm::GlobalObject::eraseMetadata()
@@ -2493,33 +2872,41 @@ void LLVMGlobalEraseMetadata(LLVMValueRef Global, uint Kind);
 void LLVMGlobalClearMetadata(LLVMValueRef Global);
 
 /**
+ * Add debuginfo metadata to this global.
+ *
+ * @see llvm::GlobalVariable::addDebugInfo()
+ */
+void LLVMGlobalAddDebugInfo(LLVMValueRef Global,
+                            LLVMMetadataRef GVE);
+
+/**
  * Retrieves an array of metadata entries representing the metadata attached to
  * this value. The caller is responsible for freeing this array by calling
  * \c LLVMDisposeValueMetadataEntries.
  *
  * @see llvm::GlobalObject::getAllMetadata()
  */
-LLVMValueMetadataEntry* LLVMGlobalCopyAllMetadata(LLVMValueRef Value,
-                                                  size_t* NumEntries);
+LLVMValueMetadataEntry* LLVMGlobalCopyAllMetadata(LLVMValueRef Value, size_t* NumEntries);
 
 /**
  * Destroys value metadata entries.
  */
-void LLVMDisposeValueMetadataEntries(LLVMValueMetadataEntry* Entries);
+void
+LLVMDisposeValueMetadataEntries(LLVMValueMetadataEntry* Entries);
 
 /**
  * Returns the kind of a value metadata entry at a specific index.
  */
-uint LLVMValueMetadataEntriesGetKind(LLVMValueMetadataEntry* Entries,
-                                     uint Index);
+uint
+LLVMValueMetadataEntriesGetKind(LLVMValueMetadataEntry* Entries,
+                                uint Index);
 
 /**
  * Returns the underlying metadata node of a value metadata entry at a
  * specific index.
  */
-LLVMMetadataRef
-LLVMValueMetadataEntriesGetMetadata(LLVMValueMetadataEntry* Entries,
-                                    uint Index);
+LLVMMetadataRef LLVMValueMetadataEntriesGetMetadata(
+    LLVMValueMetadataEntry* Entries, uint Index);
 
 /**
  * @}
@@ -2534,26 +2921,36 @@ LLVMValueMetadataEntriesGetMetadata(LLVMValueMetadataEntry* Entries,
  *
  * @{
  */
-LLVMValueRef LLVMAddGlobal(LLVMModuleRef M, LLVMTypeRef Ty, const(char)* Name);
-LLVMValueRef LLVMAddGlobalInAddressSpace(LLVMModuleRef M, LLVMTypeRef Ty,
+LLVMValueRef LLVMAddGlobal(LLVMModuleRef M, LLVMTypeRef Ty,
+                           const(char)* Name);
+LLVMValueRef LLVMAddGlobalInAddressSpace(LLVMModuleRef M,
+                                         LLVMTypeRef Ty,
                                          const(char)* Name,
                                          uint AddressSpace);
 LLVMValueRef LLVMGetNamedGlobal(LLVMModuleRef M, const(char)* Name);
+LLVMValueRef LLVMGetNamedGlobalWithLength(LLVMModuleRef M,
+                                          const(char)* Name,
+                                          size_t Length);
 LLVMValueRef LLVMGetFirstGlobal(LLVMModuleRef M);
 LLVMValueRef LLVMGetLastGlobal(LLVMModuleRef M);
 LLVMValueRef LLVMGetNextGlobal(LLVMValueRef GlobalVar);
 LLVMValueRef LLVMGetPreviousGlobal(LLVMValueRef GlobalVar);
 void LLVMDeleteGlobal(LLVMValueRef GlobalVar);
 LLVMValueRef LLVMGetInitializer(LLVMValueRef GlobalVar);
-void LLVMSetInitializer(LLVMValueRef GlobalVar, LLVMValueRef ConstantVal);
+void LLVMSetInitializer(LLVMValueRef GlobalVar,
+                        LLVMValueRef ConstantVal);
 LLVMBool LLVMIsThreadLocal(LLVMValueRef GlobalVar);
-void LLVMSetThreadLocal(LLVMValueRef GlobalVar, LLVMBool IsThreadLocal);
+void LLVMSetThreadLocal(LLVMValueRef GlobalVar,
+                        LLVMBool IsThreadLocal);
 LLVMBool LLVMIsGlobalConstant(LLVMValueRef GlobalVar);
-void LLVMSetGlobalConstant(LLVMValueRef GlobalVar, LLVMBool IsConstant);
+void LLVMSetGlobalConstant(LLVMValueRef GlobalVar,
+                           LLVMBool IsConstant);
 LLVMThreadLocalMode LLVMGetThreadLocalMode(LLVMValueRef GlobalVar);
-void LLVMSetThreadLocalMode(LLVMValueRef GlobalVar, LLVMThreadLocalMode Mode);
+void LLVMSetThreadLocalMode(LLVMValueRef GlobalVar,
+                            LLVMThreadLocalMode Mode);
 LLVMBool LLVMIsExternallyInitialized(LLVMValueRef GlobalVar);
-void LLVMSetExternallyInitialized(LLVMValueRef GlobalVar, LLVMBool IsExtInit);
+void LLVMSetExternallyInitialized(LLVMValueRef GlobalVar,
+                                  LLVMBool IsExtInit);
 
 /**
  * @}
@@ -2586,7 +2983,8 @@ LLVMValueRef LLVMAddAlias2(LLVMModuleRef M, LLVMTypeRef ValueTy,
  * @see llvm::Module::getNamedAlias()
  */
 LLVMValueRef LLVMGetNamedGlobalAlias(LLVMModuleRef M,
-                                     const(char)* Name, size_t NameLen);
+                                     const(char)* Name,
+                                     size_t NameLen);
 
 /**
  * Obtain an iterator to the first GlobalAlias in a Module.
@@ -2669,12 +3067,13 @@ LLVMValueRef LLVMGetPersonalityFn(LLVMValueRef Fn);
  *
  * @see llvm::Function::setPersonalityFn()
  */
-void LLVMSetPersonalityFn(LLVMValueRef Fn, LLVMValueRef PersonalityFn);
+void LLVMSetPersonalityFn(LLVMValueRef Fn,
+                          LLVMValueRef PersonalityFn);
 
 /**
  * Obtain the intrinsic ID number which matches the given function name.
  *
- * @see llvm::Function::lookupIntrinsicID()
+ * @see llvm::Intrinsic::lookupIntrinsicID()
  */
 uint LLVMLookupIntrinsicID(const(char)* Name, size_t NameLen);
 
@@ -2686,24 +3085,25 @@ uint LLVMLookupIntrinsicID(const(char)* Name, size_t NameLen);
 uint LLVMGetIntrinsicID(LLVMValueRef Fn);
 
 /**
- * Create or insert the declaration of an intrinsic.  For overloaded intrinsics,
- * parameter types must be provided to uniquely identify an overload.
+ * Get or insert the declaration of an intrinsic. For overloaded intrinsics,
+ * overload types must be provided to uniquely identify an overload.
  *
- * @see llvm::Intrinsic::getDeclaration()
+ * @see llvm::Intrinsic::getOrInsertDeclaration()
  */
 LLVMValueRef LLVMGetIntrinsicDeclaration(LLVMModuleRef Mod,
                                          uint ID,
-                                         LLVMTypeRef* ParamTypes,
-                                         size_t ParamCount);
+                                         LLVMTypeRef* OverloadTypes,
+                                         size_t OverloadCount);
 
 /**
- * Retrieves the type of an intrinsic.  For overloaded intrinsics, parameter
+ * Retrieves the type of an intrinsic. For overloaded intrinsics, overload
  * types must be provided to uniquely identify an overload.
  *
  * @see llvm::Intrinsic::getType()
  */
 LLVMTypeRef LLVMIntrinsicGetType(LLVMContextRef Ctx, uint ID,
-                                 LLVMTypeRef* ParamTypes, size_t ParamCount);
+                                 LLVMTypeRef* OverloadTypes,
+                                 size_t OverloadCount);
 
 /**
  * Retrieves the name of an intrinsic.
@@ -2713,14 +3113,14 @@ LLVMTypeRef LLVMIntrinsicGetType(LLVMContextRef Ctx, uint ID,
 const(char)* LLVMIntrinsicGetName(uint ID, size_t* NameLength);
 
 /** Deprecated: Use LLVMIntrinsicCopyOverloadedName2 instead. */
-const(char)* LLVMIntrinsicCopyOverloadedName(uint ID,
-                                             LLVMTypeRef* ParamTypes,
-                                             size_t ParamCount,
-                                             size_t* NameLength);
+char* LLVMIntrinsicCopyOverloadedName(uint ID,
+                                      LLVMTypeRef* OverloadTypes,
+                                      size_t OverloadCount,
+                                      size_t* NameLength);
 
 /**
  * Copies the name of an overloaded intrinsic identified by a given list of
- * parameter types.
+ * overload types.
  *
  * Unlike LLVMIntrinsicGetName, the caller is responsible for freeing the
  * returned string.
@@ -2729,10 +3129,11 @@ const(char)* LLVMIntrinsicCopyOverloadedName(uint ID,
  *
  * @see llvm::Intrinsic::getName()
  */
-const(char)* LLVMIntrinsicCopyOverloadedName2(LLVMModuleRef Mod, uint ID,
-                                              LLVMTypeRef* ParamTypes,
-                                              size_t ParamCount,
-                                              size_t* NameLength);
+char* LLVMIntrinsicCopyOverloadedName2(LLVMModuleRef Mod,
+                                       uint ID,
+                                       LLVMTypeRef* OverloadTypes,
+                                       size_t OverloadCount,
+                                       size_t* NameLength);
 
 /**
  * Obtain if the intrinsic identified by the given ID is overloaded.
@@ -2820,25 +3221,28 @@ void LLVMSetPrologueData(LLVMValueRef Fn, LLVMValueRef prologueData);
  */
 void LLVMAddAttributeAtIndex(LLVMValueRef F, LLVMAttributeIndex Idx,
                              LLVMAttributeRef A);
-uint LLVMGetAttributeCountAtIndex(LLVMValueRef F, LLVMAttributeIndex Idx);
+uint LLVMGetAttributeCountAtIndex(LLVMValueRef F,
+                                  LLVMAttributeIndex Idx);
 void LLVMGetAttributesAtIndex(LLVMValueRef F, LLVMAttributeIndex Idx,
                               LLVMAttributeRef* Attrs);
 LLVMAttributeRef LLVMGetEnumAttributeAtIndex(LLVMValueRef F,
                                              LLVMAttributeIndex Idx,
                                              uint KindID);
-LLVMAttributeRef LLVMGetStringAttributeAtIndex(LLVMValueRef F,
-                                               LLVMAttributeIndex Idx,
-                                               const(char)* K, uint KLen);
-void LLVMRemoveEnumAttributeAtIndex(LLVMValueRef F, LLVMAttributeIndex Idx,
+LLVMAttributeRef LLVMGetStringAttributeAtIndex(
+    LLVMValueRef F, LLVMAttributeIndex Idx, const(char)* K, uint KLen);
+void LLVMRemoveEnumAttributeAtIndex(LLVMValueRef F,
+                                    LLVMAttributeIndex Idx,
                                     uint KindID);
-void LLVMRemoveStringAttributeAtIndex(LLVMValueRef F, LLVMAttributeIndex Idx,
+void LLVMRemoveStringAttributeAtIndex(LLVMValueRef F,
+                                      LLVMAttributeIndex Idx,
                                       const(char)* K, uint KLen);
 
 /**
  * Add a target-dependent attribute to a function
  * @see llvm::AttrBuilder::addAttribute()
  */
-void LLVMAddTargetDependentFunctionAttr(LLVMValueRef Fn, const(char)* A,
+void LLVMAddTargetDependentFunctionAttr(LLVMValueRef Fn,
+                                        const(char)* A,
                                         const(char)* V);
 
 /**
@@ -2870,7 +3274,7 @@ uint LLVMCountParams(LLVMValueRef Fn);
  *
  * @see llvm::Function::arg_begin()
  */
-void LLVMGetParams(LLVMValueRef Fn, LLVMValueRef *Params);
+void LLVMGetParams(LLVMValueRef Fn, LLVMValueRef* Params);
 
 /**
  * Obtain the parameter at the specified index.
@@ -2950,9 +3354,9 @@ void LLVMSetParamAlignment(LLVMValueRef Arg, uint Align);
  *
  * @see llvm::GlobalIFunc::create()
  */
-LLVMValueRef LLVMAddGlobalIFunc(LLVMModuleRef M,
-                                const(char)* Name, size_t NameLen,
-                                LLVMTypeRef Ty, uint AddrSpace,
+LLVMValueRef LLVMAddGlobalIFunc(LLVMModuleRef M, const(char)* Name,
+                                size_t NameLen, LLVMTypeRef Ty,
+                                uint AddrSpace,
                                 LLVMValueRef Resolver);
 
 /**
@@ -2963,7 +3367,8 @@ LLVMValueRef LLVMAddGlobalIFunc(LLVMModuleRef M,
  * @see llvm::Module::getNamedIFunc()
  */
 LLVMValueRef LLVMGetNamedGlobalIFunc(LLVMModuleRef M,
-                                     const(char)* Name, size_t NameLen);
+                                     const(char)* Name,
+                                     size_t NameLen);
 
 /**
  * Obtain an iterator to the first GlobalIFunc in a Module.
@@ -3008,7 +3413,8 @@ LLVMValueRef LLVMGetGlobalIFuncResolver(LLVMValueRef IFunc);
  *
  * @see llvm::GlobalIFunc::setResolver()
  */
-void LLVMSetGlobalIFuncResolver(LLVMValueRef IFunc, LLVMValueRef Resolver);
+void LLVMSetGlobalIFuncResolver(LLVMValueRef IFunc,
+                                LLVMValueRef Resolver);
 
 /**
  * Remove a global indirect function from its parent module and delete it.
@@ -3057,21 +3463,23 @@ void LLVMRemoveGlobalIFunc(LLVMValueRef IFunc);
  *
  * @see llvm::MDString::get()
  */
-LLVMMetadataRef LLVMMDStringInContext2(LLVMContextRef C, const(char)* Str,
-                                       size_t SLen);
+LLVMMetadataRef LLVMMDStringInContext2(LLVMContextRef C,
+                                       const(char)* Str, size_t SLen);
 
 /**
  * Create an MDNode value with the given array of operands.
  *
  * @see llvm::MDNode::get()
  */
-LLVMMetadataRef LLVMMDNodeInContext2(LLVMContextRef C, LLVMMetadataRef* MDs,
+LLVMMetadataRef LLVMMDNodeInContext2(LLVMContextRef C,
+                                     LLVMMetadataRef* MDs,
                                      size_t Count);
 
 /**
  * Obtain a Metadata as a Value.
  */
-LLVMValueRef LLVMMetadataAsValue(LLVMContextRef C, LLVMMetadataRef MD);
+LLVMValueRef LLVMMetadataAsValue(LLVMContextRef C,
+                                 LLVMMetadataRef MD);
 
 /**
  * Obtain a Value as a Metadata.
@@ -3120,11 +3528,13 @@ void LLVMReplaceMDNodeOperandWith(LLVMValueRef V, uint Index,
 LLVMValueRef LLVMMDStringInContext(LLVMContextRef C, const(char)* Str,
                                    uint SLen);
 /** Deprecated: Use LLVMMDStringInContext2 instead. */
+deprecated("Use of the global context is deprecated, use LLVMMDStringInContext2 instead")
 LLVMValueRef LLVMMDString(const(char)* Str, uint SLen);
 /** Deprecated: Use LLVMMDNodeInContext2 instead. */
-LLVMValueRef LLVMMDNodeInContext(LLVMContextRef C, LLVMValueRef* Vals,
-                                 uint Count);
+LLVMValueRef LLVMMDNodeInContext(LLVMContextRef C,
+                                 LLVMValueRef* Vals, uint Count);
 /** Deprecated: Use LLVMMDNodeInContext2 instead. */
+deprecated("Use of the global context is deprecated, use LLVMMDNodeInContext2 instead")
 LLVMValueRef LLVMMDNode(LLVMValueRef* Vals, uint Count);
 
 /**
@@ -3153,7 +3563,8 @@ LLVMValueRef LLVMMDNode(LLVMValueRef* Vals, uint Count);
  * @param Args Memory address of an array of bundle operands
  * @param NumArgs Length of Args
  */
-LLVMOperandBundleRef LLVMCreateOperandBundle(const(char)* Tag, size_t TagLen,
+LLVMOperandBundleRef LLVMCreateOperandBundle(const(char)* Tag,
+                                             size_t TagLen,
                                              LLVMValueRef* Args,
                                              uint NumArgs);
 
@@ -3173,7 +3584,8 @@ void LLVMDisposeOperandBundle(LLVMOperandBundleRef Bundle);
  * @return The tag name of Bundle.
  * @see OperandBundleDef::getTag()
  */
-const(char)* LLVMGetOperandBundleTag(LLVMOperandBundleRef Bundle, size_t* Len);
+const(char)* LLVMGetOperandBundleTag(LLVMOperandBundleRef Bundle,
+                                     size_t* Len);
 
 /**
  * Obtain the number of operands for an operand bundle.
@@ -3192,8 +3604,8 @@ uint LLVMGetNumOperandBundleArgs(LLVMOperandBundleRef Bundle);
  * LLVMGetNumOperandBundleArgs().
  * @return The operand.
  */
-LLVMValueRef LLVMGetOperandBundleArgAtIndex(LLVMOperandBundleRef Bundle,
-                                            uint Index);
+LLVMValueRef
+LLVMGetOperandBundleArgAtIndex(LLVMOperandBundleRef Bundle, uint Index);
 
 /**
  * @}
@@ -3270,7 +3682,8 @@ uint LLVMCountBasicBlocks(LLVMValueRef Fn);
  * LLVMCountBasicBlocks() in length. This array is populated with
  * LLVMBasicBlockRef instances.
  */
-void LLVMGetBasicBlocks(LLVMValueRef Fn, LLVMBasicBlockRef *BasicBlocks);
+void LLVMGetBasicBlocks(LLVMValueRef Fn,
+                        LLVMBasicBlockRef* BasicBlocks);
 
 /**
  * Obtain the first basic block in a function.
@@ -3314,8 +3727,9 @@ LLVMBasicBlockRef LLVMGetEntryBasicBlock(LLVMValueRef Fn);
  *
  * @see llvm::Function::BasicBlockListType::insertAfter()
  */
-void LLVMInsertExistingBasicBlockAfterInsertBlock(LLVMBuilderRef Builder,
-                                                  LLVMBasicBlockRef BB);
+void
+LLVMInsertExistingBasicBlockAfterInsertBlock(LLVMBuilderRef Builder,
+                                             LLVMBasicBlockRef BB);
 
 /**
  * Append the given basic block to the basic block list of the given function.
@@ -3348,6 +3762,7 @@ LLVMBasicBlockRef LLVMAppendBasicBlockInContext(LLVMContextRef C,
  *
  * @see llvm::BasicBlock::Create()
  */
+deprecated("Use of the global context is deprecated, use LLVMAppendBasicBlockInContext instead")
 LLVMBasicBlockRef LLVMAppendBasicBlock(LLVMValueRef Fn, const(char)* Name);
 
 /**
@@ -3367,6 +3782,7 @@ LLVMBasicBlockRef LLVMInsertBasicBlockInContext(LLVMContextRef C,
  *
  * @see llvm::BasicBlock::Create()
  */
+deprecated("Use of the global context is deprecated, use LLVMInsertBasicBlockInContext instead")
 LLVMBasicBlockRef LLVMInsertBasicBlock(LLVMBasicBlockRef InsertBeforeBB,
                                        const(char)* Name);
 
@@ -3395,14 +3811,16 @@ void LLVMRemoveBasicBlockFromParent(LLVMBasicBlockRef BB);
  *
  * @see llvm::BasicBlock::moveBefore()
  */
-void LLVMMoveBasicBlockBefore(LLVMBasicBlockRef BB, LLVMBasicBlockRef MovePos);
+void LLVMMoveBasicBlockBefore(LLVMBasicBlockRef BB,
+                              LLVMBasicBlockRef MovePos);
 
 /**
  * Move a basic block to after another one.
  *
  * @see llvm::BasicBlock::moveAfter()
  */
-void LLVMMoveBasicBlockAfter(LLVMBasicBlockRef BB, LLVMBasicBlockRef MovePos);
+void LLVMMoveBasicBlockAfter(LLVMBasicBlockRef BB,
+                             LLVMBasicBlockRef MovePos);
 
 /**
  * Obtain the first instruction in a basic block.
@@ -3453,7 +3871,8 @@ LLVMValueRef LLVMGetMetadata(LLVMValueRef Val, uint KindID);
 /**
  * Set metadata associated with an instruction value.
  */
-void LLVMSetMetadata(LLVMValueRef Val, uint KindID, LLVMValueRef Node);
+void LLVMSetMetadata(LLVMValueRef Val, uint KindID,
+                     LLVMValueRef Node);
 
 /**
  * Returns the metadata associated with an instruction value, but filters out
@@ -3461,8 +3880,7 @@ void LLVMSetMetadata(LLVMValueRef Val, uint KindID, LLVMValueRef Node);
  *
  * @see llvm::Instruction::getAllMetadataOtherThanDebugLoc()
  */
-LLVMValueMetadataEntry*
-LLVMInstructionGetAllMetadataOtherThanDebugLoc(LLVMValueRef Instr,
+LLVMValueMetadataEntry* LLVMInstructionGetAllMetadataOtherThanDebugLoc(LLVMValueRef Instr,
                                                size_t* NumEntries);
 
 /**
@@ -3530,18 +3948,34 @@ LLVMOpcode LLVMGetInstructionOpcode(LLVMValueRef Inst);
 /**
  * Obtain the predicate of an instruction.
  *
- * This is only valid for instructions that correspond to llvm::ICmpInst
- * or llvm::ConstantExpr whose opcode is llvm::Instruction::ICmp.
+ * This is only valid for instructions that correspond to llvm::ICmpInst.
  *
  * @see llvm::ICmpInst::getPredicate()
  */
 LLVMIntPredicate LLVMGetICmpPredicate(LLVMValueRef Inst);
 
 /**
+ * Get whether or not an icmp instruction has the samesign flag.
+ *
+ * This is only valid for instructions that correspond to llvm::ICmpInst.
+ *
+ * @see llvm::ICmpInst::hasSameSign()
+ */
+LLVMBool LLVMGetICmpSameSign(LLVMValueRef Inst);
+
+/**
+ * Set the samesign flag on an icmp instruction.
+ *
+ * This is only valid for instructions that correspond to llvm::ICmpInst.
+ *
+ * @see llvm::ICmpInst::setSameSign()
+ */
+void LLVMSetICmpSameSign(LLVMValueRef Inst, LLVMBool SameSign);
+
+/**
  * Obtain the float predicate of an instruction.
  *
- * This is only valid for instructions that correspond to llvm::FCmpInst
- * or llvm::ConstantExpr whose opcode is llvm::Instruction::FCmp.
+ * This is only valid for instructions that correspond to llvm::FCmpInst.
  *
  * @see llvm::FCmpInst::getPredicate()
  */
@@ -3565,6 +3999,75 @@ LLVMValueRef LLVMInstructionClone(LLVMValueRef Inst);
  * @see llvm::Instruction::isTerminator()
  */
 LLVMValueRef LLVMIsATerminatorInst(LLVMValueRef Inst);
+
+/**
+ * Obtain the first debug record attached to an instruction.
+ *
+ * Use LLVMGetNextDbgRecord() and LLVMGetPreviousDbgRecord() to traverse the
+ * sequence of DbgRecords.
+ *
+ * Return the first DbgRecord attached to Inst or NULL if there are none.
+ *
+ * @see llvm::Instruction::getDbgRecordRange()
+ */
+LLVMDbgRecordRef LLVMGetFirstDbgRecord(LLVMValueRef Inst);
+
+/**
+ * Obtain the last debug record attached to an instruction.
+ *
+ * Return the last DbgRecord attached to Inst or NULL if there are none.
+ *
+ * @see llvm::Instruction::getDbgRecordRange()
+ */
+LLVMDbgRecordRef LLVMGetLastDbgRecord(LLVMValueRef Inst);
+
+/**
+ * Obtain the next DbgRecord in the sequence or NULL if there are no more.
+ *
+ * @see llvm::Instruction::getDbgRecordRange()
+ */
+LLVMDbgRecordRef LLVMGetNextDbgRecord(LLVMDbgRecordRef DbgRecord);
+
+/**
+ * Obtain the previous DbgRecord in the sequence or NULL if there are no more.
+ *
+ * @see llvm::Instruction::getDbgRecordRange()
+ */
+LLVMDbgRecordRef
+LLVMGetPreviousDbgRecord(LLVMDbgRecordRef DbgRecord);
+
+/**
+ * Get the debug location attached to the debug record.
+ *
+ * @see llvm::DbgRecord::getDebugLoc()
+ */
+LLVMMetadataRef LLVMDbgRecordGetDebugLoc(LLVMDbgRecordRef Rec);
+
+LLVMDbgRecordKind LLVMDbgRecordGetKind(LLVMDbgRecordRef Rec);
+
+/**
+ * Get the value of the DbgVariableRecord.
+ *
+ * @see llvm::DbgVariableRecord::getValue()
+ */
+LLVMValueRef LLVMDbgVariableRecordGetValue(LLVMDbgRecordRef Rec,
+                                           uint OpIdx);
+
+/**
+ * Get the debug info variable of the DbgVariableRecord.
+ *
+ * @see llvm::DbgVariableRecord::getVariable()
+ */
+LLVMMetadataRef
+LLVMDbgVariableRecordGetVariable(LLVMDbgRecordRef Rec);
+
+/**
+ * Get the debug info expression of the DbgVariableRecord.
+ *
+ * @see llvm::DbgVariableRecord::getExpression()
+ */
+LLVMMetadataRef
+LLVMDbgVariableRecordGetExpression(LLVMDbgRecordRef Rec);
 
 /**
  * @defgroup LLVMCCoreValueInstructionCall Call Sites and Invocations
@@ -3609,23 +4112,27 @@ void LLVMSetInstructionCallConv(LLVMValueRef Instr, uint CC);
  */
 uint LLVMGetInstructionCallConv(LLVMValueRef Instr);
 
-void LLVMSetInstrParamAlignment(LLVMValueRef Instr, LLVMAttributeIndex Idx,
+void LLVMSetInstrParamAlignment(LLVMValueRef Instr,
+                                LLVMAttributeIndex Idx,
                                 uint Align);
 
 void LLVMAddCallSiteAttribute(LLVMValueRef C, LLVMAttributeIndex Idx,
                               LLVMAttributeRef A);
-uint LLVMGetCallSiteAttributeCount(LLVMValueRef C, LLVMAttributeIndex Idx);
-void LLVMGetCallSiteAttributes(LLVMValueRef C, LLVMAttributeIndex Idx,
+uint LLVMGetCallSiteAttributeCount(LLVMValueRef C,
+                                   LLVMAttributeIndex Idx);
+void LLVMGetCallSiteAttributes(LLVMValueRef C,
+                               LLVMAttributeIndex Idx,
                                LLVMAttributeRef* Attrs);
 LLVMAttributeRef LLVMGetCallSiteEnumAttribute(LLVMValueRef C,
                                               LLVMAttributeIndex Idx,
                                               uint KindID);
-LLVMAttributeRef LLVMGetCallSiteStringAttribute(LLVMValueRef C,
-                                                LLVMAttributeIndex Idx,
-                                                const(char)* K, uint KLen);
-void LLVMRemoveCallSiteEnumAttribute(LLVMValueRef C, LLVMAttributeIndex Idx,
+LLVMAttributeRef LLVMGetCallSiteStringAttribute(
+    LLVMValueRef C, LLVMAttributeIndex Idx, const(char)* K, uint KLen);
+void LLVMRemoveCallSiteEnumAttribute(LLVMValueRef C,
+                                     LLVMAttributeIndex Idx,
                                      uint KindID);
-void LLVMRemoveCallSiteStringAttribute(LLVMValueRef C, LLVMAttributeIndex Idx,
+void LLVMRemoveCallSiteStringAttribute(LLVMValueRef C,
+                                       LLVMAttributeIndex Idx,
                                        const(char)* K, uint KLen);
 
 /**
@@ -3694,7 +4201,8 @@ LLVMTailCallKind LLVMGetTailCallKind(LLVMValueRef CallInst);
  *
  * @see llvm::CallInst::getTailCallKind()
  */
-void LLVMSetTailCallKind(LLVMValueRef CallInst, LLVMTailCallKind kind);
+void LLVMSetTailCallKind(LLVMValueRef CallInst,
+                         LLVMTailCallKind kind);
 
 /**
  * Return the normal destination basic block.
@@ -3758,7 +4266,8 @@ uint LLVMGetCallBrNumIndirectDests(LLVMValueRef CallBr);
  *
  * @see llvm::CallBrInst::getIndirectDest()
  */
-LLVMBasicBlockRef LLVMGetCallBrIndirectDest(LLVMValueRef CallBr, uint Idx);
+LLVMBasicBlockRef LLVMGetCallBrIndirectDest(LLVMValueRef CallBr,
+                                            uint Idx);
 
 /**
  * @}
@@ -3792,32 +4301,31 @@ LLVMBasicBlockRef LLVMGetSuccessor(LLVMValueRef Term, uint i);
  *
  * @see llvm::Instruction::setSuccessor
  */
-void LLVMSetSuccessor(LLVMValueRef Term, uint i, LLVMBasicBlockRef block);
+void LLVMSetSuccessor(LLVMValueRef Term, uint i,
+                      LLVMBasicBlockRef block);
 
 /**
- * Return if a branch is conditional.
+ * Return if an instruction is a conditional branch.
  *
- * This only works on llvm::BranchInst instructions.
- *
- * @see llvm::BranchInst::isConditional
+ * Deprecated: Use LLVMIsACondBrInst instead.
  */
 LLVMBool LLVMIsConditional(LLVMValueRef Branch);
 
 /**
  * Return the condition of a branch instruction.
  *
- * This only works on llvm::BranchInst instructions.
+ * This only works on llvm::CondBrInst instructions.
  *
- * @see llvm::BranchInst::getCondition
+ * @see llvm::CondBrInst::getCondition
  */
 LLVMValueRef LLVMGetCondition(LLVMValueRef Branch);
 
 /**
  * Set the condition of a branch instruction.
  *
- * This only works on llvm::BranchInst instructions.
+ * This only works on llvm::CondBrInst instructions.
  *
- * @see llvm::BranchInst::setCondition
+ * @see llvm::CondBrInst::setCondition
  */
 void LLVMSetCondition(LLVMValueRef Branch, LLVMValueRef Cond);
 
@@ -3829,6 +4337,30 @@ void LLVMSetCondition(LLVMValueRef Branch, LLVMValueRef Cond);
  * @see llvm::SwitchInst::getDefaultDest()
  */
 LLVMBasicBlockRef LLVMGetSwitchDefaultDest(LLVMValueRef SwitchInstr);
+
+/**
+ * Obtain the case value for a successor of a switch instruction. i corresponds
+ * to the successor index. The first successor is the default destination, so i
+ * must be greater than zero.
+ *
+ * This only works on llvm::SwitchInst instructions.
+ *
+ * @see llvm::SwitchInst::CaseHandle::getCaseValue()
+ */
+LLVMValueRef LLVMGetSwitchCaseValue(LLVMValueRef SwitchInstr,
+                                    uint i);
+
+/**
+ * Set the case value for a successor of a switch instruction. i corresponds to
+ * the successor index. The first successor is the default destination, so i
+ * must be greater than zero.
+ *
+ * This only works on llvm::SwitchInst instructions.
+ *
+ * @see llvm::SwitchInst::CaseHandle::setValue()
+ */
+void LLVMSetSwitchCaseValue(LLVMValueRef SwitchInstr, uint i,
+                            LLVMValueRef CaseValue);
 
 /**
  * @}
@@ -3877,6 +4409,21 @@ void LLVMSetIsInBounds(LLVMValueRef GEP, LLVMBool InBounds);
 LLVMTypeRef LLVMGetGEPSourceElementType(LLVMValueRef GEP);
 
 /**
+ * Get the no-wrap related flags for the given GEP instruction.
+ *
+ * @see llvm::GetElementPtrInst::getNoWrapFlags
+ */
+LLVMGEPNoWrapFlags LLVMGEPGetNoWrapFlags(LLVMValueRef GEP);
+
+/**
+ * Set the no-wrap related flags for the given GEP instruction.
+ *
+ * @see llvm::GetElementPtrInst::setNoWrapFlags
+ */
+void LLVMGEPSetNoWrapFlags(LLVMValueRef GEP,
+                           LLVMGEPNoWrapFlags NoWrapFlags);
+
+/**
  * @}
  */
 
@@ -3892,8 +4439,10 @@ LLVMTypeRef LLVMGetGEPSourceElementType(LLVMValueRef GEP);
 /**
  * Add an incoming value to the end of a PHI list.
  */
-void LLVMAddIncoming(LLVMValueRef PhiNode, LLVMValueRef *IncomingValues,
-                     LLVMBasicBlockRef* IncomingBlocks, uint Count);
+void LLVMAddIncoming(LLVMValueRef PhiNode,
+                     LLVMValueRef* IncomingValues,
+                     LLVMBasicBlockRef* IncomingBlocks,
+                     uint Count);
 
 /**
  * Obtain the number of incoming basic blocks to a PHI node.
@@ -3903,12 +4452,14 @@ uint LLVMCountIncoming(LLVMValueRef PhiNode);
 /**
  * Obtain an incoming value to a PHI node as an LLVMValueRef.
  */
-LLVMValueRef LLVMGetIncomingValue(LLVMValueRef PhiNode, uint Index);
+LLVMValueRef LLVMGetIncomingValue(LLVMValueRef PhiNode,
+                                  uint Index);
 
 /**
  * Obtain an incoming value to a PHI node as an LLVMBasicBlockRef.
  */
-LLVMBasicBlockRef LLVMGetIncomingBlock(LLVMValueRef PhiNode, uint Index);
+LLVMBasicBlockRef LLVMGetIncomingBlock(LLVMValueRef PhiNode,
+                                       uint Index);
 
 /**
  * @}
@@ -3957,15 +4508,41 @@ const(uint)* LLVMGetIndices(LLVMValueRef Inst);
  */
 
 LLVMBuilderRef LLVMCreateBuilderInContext(LLVMContextRef C);
+deprecated("Use of the global context is deprecated, use LLVMCreateBuilderInContext instead")
 LLVMBuilderRef LLVMCreateBuilder();
-void LLVMPositionBuilder(LLVMBuilderRef Builder, LLVMBasicBlockRef Block,
+/**
+ * Set the builder position before Instr but after any attached debug records,
+ * or if Instr is null set the position to the end of Block.
+ */
+void LLVMPositionBuilder(LLVMBuilderRef Builder,
+                         LLVMBasicBlockRef Block,
                          LLVMValueRef Instr);
-void LLVMPositionBuilderBefore(LLVMBuilderRef Builder, LLVMValueRef Instr);
-void LLVMPositionBuilderAtEnd(LLVMBuilderRef Builder, LLVMBasicBlockRef Block);
+/**
+ * Set the builder position before Instr and any attached debug records,
+ * or if Instr is null set the position to the end of Block.
+ */
+void LLVMPositionBuilderBeforeDbgRecords(LLVMBuilderRef Builder,
+                                         LLVMBasicBlockRef Block,
+                                         LLVMValueRef Inst);
+/**
+ * Set the builder position before Instr but after any attached debug records.
+ */
+void LLVMPositionBuilderBefore(LLVMBuilderRef Builder,
+                               LLVMValueRef Instr);
+/**
+ * Set the builder position before Instr and any attached debug records.
+ */
+void
+LLVMPositionBuilderBeforeInstrAndDbgRecords(LLVMBuilderRef Builder,
+                                            LLVMValueRef Instr);
+void LLVMPositionBuilderAtEnd(LLVMBuilderRef Builder,
+                              LLVMBasicBlockRef Block);
 LLVMBasicBlockRef LLVMGetInsertBlock(LLVMBuilderRef Builder);
 void LLVMClearInsertionPosition(LLVMBuilderRef Builder);
-void LLVMInsertIntoBuilder(LLVMBuilderRef Builder, LLVMValueRef Instr);
-void LLVMInsertIntoBuilderWithName(LLVMBuilderRef Builder, LLVMValueRef Instr,
+void LLVMInsertIntoBuilder(LLVMBuilderRef Builder,
+                           LLVMValueRef Instr);
+void LLVMInsertIntoBuilderWithName(LLVMBuilderRef Builder,
+                                   LLVMValueRef Instr,
                                    const(char)* Name);
 void LLVMDisposeBuilder(LLVMBuilderRef Builder);
 
@@ -3985,33 +4562,36 @@ LLVMMetadataRef LLVMGetCurrentDebugLocation2(LLVMBuilderRef Builder);
  *
  * @see llvm::IRBuilder::SetCurrentDebugLocation()
  */
-void LLVMSetCurrentDebugLocation2(LLVMBuilderRef Builder, LLVMMetadataRef Loc);
+void LLVMSetCurrentDebugLocation2(LLVMBuilderRef Builder,
+                                  LLVMMetadataRef Loc);
 
 /**
  * Attempts to set the debug location for the given instruction using the
  * current debug location for the given builder.  If the builder has no current
  * debug location, this function is a no-op.
  *
- * @deprecated LLVMSetInstDebugLocation is deprecated in favor of the more general
- *             LLVMAddMetadataToInst.
+ * @see llvm::IRBuilder::SetInstDebugLocation()
+ */
+void LLVMSetInstDebugLocation(LLVMBuilderRef Builder,
+                              LLVMValueRef Inst);
+
+/**
+ * Same as LLVMSetInstDebugLocation.
+ *
+ * @deprecated Use the identical LLVMSetInstDebugLocation.
  *
  * @see llvm::IRBuilder::SetInstDebugLocation()
  */
-void LLVMSetInstDebugLocation(LLVMBuilderRef Builder, LLVMValueRef Inst);
-
-/**
- * Adds the metadata registered with the given builder to the given instruction.
- *
- * @see llvm::IRBuilder::AddMetadataToInst()
- */
-void LLVMAddMetadataToInst(LLVMBuilderRef Builder, LLVMValueRef Inst);
+void LLVMAddMetadataToInst(LLVMBuilderRef Builder,
+                           LLVMValueRef Inst);
 
 /**
  * Get the dafult floating-point math metadata for a given builder.
  *
  * @see llvm::IRBuilder::getDefaultFPMathTag()
  */
-LLVMMetadataRef LLVMBuilderGetDefaultFPMathTag(LLVMBuilderRef Builder);
+LLVMMetadataRef
+LLVMBuilderGetDefaultFPMathTag(LLVMBuilderRef Builder);
 
 /**
  * Set the default floating-point math metadata for the given builder.
@@ -4024,10 +4604,18 @@ void LLVMBuilderSetDefaultFPMathTag(LLVMBuilderRef Builder,
                                     LLVMMetadataRef FPMathTag);
 
 /**
+ * Obtain the context to which this builder is associated.
+ *
+ * @see llvm::IRBuilder::getContext()
+ */
+LLVMContextRef LLVMGetBuilderContext(LLVMBuilderRef Builder);
+
+/**
  * Deprecated: Passing the NULL location will crash.
  * Use LLVMGetCurrentDebugLocation2 instead.
  */
-void LLVMSetCurrentDebugLocation(LLVMBuilderRef Builder, LLVMValueRef L);
+void LLVMSetCurrentDebugLocation(LLVMBuilderRef Builder,
+                                 LLVMValueRef L);
 /**
  * Deprecated: Returning the NULL location will crash.
  * Use LLVMGetCurrentDebugLocation2 instead.
@@ -4037,24 +4625,28 @@ LLVMValueRef LLVMGetCurrentDebugLocation(LLVMBuilderRef Builder);
 /* Terminators */
 LLVMValueRef LLVMBuildRetVoid(LLVMBuilderRef);
 LLVMValueRef LLVMBuildRet(LLVMBuilderRef, LLVMValueRef V);
-LLVMValueRef LLVMBuildAggregateRet(LLVMBuilderRef, LLVMValueRef *RetVals,
+LLVMValueRef LLVMBuildAggregateRet(LLVMBuilderRef,
+                                   LLVMValueRef* RetVals,
                                    uint N);
 LLVMValueRef LLVMBuildBr(LLVMBuilderRef, LLVMBasicBlockRef Dest);
 LLVMValueRef LLVMBuildCondBr(LLVMBuilderRef, LLVMValueRef If,
-                             LLVMBasicBlockRef Then, LLVMBasicBlockRef Else);
+                             LLVMBasicBlockRef Then,
+                             LLVMBasicBlockRef Else);
 LLVMValueRef LLVMBuildSwitch(LLVMBuilderRef, LLVMValueRef V,
-                             LLVMBasicBlockRef Else, uint NumCases);
+                             LLVMBasicBlockRef Else,
+                             uint NumCases);
 LLVMValueRef LLVMBuildIndirectBr(LLVMBuilderRef B, LLVMValueRef Addr,
                                  uint NumDests);
-LLVMValueRef LLVMBuildCallBr(LLVMBuilderRef B, LLVMTypeRef Ty, LLVMValueRef Fn,
-                             LLVMBasicBlockRef DefaultDest,
-                             LLVMBasicBlockRef* IndirectDests,
-                             uint NumIndirectDests, LLVMValueRef* Args,
-                             uint NumArgs, LLVMOperandBundleRef* Bundles,
-                             uint NumBundles, const(char)* Name);
-LLVMValueRef LLVMBuildInvoke2(LLVMBuilderRef, LLVMTypeRef Ty, LLVMValueRef Fn,
-                              LLVMValueRef* Args, uint NumArgs,
-                              LLVMBasicBlockRef Then, LLVMBasicBlockRef Catch,
+LLVMValueRef LLVMBuildCallBr(
+    LLVMBuilderRef B, LLVMTypeRef Ty, LLVMValueRef Fn,
+    LLVMBasicBlockRef DefaultDest, LLVMBasicBlockRef* IndirectDests,
+    uint NumIndirectDests, LLVMValueRef* Args, uint NumArgs,
+    LLVMOperandBundleRef* Bundles, uint NumBundles, const(char)* Name);
+LLVMValueRef LLVMBuildInvoke2(LLVMBuilderRef, LLVMTypeRef Ty,
+                              LLVMValueRef Fn, LLVMValueRef* Args,
+                              uint NumArgs,
+                              LLVMBasicBlockRef Then,
+                              LLVMBasicBlockRef Catch,
                               const(char)* Name);
 LLVMValueRef LLVMBuildInvokeWithOperandBundles(
     LLVMBuilderRef, LLVMTypeRef Ty, LLVMValueRef Fn, LLVMValueRef* Args,
@@ -4065,28 +4657,36 @@ LLVMValueRef LLVMBuildUnreachable(LLVMBuilderRef);
 /* Exception Handling */
 LLVMValueRef LLVMBuildResume(LLVMBuilderRef B, LLVMValueRef Exn);
 LLVMValueRef LLVMBuildLandingPad(LLVMBuilderRef B, LLVMTypeRef Ty,
-                                 LLVMValueRef PersFn, uint NumClauses,
+                                 LLVMValueRef PersFn,
+                                 uint NumClauses,
                                  const(char)* Name);
-LLVMValueRef LLVMBuildCleanupRet(LLVMBuilderRef B, LLVMValueRef CatchPad,
+LLVMValueRef LLVMBuildCleanupRet(LLVMBuilderRef B,
+                                 LLVMValueRef CatchPad,
                                  LLVMBasicBlockRef BB);
-LLVMValueRef LLVMBuildCatchRet(LLVMBuilderRef B, LLVMValueRef CatchPad,
+LLVMValueRef LLVMBuildCatchRet(LLVMBuilderRef B,
+                               LLVMValueRef CatchPad,
                                LLVMBasicBlockRef BB);
-LLVMValueRef LLVMBuildCatchPad(LLVMBuilderRef B, LLVMValueRef ParentPad,
-                               LLVMValueRef *Args, uint NumArgs,
+LLVMValueRef LLVMBuildCatchPad(LLVMBuilderRef B,
+                               LLVMValueRef ParentPad,
+                               LLVMValueRef* Args, uint NumArgs,
                                const(char)* Name);
-LLVMValueRef LLVMBuildCleanupPad(LLVMBuilderRef B, LLVMValueRef ParentPad,
-                                 LLVMValueRef *Args, uint NumArgs,
-                                 const(char)* Name);
-LLVMValueRef LLVMBuildCatchSwitch(LLVMBuilderRef B, LLVMValueRef ParentPad,
+LLVMValueRef LLVMBuildCleanupPad(LLVMBuilderRef B,
+                                 LLVMValueRef ParentPad,
+                                 LLVMValueRef* Args,
+                                 uint NumArgs, const(char)* Name);
+LLVMValueRef LLVMBuildCatchSwitch(LLVMBuilderRef B,
+                                  LLVMValueRef ParentPad,
                                   LLVMBasicBlockRef UnwindBB,
-                                  uint NumHandlers, const(char)* Name);
+                                  uint NumHandlers,
+                                  const(char)* Name);
 
 /* Add a case to the switch instruction */
 void LLVMAddCase(LLVMValueRef Switch, LLVMValueRef OnVal,
                  LLVMBasicBlockRef Dest);
 
 /* Add a destination to the indirectbr instruction */
-void LLVMAddDestination(LLVMValueRef IndirectBr, LLVMBasicBlockRef Dest);
+void LLVMAddDestination(LLVMValueRef IndirectBr,
+                        LLVMBasicBlockRef Dest);
 
 /* Get the number of clauses on the landingpad instruction */
 uint LLVMGetNumClauses(LLVMValueRef LandingPad);
@@ -4104,7 +4704,8 @@ LLVMBool LLVMIsCleanup(LLVMValueRef LandingPad);
 void LLVMSetCleanup(LLVMValueRef LandingPad, LLVMBool Val);
 
 /* Add a destination to the catchswitch instruction */
-void LLVMAddHandler(LLVMValueRef CatchSwitch, LLVMBasicBlockRef Dest);
+void LLVMAddHandler(LLVMValueRef CatchSwitch,
+                    LLVMBasicBlockRef Dest);
 
 /* Get the number of handlers on the catchswitch instruction */
 uint LLVMGetNumHandlers(LLVMValueRef CatchSwitch);
@@ -4120,7 +4721,8 @@ uint LLVMGetNumHandlers(LLVMValueRef CatchSwitch);
  * @param CatchSwitch The catchswitch instruction to operate on.
  * @param Handlers Memory address of an array to be filled with basic blocks.
  */
-void LLVMGetHandlers(LLVMValueRef CatchSwitch, LLVMBasicBlockRef* Handlers);
+void LLVMGetHandlers(LLVMValueRef CatchSwitch,
+                     LLVMBasicBlockRef* Handlers);
 
 /* Funclets */
 
@@ -4128,7 +4730,8 @@ void LLVMGetHandlers(LLVMValueRef CatchSwitch, LLVMBasicBlockRef* Handlers);
 LLVMValueRef LLVMGetArgOperand(LLVMValueRef Funclet, uint i);
 
 /* Set a funcletpad argument at the given index. */
-void LLVMSetArgOperand(LLVMValueRef Funclet, uint i, LLVMValueRef value);
+void LLVMSetArgOperand(LLVMValueRef Funclet, uint i,
+                       LLVMValueRef value);
 
 /**
  * Get the parent catchswitch instruction of a catchpad instruction.
@@ -4146,71 +4749,76 @@ LLVMValueRef LLVMGetParentCatchSwitch(LLVMValueRef CatchPad);
  *
  * @see llvm::CatchPadInst::setCatchSwitch()
  */
-void LLVMSetParentCatchSwitch(LLVMValueRef CatchPad, LLVMValueRef CatchSwitch);
+void LLVMSetParentCatchSwitch(LLVMValueRef CatchPad,
+                              LLVMValueRef CatchSwitch);
 
 /* Arithmetic */
-LLVMValueRef LLVMBuildAdd(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                          const(char)* Name);
-LLVMValueRef LLVMBuildNSWAdd(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                             const(char)* Name);
-LLVMValueRef LLVMBuildNUWAdd(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                             const(char)* Name);
-LLVMValueRef LLVMBuildFAdd(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                           const(char)* Name);
-LLVMValueRef LLVMBuildSub(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                          const(char)* Name);
-LLVMValueRef LLVMBuildNSWSub(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                             const(char)* Name);
-LLVMValueRef LLVMBuildNUWSub(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                             const(char)* Name);
-LLVMValueRef LLVMBuildFSub(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                           const(char)* Name);
-LLVMValueRef LLVMBuildMul(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                          const(char)* Name);
-LLVMValueRef LLVMBuildNSWMul(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                             const(char)* Name);
-LLVMValueRef LLVMBuildNUWMul(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                             const(char)* Name);
-LLVMValueRef LLVMBuildFMul(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                           const(char)* Name);
-LLVMValueRef LLVMBuildUDiv(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                           const(char)* Name);
-LLVMValueRef LLVMBuildExactUDiv(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                                const(char)* Name);
-LLVMValueRef LLVMBuildSDiv(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                           const(char)* Name);
-LLVMValueRef LLVMBuildExactSDiv(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                                const(char)* Name);
-LLVMValueRef LLVMBuildFDiv(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                           const(char)* Name);
-LLVMValueRef LLVMBuildURem(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                           const(char)* Name);
-LLVMValueRef LLVMBuildSRem(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                           const(char)* Name);
-LLVMValueRef LLVMBuildFRem(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                           const(char)* Name);
-LLVMValueRef LLVMBuildShl(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                           const(char)* Name);
-LLVMValueRef LLVMBuildLShr(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                           const(char)* Name);
-LLVMValueRef LLVMBuildAShr(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                           const(char)* Name);
-LLVMValueRef LLVMBuildAnd(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                          const(char)* Name);
-LLVMValueRef LLVMBuildOr(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                          const(char)* Name);
-LLVMValueRef LLVMBuildXor(LLVMBuilderRef, LLVMValueRef LHS, LLVMValueRef RHS,
-                          const(char)* Name);
+LLVMValueRef LLVMBuildAdd(LLVMBuilderRef, LLVMValueRef LHS,
+                          LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildNSWAdd(LLVMBuilderRef, LLVMValueRef LHS,
+                             LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildNUWAdd(LLVMBuilderRef, LLVMValueRef LHS,
+                             LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildFAdd(LLVMBuilderRef, LLVMValueRef LHS,
+                           LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildSub(LLVMBuilderRef, LLVMValueRef LHS,
+                          LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildNSWSub(LLVMBuilderRef, LLVMValueRef LHS,
+                             LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildNUWSub(LLVMBuilderRef, LLVMValueRef LHS,
+                             LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildFSub(LLVMBuilderRef, LLVMValueRef LHS,
+                           LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildMul(LLVMBuilderRef, LLVMValueRef LHS,
+                          LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildNSWMul(LLVMBuilderRef, LLVMValueRef LHS,
+                             LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildNUWMul(LLVMBuilderRef, LLVMValueRef LHS,
+                             LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildFMul(LLVMBuilderRef, LLVMValueRef LHS,
+                           LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildUDiv(LLVMBuilderRef, LLVMValueRef LHS,
+                           LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildExactUDiv(LLVMBuilderRef, LLVMValueRef LHS,
+                                LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildSDiv(LLVMBuilderRef, LLVMValueRef LHS,
+                           LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildExactSDiv(LLVMBuilderRef, LLVMValueRef LHS,
+                                LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildFDiv(LLVMBuilderRef, LLVMValueRef LHS,
+                           LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildURem(LLVMBuilderRef, LLVMValueRef LHS,
+                           LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildSRem(LLVMBuilderRef, LLVMValueRef LHS,
+                           LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildFRem(LLVMBuilderRef, LLVMValueRef LHS,
+                           LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildShl(LLVMBuilderRef, LLVMValueRef LHS,
+                          LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildLShr(LLVMBuilderRef, LLVMValueRef LHS,
+                           LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildAShr(LLVMBuilderRef, LLVMValueRef LHS,
+                           LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildAnd(LLVMBuilderRef, LLVMValueRef LHS,
+                          LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildOr(LLVMBuilderRef, LLVMValueRef LHS,
+                         LLVMValueRef RHS, const(char)* Name);
+LLVMValueRef LLVMBuildXor(LLVMBuilderRef, LLVMValueRef LHS,
+                          LLVMValueRef RHS, const(char)* Name);
 LLVMValueRef LLVMBuildBinOp(LLVMBuilderRef B, LLVMOpcode Op,
                             LLVMValueRef LHS, LLVMValueRef RHS,
                             const(char)* Name);
-LLVMValueRef LLVMBuildNeg(LLVMBuilderRef, LLVMValueRef V, const(char)* Name);
+LLVMValueRef LLVMBuildNeg(LLVMBuilderRef, LLVMValueRef V,
+                          const(char)* Name);
 LLVMValueRef LLVMBuildNSWNeg(LLVMBuilderRef B, LLVMValueRef V,
                              const(char)* Name);
+deprecated("Use LLVMBuildNeg + LLVMSetNUW instead.")
 LLVMValueRef LLVMBuildNUWNeg(LLVMBuilderRef B, LLVMValueRef V,
                              const(char)* Name);
-LLVMValueRef LLVMBuildFNeg(LLVMBuilderRef, LLVMValueRef V, const(char)* Name);
-LLVMValueRef LLVMBuildNot(LLVMBuilderRef, LLVMValueRef V, const(char)* Name);
+LLVMValueRef LLVMBuildFNeg(LLVMBuilderRef, LLVMValueRef V,
+                           const(char)* Name);
+LLVMValueRef LLVMBuildNot(LLVMBuilderRef, LLVMValueRef V,
+                          const(char)* Name);
 
 LLVMBool LLVMGetNUW(LLVMValueRef ArithInst);
 void LLVMSetNUW(LLVMValueRef ArithInst, LLVMBool HasNUW);
@@ -4224,7 +4832,6 @@ void LLVMSetExact(LLVMValueRef DivOrShrInst, LLVMBool IsExact);
  * Only valid for zext instructions.
  */
 LLVMBool LLVMGetNNeg(LLVMValueRef NonNegInst);
-
 /**
  * Sets the non-negative flag for the instruction.
  * Only valid for zext instructions.
@@ -4247,7 +4854,8 @@ LLVMFastMathFlags LLVMGetFastMathFlags(LLVMValueRef FPMathInst);
  * Only valid on floating point instructions.
  * @see LLVMCanValueUseFastMathFlags
  */
-void LLVMSetFastMathFlags(LLVMValueRef FPMathInst, LLVMFastMathFlags FMF);
+void LLVMSetFastMathFlags(LLVMValueRef FPMathInst,
+                          LLVMFastMathFlags FMF);
 
 /**
  * Check if a given value can potentially have fast math flags.
@@ -4263,7 +4871,6 @@ LLVMBool LLVMCanValueUseFastMathFlags(LLVMValueRef Inst);
  * Only valid for or instructions.
  */
 LLVMBool LLVMGetIsDisjoint(LLVMValueRef Inst);
-
 /**
  * Sets the disjoint flag for the instruction.
  * Only valid for or instructions.
@@ -4271,9 +4878,11 @@ LLVMBool LLVMGetIsDisjoint(LLVMValueRef Inst);
 void LLVMSetIsDisjoint(LLVMValueRef Inst, LLVMBool IsDisjoint);
 
 /* Memory */
-LLVMValueRef LLVMBuildMalloc(LLVMBuilderRef, LLVMTypeRef Ty, const(char)* Name);
+LLVMValueRef LLVMBuildMalloc(LLVMBuilderRef, LLVMTypeRef Ty,
+                             const(char)* Name);
 LLVMValueRef LLVMBuildArrayMalloc(LLVMBuilderRef, LLVMTypeRef Ty,
-                                  LLVMValueRef Val, const(char)* Name);
+                                  LLVMValueRef Val,
+                                  const(char)* Name);
 
 /**
  * Creates and inserts a memset to the specified pointer and the
@@ -4289,48 +4898,70 @@ LLVMValueRef LLVMBuildMemSet(LLVMBuilderRef B, LLVMValueRef Ptr,
  *
  * @see llvm::IRRBuilder::CreateMemCpy()
  */
-LLVMValueRef LLVMBuildMemCpy(LLVMBuilderRef B,
-                             LLVMValueRef Dst, uint DstAlign,
-                             LLVMValueRef Src, uint SrcAlign,
-                             LLVMValueRef Size);
+LLVMValueRef LLVMBuildMemCpy(LLVMBuilderRef B, LLVMValueRef Dst,
+                             uint DstAlign, LLVMValueRef Src,
+                             uint SrcAlign, LLVMValueRef Size);
 /**
  * Creates and inserts a memmove between the specified pointers.
  *
  * @see llvm::IRRBuilder::CreateMemMove()
  */
-LLVMValueRef LLVMBuildMemMove(LLVMBuilderRef B,
-                              LLVMValueRef Dst, uint DstAlign,
-                              LLVMValueRef Src, uint SrcAlign,
-                              LLVMValueRef Size);
+LLVMValueRef LLVMBuildMemMove(LLVMBuilderRef B, LLVMValueRef Dst,
+                              uint DstAlign, LLVMValueRef Src,
+                              uint SrcAlign, LLVMValueRef Size);
 
-LLVMValueRef LLVMBuildAlloca(LLVMBuilderRef, LLVMTypeRef Ty, const(char)* Name);
+LLVMValueRef LLVMBuildAlloca(LLVMBuilderRef, LLVMTypeRef Ty,
+                             const(char)* Name);
 LLVMValueRef LLVMBuildArrayAlloca(LLVMBuilderRef, LLVMTypeRef Ty,
-                                  LLVMValueRef Val, const(char)* Name);
+                                  LLVMValueRef Val,
+                                  const(char)* Name);
 LLVMValueRef LLVMBuildFree(LLVMBuilderRef, LLVMValueRef PointerVal);
 LLVMValueRef LLVMBuildLoad2(LLVMBuilderRef, LLVMTypeRef Ty,
-                            LLVMValueRef PointerVal, const(char)* Name);
-LLVMValueRef LLVMBuildStore(LLVMBuilderRef, LLVMValueRef Val, LLVMValueRef Ptr);
+                            LLVMValueRef PointerVal,
+                            const(char)* Name);
+LLVMValueRef LLVMBuildStore(LLVMBuilderRef, LLVMValueRef Val,
+                            LLVMValueRef Ptr);
 LLVMValueRef LLVMBuildGEP2(LLVMBuilderRef B, LLVMTypeRef Ty,
-                           LLVMValueRef Pointer, LLVMValueRef* Indices,
+                           LLVMValueRef Pointer,
+                           LLVMValueRef* Indices,
                            uint NumIndices, const(char)* Name);
 LLVMValueRef LLVMBuildInBoundsGEP2(LLVMBuilderRef B, LLVMTypeRef Ty,
-                                   LLVMValueRef Pointer, LLVMValueRef *Indices,
-                                   uint NumIndices, const(char)* Name);
+                                   LLVMValueRef Pointer,
+                                   LLVMValueRef* Indices,
+                                   uint NumIndices,
+                                   const(char)* Name);
+/**
+ * Creates a GetElementPtr instruction. Similar to LLVMBuildGEP2, but allows
+ * specifying the no-wrap flags.
+ *
+ * @see llvm::IRBuilder::CreateGEP()
+ */
+LLVMValueRef LLVMBuildGEPWithNoWrapFlags(
+    LLVMBuilderRef B, LLVMTypeRef Ty, LLVMValueRef Pointer,
+    LLVMValueRef* Indices, uint NumIndices, const(char)* Name,
+    LLVMGEPNoWrapFlags NoWrapFlags);
 LLVMValueRef LLVMBuildStructGEP2(LLVMBuilderRef B, LLVMTypeRef Ty,
                                  LLVMValueRef Pointer, uint Idx,
                                  const(char)* Name);
 LLVMValueRef LLVMBuildGlobalString(LLVMBuilderRef B, const(char)* Str,
                                    const(char)* Name);
-LLVMValueRef LLVMBuildGlobalStringPtr(LLVMBuilderRef B, const(char)* Str,
+/**
+ * Deprecated: Use LLVMBuildGlobalString instead, which has identical behavior.
+ */
+LLVMValueRef LLVMBuildGlobalStringPtr(LLVMBuilderRef B,
+                                      const(char)* Str,
                                       const(char)* Name);
-LLVMBool LLVMGetVolatile(LLVMValueRef MemoryAccessInst);
-void LLVMSetVolatile(LLVMValueRef MemoryAccessInst, LLVMBool IsVolatile);
+LLVMBool LLVMGetVolatile(LLVMValueRef Inst);
+void LLVMSetVolatile(LLVMValueRef MemoryAccessInst,
+                     LLVMBool IsVolatile);
 LLVMBool LLVMGetWeak(LLVMValueRef CmpXchgInst);
 void LLVMSetWeak(LLVMValueRef CmpXchgInst, LLVMBool IsWeak);
 LLVMAtomicOrdering LLVMGetOrdering(LLVMValueRef MemoryAccessInst);
-void LLVMSetOrdering(LLVMValueRef MemoryAccessInst, LLVMAtomicOrdering Ordering);
+void LLVMSetOrdering(LLVMValueRef MemoryAccessInst,
+                     LLVMAtomicOrdering Ordering);
 LLVMAtomicRMWBinOp LLVMGetAtomicRMWBinOp(LLVMValueRef AtomicRMWInst);
-void LLVMSetAtomicRMWBinOp(LLVMValueRef AtomicRMWInst, LLVMAtomicRMWBinOp BinOp);
+void LLVMSetAtomicRMWBinOp(LLVMValueRef AtomicRMWInst,
+                           LLVMAtomicRMWBinOp BinOp);
 
 /* Casts */
 LLVMValueRef LLVMBuildTrunc(LLVMBuilderRef, LLVMValueRef Val,
@@ -4358,17 +4989,24 @@ LLVMValueRef LLVMBuildIntToPtr(LLVMBuilderRef, LLVMValueRef Val,
 LLVMValueRef LLVMBuildBitCast(LLVMBuilderRef, LLVMValueRef Val,
                               LLVMTypeRef DestTy, const(char)* Name);
 LLVMValueRef LLVMBuildAddrSpaceCast(LLVMBuilderRef, LLVMValueRef Val,
-                                    LLVMTypeRef DestTy, const(char)* Name);
+                                    LLVMTypeRef DestTy,
+                                    const(char)* Name);
 LLVMValueRef LLVMBuildZExtOrBitCast(LLVMBuilderRef, LLVMValueRef Val,
-                                    LLVMTypeRef DestTy, const(char)* Name);
+                                    LLVMTypeRef DestTy,
+                                    const(char)* Name);
 LLVMValueRef LLVMBuildSExtOrBitCast(LLVMBuilderRef, LLVMValueRef Val,
-                                    LLVMTypeRef DestTy, const(char)* Name);
-LLVMValueRef LLVMBuildTruncOrBitCast(LLVMBuilderRef, LLVMValueRef Val,
-                                     LLVMTypeRef DestTy, const(char)* Name);
-LLVMValueRef LLVMBuildCast(LLVMBuilderRef B, LLVMOpcode Op, LLVMValueRef Val,
-                           LLVMTypeRef DestTy, const(char)* Name);
+                                    LLVMTypeRef DestTy,
+                                    const(char)* Name);
+LLVMValueRef LLVMBuildTruncOrBitCast(LLVMBuilderRef,
+                                     LLVMValueRef Val,
+                                     LLVMTypeRef DestTy,
+                                     const(char)* Name);
+LLVMValueRef LLVMBuildCast(LLVMBuilderRef B, LLVMOpcode Op,
+                           LLVMValueRef Val, LLVMTypeRef DestTy,
+                           const(char)* Name);
 LLVMValueRef LLVMBuildPointerCast(LLVMBuilderRef, LLVMValueRef Val,
-                                  LLVMTypeRef DestTy, const(char)* Name);
+                                  LLVMTypeRef DestTy,
+                                  const(char)* Name);
 LLVMValueRef LLVMBuildIntCast2(LLVMBuilderRef, LLVMValueRef Val,
                                LLVMTypeRef DestTy, LLVMBool IsSigned,
                                const(char)* Name);
@@ -4376,11 +5014,13 @@ LLVMValueRef LLVMBuildFPCast(LLVMBuilderRef, LLVMValueRef Val,
                              LLVMTypeRef DestTy, const(char)* Name);
 
 /** Deprecated: This cast is always signed. Use LLVMBuildIntCast2 instead. */
-LLVMValueRef LLVMBuildIntCast(LLVMBuilderRef, LLVMValueRef Val, /*Signed cast!*/
+LLVMValueRef LLVMBuildIntCast(LLVMBuilderRef,
+                              LLVMValueRef Val, /*Signed cast!*/
                               LLVMTypeRef DestTy, const(char)* Name);
 
 LLVMOpcode LLVMGetCastOpcode(LLVMValueRef Src, LLVMBool SrcIsSigned,
-                             LLVMTypeRef DestTy, LLVMBool DestIsSigned);
+                             LLVMTypeRef DestTy,
+                             LLVMBool DestIsSigned);
 
 /* Comparisons */
 LLVMValueRef LLVMBuildICmp(LLVMBuilderRef, LLVMIntPredicate Op,
@@ -4391,33 +5031,40 @@ LLVMValueRef LLVMBuildFCmp(LLVMBuilderRef, LLVMRealPredicate Op,
                            const(char)* Name);
 
 /* Miscellaneous instructions */
-LLVMValueRef LLVMBuildPhi(LLVMBuilderRef, LLVMTypeRef Ty, const(char)* Name);
-LLVMValueRef LLVMBuildCall2(LLVMBuilderRef, LLVMTypeRef, LLVMValueRef Fn,
-                            LLVMValueRef* Args, uint NumArgs,
-                            const(char)* Name);
-LLVMValueRef
-LLVMBuildCallWithOperandBundles(LLVMBuilderRef, LLVMTypeRef, LLVMValueRef Fn,
-                                LLVMValueRef* Args, uint NumArgs,
-                                LLVMOperandBundleRef* Bundles,
-                                uint NumBundles, const(char)* Name);
+LLVMValueRef LLVMBuildPhi(LLVMBuilderRef, LLVMTypeRef Ty,
+                          const(char)* Name);
+LLVMValueRef LLVMBuildCall2(LLVMBuilderRef, LLVMTypeRef,
+                            LLVMValueRef Fn, LLVMValueRef* Args,
+                            uint NumArgs, const(char)* Name);
+LLVMValueRef LLVMBuildCallWithOperandBundles(
+    LLVMBuilderRef, LLVMTypeRef, LLVMValueRef Fn, LLVMValueRef* Args,
+    uint NumArgs, LLVMOperandBundleRef* Bundles, uint NumBundles,
+    const(char)* Name);
 LLVMValueRef LLVMBuildSelect(LLVMBuilderRef, LLVMValueRef If,
                              LLVMValueRef Then, LLVMValueRef Else,
                              const(char)* Name);
-LLVMValueRef LLVMBuildVAArg(LLVMBuilderRef, LLVMValueRef List, LLVMTypeRef Ty,
-                            const(char)* Name);
-LLVMValueRef LLVMBuildExtractElement(LLVMBuilderRef, LLVMValueRef VecVal,
-                                     LLVMValueRef Index, const(char)* Name);
-LLVMValueRef LLVMBuildInsertElement(LLVMBuilderRef, LLVMValueRef VecVal,
-                                    LLVMValueRef EltVal, LLVMValueRef Index,
+LLVMValueRef LLVMBuildVAArg(LLVMBuilderRef, LLVMValueRef List,
+                            LLVMTypeRef Ty, const(char)* Name);
+LLVMValueRef LLVMBuildExtractElement(LLVMBuilderRef,
+                                     LLVMValueRef VecVal,
+                                     LLVMValueRef Index,
+                                     const(char)* Name);
+LLVMValueRef LLVMBuildInsertElement(LLVMBuilderRef,
+                                    LLVMValueRef VecVal,
+                                    LLVMValueRef EltVal,
+                                    LLVMValueRef Index,
                                     const(char)* Name);
 LLVMValueRef LLVMBuildShuffleVector(LLVMBuilderRef, LLVMValueRef V1,
-                                    LLVMValueRef V2, LLVMValueRef Mask,
+                                    LLVMValueRef V2,
+                                    LLVMValueRef Mask,
                                     const(char)* Name);
-LLVMValueRef LLVMBuildExtractValue(LLVMBuilderRef, LLVMValueRef AggVal,
+LLVMValueRef LLVMBuildExtractValue(LLVMBuilderRef,
+                                   LLVMValueRef AggVal,
                                    uint Index, const(char)* Name);
-LLVMValueRef LLVMBuildInsertValue(LLVMBuilderRef, LLVMValueRef AggVal,
-                                  LLVMValueRef EltVal, uint Index,
-                                  const(char)* Name);
+LLVMValueRef LLVMBuildInsertValue(LLVMBuilderRef,
+                                  LLVMValueRef AggVal,
+                                  LLVMValueRef EltVal,
+                                  uint Index, const(char)* Name);
 LLVMValueRef LLVMBuildFreeze(LLVMBuilderRef, LLVMValueRef Val,
                              const(char)* Name);
 
@@ -4428,17 +5075,29 @@ LLVMValueRef LLVMBuildIsNotNull(LLVMBuilderRef, LLVMValueRef Val,
 LLVMValueRef LLVMBuildPtrDiff2(LLVMBuilderRef, LLVMTypeRef ElemTy,
                                LLVMValueRef LHS, LLVMValueRef RHS,
                                const(char)* Name);
-LLVMValueRef LLVMBuildFence(LLVMBuilderRef B, LLVMAtomicOrdering ordering,
+LLVMValueRef LLVMBuildFence(LLVMBuilderRef B,
+                            LLVMAtomicOrdering ordering,
                             LLVMBool singleThread, const(char)* Name);
-LLVMValueRef LLVMBuildAtomicRMW(LLVMBuilderRef B, LLVMAtomicRMWBinOp op,
+LLVMValueRef LLVMBuildFenceSyncScope(LLVMBuilderRef B,
+                                     LLVMAtomicOrdering ordering,
+                                     uint SSID,
+                                     const(char)* Name);
+LLVMValueRef LLVMBuildAtomicRMW(LLVMBuilderRef B,
+                                LLVMAtomicRMWBinOp op,
                                 LLVMValueRef PTR, LLVMValueRef Val,
                                 LLVMAtomicOrdering ordering,
                                 LLVMBool singleThread);
-LLVMValueRef LLVMBuildAtomicCmpXchg(LLVMBuilderRef B, LLVMValueRef Ptr,
-                                    LLVMValueRef Cmp, LLVMValueRef New,
-                                    LLVMAtomicOrdering SuccessOrdering,
-                                    LLVMAtomicOrdering FailureOrdering,
-                                    LLVMBool SingleThread);
+LLVMValueRef LLVMBuildAtomicRMWSyncScope(
+    LLVMBuilderRef B, LLVMAtomicRMWBinOp op, LLVMValueRef PTR, LLVMValueRef Val,
+    LLVMAtomicOrdering ordering, uint SSID);
+LLVMValueRef LLVMBuildAtomicCmpXchg(
+    LLVMBuilderRef B, LLVMValueRef Ptr, LLVMValueRef Cmp, LLVMValueRef New,
+    LLVMAtomicOrdering SuccessOrdering, LLVMAtomicOrdering FailureOrdering,
+    LLVMBool SingleThread);
+LLVMValueRef LLVMBuildAtomicCmpXchgSyncScope(
+    LLVMBuilderRef B, LLVMValueRef Ptr, LLVMValueRef Cmp, LLVMValueRef New,
+    LLVMAtomicOrdering SuccessOrdering, LLVMAtomicOrdering FailureOrdering,
+    uint SSID);
 
 /**
  * Get the number of elements in the mask of a ShuffleVector instruction.
@@ -4461,12 +5120,32 @@ int LLVMGetUndefMaskElem();
 int LLVMGetMaskValue(LLVMValueRef ShuffleVectorInst, uint Elt);
 
 LLVMBool LLVMIsAtomicSingleThread(LLVMValueRef AtomicInst);
-void LLVMSetAtomicSingleThread(LLVMValueRef AtomicInst, LLVMBool SingleThread);
+void LLVMSetAtomicSingleThread(LLVMValueRef AtomicInst,
+                               LLVMBool SingleThread);
 
-LLVMAtomicOrdering LLVMGetCmpXchgSuccessOrdering(LLVMValueRef CmpXchgInst);
+/**
+ * Returns whether an instruction is an atomic instruction, e.g., atomicrmw,
+ * cmpxchg, fence, or loads and stores with atomic ordering.
+ */
+LLVMBool LLVMIsAtomic(LLVMValueRef Inst);
+
+/**
+ * Returns the synchronization scope ID of an atomic instruction.
+ */
+uint LLVMGetAtomicSyncScopeID(LLVMValueRef AtomicInst);
+
+/**
+ * Sets the synchronization scope ID of an atomic instruction.
+ */
+void LLVMSetAtomicSyncScopeID(LLVMValueRef AtomicInst,
+                              uint SSID);
+
+LLVMAtomicOrdering
+LLVMGetCmpXchgSuccessOrdering(LLVMValueRef CmpXchgInst);
 void LLVMSetCmpXchgSuccessOrdering(LLVMValueRef CmpXchgInst,
                                    LLVMAtomicOrdering Ordering);
-LLVMAtomicOrdering LLVMGetCmpXchgFailureOrdering(LLVMValueRef CmpXchgInst);
+LLVMAtomicOrdering
+LLVMGetCmpXchgFailureOrdering(LLVMValueRef CmpXchgInst);
 void LLVMSetCmpXchgFailureOrdering(LLVMValueRef CmpXchgInst,
                                    LLVMAtomicOrdering Ordering);
 
@@ -4502,18 +5181,15 @@ void LLVMDisposeModuleProvider(LLVMModuleProviderRef M);
  * @{
  */
 
-LLVMBool LLVMCreateMemoryBufferWithContentsOfFile(const(char)* Path,
-                                                  LLVMMemoryBufferRef *OutMemBuf,
-                                                  char** OutMessage);
-LLVMBool LLVMCreateMemoryBufferWithSTDIN(LLVMMemoryBufferRef *OutMemBuf,
-                                         char** OutMessage);
-LLVMMemoryBufferRef LLVMCreateMemoryBufferWithMemoryRange(const(char)* InputData,
-                                                          size_t InputDataLength,
-                                                          const(char)* BufferName,
-                                                          LLVMBool RequiresNullTerminator);
-LLVMMemoryBufferRef LLVMCreateMemoryBufferWithMemoryRangeCopy(const(char)* InputData,
-                                                              size_t InputDataLength,
-                                                              const(char)* BufferName);
+LLVMBool LLVMCreateMemoryBufferWithContentsOfFile(
+    const(char)* Path, LLVMMemoryBufferRef* OutMemBuf, char** OutMessage);
+LLVMBool LLVMCreateMemoryBufferWithSTDIN(
+    LLVMMemoryBufferRef* OutMemBuf, char** OutMessage);
+LLVMMemoryBufferRef LLVMCreateMemoryBufferWithMemoryRange(
+    const(char)* InputData, size_t InputDataLength, const(char)* BufferName,
+    LLVMBool RequiresNullTerminator);
+LLVMMemoryBufferRef LLVMCreateMemoryBufferWithMemoryRangeCopy(
+    const(char)* InputData, size_t InputDataLength, const(char)* BufferName);
 const(char)* LLVMGetBufferStart(LLVMMemoryBufferRef MemBuf);
 size_t LLVMGetBufferSize(LLVMMemoryBufferRef MemBuf);
 void LLVMDisposeMemoryBuffer(LLVMMemoryBufferRef MemBuf);
@@ -4538,10 +5214,12 @@ LLVMPassManagerRef LLVMCreatePassManager();
     provider. It does not take ownership of the module provider. This type of
     pipeline is suitable for code generation and JIT compilation tasks.
     @see llvm::FunctionPassManager::FunctionPassManager */
-LLVMPassManagerRef LLVMCreateFunctionPassManagerForModule(LLVMModuleRef M);
+LLVMPassManagerRef
+LLVMCreateFunctionPassManagerForModule(LLVMModuleRef M);
 
 /** Deprecated: Use LLVMCreateFunctionPassManagerForModule instead. */
-LLVMPassManagerRef LLVMCreateFunctionPassManager(LLVMModuleProviderRef MP);
+LLVMPassManagerRef
+LLVMCreateFunctionPassManager(LLVMModuleProviderRef MP);
 
 /** Initializes, executes on the provided module, and finalizes all of the
     passes scheduled in the pass manager. Returns 1 if any of the passes
@@ -4558,7 +5236,8 @@ LLVMBool LLVMInitializeFunctionPassManager(LLVMPassManagerRef FPM);
     on the provided function. Returns 1 if any of the passes modified the
     function, false otherwise.
     @see llvm::FunctionPassManager::run(Function&) */
-LLVMBool LLVMRunFunctionPassManager(LLVMPassManagerRef FPM, LLVMValueRef F);
+LLVMBool LLVMRunFunctionPassManager(LLVMPassManagerRef FPM,
+                                    LLVMValueRef F);
 
 /** Finalizes all of the function passes scheduled in the function pass
     manager. Returns 1 if any of the passes modified the module, 0 otherwise.

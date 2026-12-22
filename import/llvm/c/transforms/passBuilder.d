@@ -13,10 +13,10 @@
 
 module llvm.c.transforms.passBuilder;
 
-import llvm.c.error;
-import llvm.c.targetMachine;
-
+public import llvm.c.error;
+public import llvm.c.targetMachine;
 public import llvm.c.types;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -35,8 +35,8 @@ extern(C) nothrow:
  * The details for how the different properties of this structure are used can
  * be found in the source for LLVMRunPasses
  */
-struct LLVMOpaquePassBuilderOptions {};
-alias LLVMPassBuilderOptionsRef = LLVMOpaquePassBuilderOptions*;
+struct __LLVMOpaquePassBuilderOptions {}
+alias LLVMPassBuilderOptionsRef = __LLVMOpaquePassBuilderOptions*;
 
 /**
  * Construct and run a set of passes over a module
@@ -52,6 +52,16 @@ LLVMErrorRef LLVMRunPasses(LLVMModuleRef M, const(char)* Passes,
                            LLVMPassBuilderOptionsRef Options);
 
 /**
+ * Construct and run a set of passes over a function.
+ *
+ * This function behaves the same as LLVMRunPasses, but operates on a single
+ * function instead of an entire module.
+ */
+LLVMErrorRef LLVMRunPassesOnFunction(
+    LLVMValueRef F, const(char)* Passes, LLVMTargetMachineRef TM,
+    LLVMPassBuilderOptionsRef Options);
+
+/**
  * Create a new set of options for a PassBuilder
  *
  * Ownership of the returned instance is given to the client, and they are
@@ -64,49 +74,69 @@ LLVMPassBuilderOptionsRef LLVMCreatePassBuilderOptions();
  * Toggle adding the VerifierPass for the PassBuilder, ensuring all functions
  * inside the module is valid.
  */
-void LLVMPassBuilderOptionsSetVerifyEach(LLVMPassBuilderOptionsRef Options,
-                                         LLVMBool VerifyEach);
+void
+LLVMPassBuilderOptionsSetVerifyEach(LLVMPassBuilderOptionsRef Options,
+                                    LLVMBool VerifyEach);
 
 /**
  * Toggle debug logging when running the PassBuilder
  */
-void LLVMPassBuilderOptionsSetDebugLogging(LLVMPassBuilderOptionsRef Options,
-                                           LLVMBool DebugLogging);
+void
+LLVMPassBuilderOptionsSetDebugLogging(LLVMPassBuilderOptionsRef Options,
+                                      LLVMBool DebugLogging);
 
-void LLVMPassBuilderOptionsSetLoopInterleaving(
-    LLVMPassBuilderOptionsRef Options, LLVMBool LoopInterleaving);
+/**
+ * Specify a custom alias analysis pipeline for the PassBuilder to be used
+ * instead of the default one. The string argument is not copied; the caller
+ * is responsible for ensuring it outlives the PassBuilderOptions instance.
+ */
+void
+LLVMPassBuilderOptionsSetAAPipeline(LLVMPassBuilderOptionsRef Options,
+                                    const(char)* AAPipeline);
 
-void LLVMPassBuilderOptionsSetLoopVectorization(
-    LLVMPassBuilderOptionsRef Options, LLVMBool LoopVectorization);
+void
+LLVMPassBuilderOptionsSetLoopInterleaving(LLVMPassBuilderOptionsRef Options,
+                                          LLVMBool LoopInterleaving);
 
-void LLVMPassBuilderOptionsSetSLPVectorization(
-    LLVMPassBuilderOptionsRef Options, LLVMBool SLPVectorization);
+void
+LLVMPassBuilderOptionsSetLoopVectorization(LLVMPassBuilderOptionsRef Options,
+                                           LLVMBool LoopVectorization);
 
-void LLVMPassBuilderOptionsSetLoopUnrolling(LLVMPassBuilderOptionsRef Options,
-                                            LLVMBool LoopUnrolling);
+void
+LLVMPassBuilderOptionsSetSLPVectorization(LLVMPassBuilderOptionsRef Options,
+                                          LLVMBool SLPVectorization);
+
+void
+LLVMPassBuilderOptionsSetLoopUnrolling(LLVMPassBuilderOptionsRef Options,
+                                       LLVMBool LoopUnrolling);
 
 void LLVMPassBuilderOptionsSetForgetAllSCEVInLoopUnroll(
     LLVMPassBuilderOptionsRef Options, LLVMBool ForgetAllSCEVInLoopUnroll);
 
-void LLVMPassBuilderOptionsSetLicmMssaOptCap(LLVMPassBuilderOptionsRef Options,
-                                             uint LicmMssaOptCap);
+void
+LLVMPassBuilderOptionsSetLicmMssaOptCap(LLVMPassBuilderOptionsRef Options,
+                                        uint LicmMssaOptCap);
 
 void LLVMPassBuilderOptionsSetLicmMssaNoAccForPromotionCap(
     LLVMPassBuilderOptionsRef Options, uint LicmMssaNoAccForPromotionCap);
 
-void LLVMPassBuilderOptionsSetCallGraphProfile(
-    LLVMPassBuilderOptionsRef Options, LLVMBool CallGraphProfile);
+void
+LLVMPassBuilderOptionsSetCallGraphProfile(LLVMPassBuilderOptionsRef Options,
+                                          LLVMBool CallGraphProfile);
 
-void LLVMPassBuilderOptionsSetMergeFunctions(LLVMPassBuilderOptionsRef Options,
-                                             LLVMBool MergeFunctions);
+void
+LLVMPassBuilderOptionsSetMergeFunctions(LLVMPassBuilderOptionsRef Options,
+                                        LLVMBool MergeFunctions);
 
-void LLVMPassBuilderOptionsSetInlinerThreshold(
-    LLVMPassBuilderOptionsRef Options, int Threshold);
+void
+LLVMPassBuilderOptionsSetInlinerThreshold(LLVMPassBuilderOptionsRef Options,
+                                          int Threshold);
 
 /**
  * Dispose of a heap-allocated PassBuilderOptions instance
  */
-void LLVMDisposePassBuilderOptions(LLVMPassBuilderOptionsRef Options);
+void
+LLVMDisposePassBuilderOptions(LLVMPassBuilderOptionsRef Options);
 
 /**
  * @}

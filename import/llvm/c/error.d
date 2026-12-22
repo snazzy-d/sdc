@@ -13,6 +13,8 @@
 
 module llvm.c.error;
 
+public import llvm.c.config;
+
 extern(C) nothrow:
 
 /**
@@ -27,7 +29,7 @@ enum LLVMErrorSuccess = 0;
 /**
  * Opaque reference to an error instance. Null serves as the 'success' value.
  */
-struct __LLVMOpaqueError {};
+struct __LLVMOpaqueError {}
 alias LLVMErrorRef = __LLVMOpaqueError*;
 
 /**
@@ -48,6 +50,14 @@ LLVMErrorTypeId LLVMGetErrorTypeId(LLVMErrorRef Err);
  * to some other consuming operation, e.g. LLVMGetErrorMessage.
  */
 void LLVMConsumeError(LLVMErrorRef Err);
+
+/**
+ * Report a fatal error if Err is a failure value.
+ *
+ * This function can be used to wrap calls to fallible functions ONLY when it is
+ * known that the Error will always be a success value.
+ */
+void LLVMCantFail(LLVMErrorRef Err);
 
 /**
  * Returns the given string's error message. This operation consumes the error,

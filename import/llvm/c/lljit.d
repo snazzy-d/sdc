@@ -23,11 +23,11 @@
 
 module llvm.c.lljit;
 
-import llvm.c.error;
-import llvm.c.orc;
-import llvm.c.targetMachine;
-
+public import llvm.c.error;
+public import llvm.c.orc;
+public import llvm.c.targetMachine;
 public import llvm.c.types;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -50,6 +50,10 @@ extern(C) nothrow:
  * Object linking layers returned by this function will become owned by the
  * LLJIT instance. The client is not responsible for managing their lifetimes
  * after the function returns.
+ *
+ * FIXME: This method needs to be updated to take a JITLinkMemoryManager
+ *        argument.
+ *
  */
 alias LLVMOrcLLJITBuilderObjectLinkingLayerCreatorFunction = LLVMOrcObjectLayerRef function(
     void* Ctx, LLVMOrcExecutionSessionRef ES, const(char)* Triple);
@@ -57,14 +61,14 @@ alias LLVMOrcLLJITBuilderObjectLinkingLayerCreatorFunction = LLVMOrcObjectLayerR
 /**
  * A reference to an orc::LLJITBuilder instance.
  */
-struct LLVMOrcOpaqueLLJITBuilder {};
-alias LLVMOrcLLJITBuilderRef = LLVMOrcOpaqueLLJITBuilder*;
+struct __LLVMOrcOpaqueLLJITBuilder {}
+alias LLVMOrcLLJITBuilderRef = __LLVMOrcOpaqueLLJITBuilder*;
 
 /**
  * A reference to an orc::LLJIT instance.
  */
-struct LLVMOrcOpaqueLLJIT {};
-alias LLVMOrcLLJITRef = LLVMOrcOpaqueLLJIT*;
+struct __LLVMOrcOpaqueLLJIT {}
+alias LLVMOrcLLJITRef = __LLVMOrcOpaqueLLJIT*;
 
 /**
  * Create an LLVMOrcLLJITBuilder.
@@ -128,7 +132,8 @@ LLVMErrorRef LLVMOrcDisposeLLJIT(LLVMOrcLLJITRef J);
  * The ExecutionSession is owned by the LLJIT instance. The client is not
  * responsible for managing its memory.
  */
-LLVMOrcExecutionSessionRef LLVMOrcLLJITGetExecutionSession(LLVMOrcLLJITRef J);
+LLVMOrcExecutionSessionRef
+LLVMOrcLLJITGetExecutionSession(LLVMOrcLLJITRef J);
 
 /**
  * Return a reference to the Main JITDylib.
@@ -168,8 +173,8 @@ LLVMOrcLLJITMangleAndIntern(LLVMOrcLLJITRef J, const(char)* UnmangledName);
  * Resources associated with the given object will be tracked by the given
  * JITDylib's default resource tracker.
  */
-LLVMErrorRef LLVMOrcLLJITAddObjectFile(LLVMOrcLLJITRef J, LLVMOrcJITDylibRef JD,
-                                       LLVMMemoryBufferRef ObjBuffer);
+LLVMErrorRef LLVMOrcLLJITAddObjectFile(
+    LLVMOrcLLJITRef J, LLVMOrcJITDylibRef JD, LLVMMemoryBufferRef ObjBuffer);
 
 /**
  * Add a buffer representing an object file to the given ResourceTracker's
@@ -180,9 +185,9 @@ LLVMErrorRef LLVMOrcLLJITAddObjectFile(LLVMOrcLLJITRef J, LLVMOrcJITDylibRef JD,
  * Resources associated with the given object will be tracked by ResourceTracker
  * RT.
  */
-LLVMErrorRef LLVMOrcLLJITAddObjectFileWithRT(LLVMOrcLLJITRef J,
-                                             LLVMOrcResourceTrackerRef RT,
-                                             LLVMMemoryBufferRef ObjBuffer);
+LLVMErrorRef
+LLVMOrcLLJITAddObjectFileWithRT(LLVMOrcLLJITRef J, LLVMOrcResourceTrackerRef RT,
+                                LLVMMemoryBufferRef ObjBuffer);
 
 /**
  * Add an IR module to the given JITDylib in the given LLJIT instance. This
@@ -193,9 +198,8 @@ LLVMErrorRef LLVMOrcLLJITAddObjectFileWithRT(LLVMOrcLLJITRef J,
  * Resources associated with the given Module will be tracked by the given
  * JITDylib's default resource tracker.
  */
-LLVMErrorRef LLVMOrcLLJITAddLLVMIRModule(LLVMOrcLLJITRef J,
-                                         LLVMOrcJITDylibRef JD,
-                                         LLVMOrcThreadSafeModuleRef TSM);
+LLVMErrorRef LLVMOrcLLJITAddLLVMIRModule(
+    LLVMOrcLLJITRef J, LLVMOrcJITDylibRef JD, LLVMOrcThreadSafeModuleRef TSM);
 
 /**
  * Add an IR module to the given ResourceTracker's JITDylib in the given LLJIT
@@ -206,9 +210,9 @@ LLVMErrorRef LLVMOrcLLJITAddLLVMIRModule(LLVMOrcLLJITRef J,
  * Resources associated with the given Module will be tracked by ResourceTracker
  * RT.
  */
-LLVMErrorRef LLVMOrcLLJITAddLLVMIRModuleWithRT(LLVMOrcLLJITRef J,
-                                               LLVMOrcResourceTrackerRef JD,
-                                               LLVMOrcThreadSafeModuleRef TSM);
+LLVMErrorRef LLVMOrcLLJITAddLLVMIRModuleWithRT(
+    LLVMOrcLLJITRef J, LLVMOrcResourceTrackerRef JD,
+    LLVMOrcThreadSafeModuleRef TSM);
 
 /**
  * Look up the given symbol in the main JITDylib of the given LLJIT instance.
@@ -216,13 +220,14 @@ LLVMErrorRef LLVMOrcLLJITAddLLVMIRModuleWithRT(LLVMOrcLLJITRef J,
  * This operation does not take ownership of the Name argument.
  */
 LLVMErrorRef LLVMOrcLLJITLookup(LLVMOrcLLJITRef J,
-                                LLVMOrcExecutorAddress *Result,
+                                LLVMOrcExecutorAddress* Result,
                                 const(char)* Name);
 
 /**
  * Returns a non-owning reference to the LLJIT instance's object linking layer.
  */
-LLVMOrcObjectLayerRef LLVMOrcLLJITGetObjLinkingLayer(LLVMOrcLLJITRef J);
+LLVMOrcObjectLayerRef
+LLVMOrcLLJITGetObjLinkingLayer(LLVMOrcLLJITRef J);
 
 /**
  * Returns a non-owning reference to the LLJIT instance's object linking layer.
@@ -233,7 +238,8 @@ LLVMOrcLLJITGetObjTransformLayer(LLVMOrcLLJITRef J);
 /**
  * Returns a non-owning reference to the LLJIT instance's IR transform layer.
  */
-LLVMOrcIRTransformLayerRef LLVMOrcLLJITGetIRTransformLayer(LLVMOrcLLJITRef J);
+LLVMOrcIRTransformLayerRef
+LLVMOrcLLJITGetIRTransformLayer(LLVMOrcLLJITRef J);
 
 /**
  * Get the LLJIT instance's default data layout string.

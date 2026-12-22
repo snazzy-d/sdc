@@ -18,10 +18,10 @@
 
 module llvm.c.executionEngine;
 
+public import llvm.c.target;
+public import llvm.c.targetMachine;
 public import llvm.c.types;
-
-import llvm.c.target;
-import llvm.c.targetMachine;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -32,14 +32,22 @@ extern(C) nothrow:
  * @{
  */
 
+/**
+ * Empty function used to force the linker to link MCJIT.
+ * Has no effect when called on a pre-built library (dylib interface).
+ */
 void LLVMLinkInMCJIT();
+/**
+ * Empty function used to force the linker to link the LLVM interpreter.
+ * Has no effect when called on a pre-built library (dylib interface).
+ */
 void LLVMLinkInInterpreter();
 
-struct __LLVMOpaqueGenericValue {};
+struct __LLVMOpaqueGenericValue {}
 alias LLVMGenericValueRef = __LLVMOpaqueGenericValue*;
-struct __LLVMOpaqueExecutionEngine {};
+struct __LLVMOpaqueExecutionEngine {}
 alias LLVMExecutionEngineRef = __LLVMOpaqueExecutionEngine*;
-struct __LLVMOpaqueMCJITMemoryManager {};
+struct __LLVMOpaqueMCJITMemoryManager {}
 alias LLVMMCJITMemoryManagerRef = __LLVMOpaqueMCJITMemoryManager*;
 
 struct LLVMMCJITCompilerOptions {
@@ -58,7 +66,8 @@ LLVMGenericValueRef LLVMCreateGenericValueOfInt(LLVMTypeRef Ty,
 
 LLVMGenericValueRef LLVMCreateGenericValueOfPointer(void* P);
 
-LLVMGenericValueRef LLVMCreateGenericValueOfFloat(LLVMTypeRef Ty, double N);
+LLVMGenericValueRef LLVMCreateGenericValueOfFloat(LLVMTypeRef Ty,
+                                                  double N);
 
 uint LLVMGenericValueIntWidth(LLVMGenericValueRef GenValRef);
 
@@ -67,27 +76,26 @@ ulong LLVMGenericValueToInt(LLVMGenericValueRef GenVal,
 
 void* LLVMGenericValueToPointer(LLVMGenericValueRef GenVal);
 
-double LLVMGenericValueToFloat(LLVMTypeRef TyRef, LLVMGenericValueRef GenVal);
+double LLVMGenericValueToFloat(LLVMTypeRef TyRef,
+                               LLVMGenericValueRef GenVal);
 
 void LLVMDisposeGenericValue(LLVMGenericValueRef GenVal);
 
 /*===-- Operations on execution engines -----------------------------------===*/
 
-LLVMBool LLVMCreateExecutionEngineForModule(LLVMExecutionEngineRef *OutEE,
-                                            LLVMModuleRef M,
-                                            char** OutError);
+LLVMBool LLVMCreateExecutionEngineForModule(
+    LLVMExecutionEngineRef* OutEE, LLVMModuleRef M, char** OutError);
 
-LLVMBool LLVMCreateInterpreterForModule(LLVMExecutionEngineRef *OutInterp,
-                                        LLVMModuleRef M,
-                                        char** OutError);
+LLVMBool LLVMCreateInterpreterForModule(
+    LLVMExecutionEngineRef* OutInterp, LLVMModuleRef M, char** OutError);
 
-LLVMBool LLVMCreateJITCompilerForModule(LLVMExecutionEngineRef *OutJIT,
-                                        LLVMModuleRef M,
-                                        uint OptLevel,
-                                        char** OutError);
+LLVMBool
+LLVMCreateJITCompilerForModule(LLVMExecutionEngineRef* OutJIT, LLVMModuleRef M,
+                               uint OptLevel, char** OutError);
 
-void LLVMInitializeMCJITCompilerOptions(
-  LLVMMCJITCompilerOptions* Options, size_t SizeOfOptions);
+void
+LLVMInitializeMCJITCompilerOptions(LLVMMCJITCompilerOptions* Options,
+                                   size_t SizeOfOptions);
 
 /**
  * Create an MCJIT execution engine for a module, with the given options. It is
@@ -107,9 +115,9 @@ void LLVMInitializeMCJITCompilerOptions(
  * LLVMCreateMCJITCompilerForModule(&jit, mod, 0, 0, &error);
  */
 LLVMBool LLVMCreateMCJITCompilerForModule(
-  LLVMExecutionEngineRef* OutJIT, LLVMModuleRef M,
-  LLVMMCJITCompilerOptions* Options, size_t SizeOfOptions,
-  char** OutError);
+    LLVMExecutionEngineRef* OutJIT, LLVMModuleRef M,
+    LLVMMCJITCompilerOptions* Options, size_t SizeOfOptions,
+    char** OutError);
 
 void LLVMDisposeExecutionEngine(LLVMExecutionEngineRef EE);
 
@@ -118,38 +126,43 @@ void LLVMRunStaticConstructors(LLVMExecutionEngineRef EE);
 void LLVMRunStaticDestructors(LLVMExecutionEngineRef EE);
 
 int LLVMRunFunctionAsMain(LLVMExecutionEngineRef EE, LLVMValueRef F,
-                          uint ArgC, const(char*) *ArgV,
-                          const(char*) *EnvP);
+                          uint ArgC, const(char*)* ArgV,
+                          const(char*)* EnvP);
 
-LLVMGenericValueRef LLVMRunFunction(LLVMExecutionEngineRef EE, LLVMValueRef F,
-                                    uint NumArgs,
-                                    LLVMGenericValueRef *Args);
+LLVMGenericValueRef LLVMRunFunction(LLVMExecutionEngineRef EE,
+                                    LLVMValueRef F, uint NumArgs,
+                                    LLVMGenericValueRef* Args);
 
-void LLVMFreeMachineCodeForFunction(LLVMExecutionEngineRef EE, LLVMValueRef F);
+void LLVMFreeMachineCodeForFunction(LLVMExecutionEngineRef EE,
+                                    LLVMValueRef F);
 
 void LLVMAddModule(LLVMExecutionEngineRef EE, LLVMModuleRef M);
 
 LLVMBool LLVMRemoveModule(LLVMExecutionEngineRef EE, LLVMModuleRef M,
-                          LLVMModuleRef *OutMod, char** OutError);
+                          LLVMModuleRef* OutMod, char** OutError);
 
-LLVMBool LLVMFindFunction(LLVMExecutionEngineRef EE, const(char)* Name,
-                          LLVMValueRef *OutFn);
+LLVMBool LLVMFindFunction(LLVMExecutionEngineRef EE,
+                          const(char)* Name, LLVMValueRef* OutFn);
 
 void* LLVMRecompileAndRelinkFunction(LLVMExecutionEngineRef EE,
                                      LLVMValueRef Fn);
 
-LLVMTargetDataRef LLVMGetExecutionEngineTargetData(LLVMExecutionEngineRef EE);
+LLVMTargetDataRef
+LLVMGetExecutionEngineTargetData(LLVMExecutionEngineRef EE);
 LLVMTargetMachineRef
 LLVMGetExecutionEngineTargetMachine(LLVMExecutionEngineRef EE);
 
-void LLVMAddGlobalMapping(LLVMExecutionEngineRef EE, LLVMValueRef Global,
-                          void* Addr);
+void LLVMAddGlobalMapping(LLVMExecutionEngineRef EE,
+                          LLVMValueRef Global, void* Addr);
 
-void* LLVMGetPointerToGlobal(LLVMExecutionEngineRef EE, LLVMValueRef Global);
+void* LLVMGetPointerToGlobal(LLVMExecutionEngineRef EE,
+                             LLVMValueRef Global);
 
-ulong LLVMGetGlobalValueAddress(LLVMExecutionEngineRef EE, const(char)* Name);
+ulong LLVMGetGlobalValueAddress(LLVMExecutionEngineRef EE,
+                                const(char)* Name);
 
-ulong LLVMGetFunctionAddress(LLVMExecutionEngineRef EE, const(char)* Name);
+ulong LLVMGetFunctionAddress(LLVMExecutionEngineRef EE,
+                             const(char)* Name);
 
 /// Returns true on error, false on success. If true is returned then the error
 /// message is copied to OutStr and cleared in the ExecutionEngine instance.
@@ -159,10 +172,10 @@ LLVMBool LLVMExecutionEngineGetErrMsg(LLVMExecutionEngineRef EE,
 /*===-- Operations on memory managers -------------------------------------===*/
 
 alias LLVMMemoryManagerAllocateCodeSectionCallback = ubyte* function(
-  void* Opaque, size_t Size, uint Alignment, uint SectionID,
+  void* Opaque, uintptr_t Size, uint Alignment, uint SectionID,
   const(char)* SectionName);
 alias LLVMMemoryManagerAllocateDataSectionCallback = ubyte* function(
-  void* Opaque, size_t Size, uint Alignment, uint SectionID,
+  void* Opaque, uintptr_t Size, uint Alignment, uint SectionID,
   const(char)* SectionName, LLVMBool IsReadOnly);
 alias LLVMMemoryManagerFinalizeMemoryCallback = LLVMBool function(
   void* Opaque, char** ErrMsg);
@@ -180,11 +193,11 @@ alias LLVMMemoryManagerDestroyCallback = void function(void* Opaque);
  *   success, 1 on error.
  */
 LLVMMCJITMemoryManagerRef LLVMCreateSimpleMCJITMemoryManager(
-  void* Opaque,
-  LLVMMemoryManagerAllocateCodeSectionCallback AllocateCodeSection,
-  LLVMMemoryManagerAllocateDataSectionCallback AllocateDataSection,
-  LLVMMemoryManagerFinalizeMemoryCallback FinalizeMemory,
-  LLVMMemoryManagerDestroyCallback Destroy);
+    void* Opaque,
+    LLVMMemoryManagerAllocateCodeSectionCallback AllocateCodeSection,
+    LLVMMemoryManagerAllocateDataSectionCallback AllocateDataSection,
+    LLVMMemoryManagerFinalizeMemoryCallback FinalizeMemory,
+    LLVMMemoryManagerDestroyCallback Destroy);
 
 void LLVMDisposeMCJITMemoryManager(LLVMMCJITMemoryManagerRef MM);
 

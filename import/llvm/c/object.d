@@ -19,6 +19,7 @@
 module llvm.c.object;
 
 public import llvm.c.types;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -30,12 +31,12 @@ extern(C) nothrow:
  */
 
 // Opaque type wrappers
-struct __LLVMOpaqueSectionIterator {};
-alias __LLVMOpaqueSectionIterator *LLVMSectionIteratorRef;
-struct __LLVMOpaqueSymbolIterator {};
-alias __LLVMOpaqueSymbolIterator *LLVMSymbolIteratorRef;
-struct __LLVMOpaqueRelocationIterator {};
-alias __LLVMOpaqueRelocationIterator *LLVMRelocationIteratorRef;
+struct __LLVMOpaqueSectionIterator {}
+alias LLVMSectionIteratorRef = __LLVMOpaqueSectionIterator*;
+struct __LLVMOpaqueSymbolIterator {}
+alias LLVMSymbolIteratorRef = __LLVMOpaqueSymbolIterator*;
+struct __LLVMOpaqueRelocationIterator {}
+alias LLVMRelocationIteratorRef = __LLVMOpaqueRelocationIterator*;
 
 enum LLVMBinaryType {
   Archive,              /**< Archive file. */
@@ -54,6 +55,8 @@ enum LLVMBinaryType {
   MachO64B,             /**< MachO 64-bit, big endian. */
   Wasm,                 /**< Web Assembly. */
   Offload,              /**< Offloading fatbinary. */
+  DXcontainer,          /**< DirectX Binary Container. */
+
 }
 
 /**
@@ -63,7 +66,7 @@ enum LLVMBinaryType {
  * appropriate implementation selected.  The context may be NULL except if
  * the resulting file is an LLVM IR file.
  *
- * The memory buffer is not consumed by this function.  It is the responsibilty
+ * The memory buffer is not consumed by this function. It is the responsibility
  * of the caller to free it with \c LLVMDisposeMemoryBuffer.
  *
  * If NULL is returned, the \p ErrorMessage parameter is populated with the
@@ -79,7 +82,7 @@ LLVMBinaryRef LLVMCreateBinary(LLVMMemoryBufferRef MemBuf,
 /**
  * Dispose of a binary file.
  *
- * The binary file does not own its backing buffer.  It is the responsibilty
+ * The binary file does not own its backing buffer. It is the responsibility
  * of the caller to free it with \c LLVMDisposeMemoryBuffer.
  */
 void LLVMDisposeBinary(LLVMBinaryRef BR);
@@ -113,10 +116,8 @@ LLVMBinaryType LLVMBinaryGetType(LLVMBinaryRef BR);
  * It is the responsiblity of the caller to free the returned object file by
  * calling \c LLVMDisposeBinary.
  */
-LLVMBinaryRef LLVMMachOUniversalBinaryCopyObjectForArch(LLVMBinaryRef BR,
-                                                        const(char)* Arch,
-                                                        size_t ArchLen,
-                                                        char** ErrorMessage);
+LLVMBinaryRef LLVMMachOUniversalBinaryCopyObjectForArch(
+    LLVMBinaryRef BR, const(char)* Arch, size_t ArchLen, char** ErrorMessage);
 
 /**
  * Retrieve a copy of the section iterator for this object file.
@@ -129,15 +130,16 @@ LLVMBinaryRef LLVMMachOUniversalBinaryCopyObjectForArch(LLVMBinaryRef BR,
  *
  * @see llvm::object::sections()
  */
-LLVMSectionIteratorRef LLVMObjectFileCopySectionIterator(LLVMBinaryRef BR);
+LLVMSectionIteratorRef
+LLVMObjectFileCopySectionIterator(LLVMBinaryRef BR);
 
 /**
  * Returns whether the given section iterator is at the end.
  *
  * @see llvm::object::section_end
  */
-LLVMBool LLVMObjectFileIsSectionIteratorAtEnd(LLVMBinaryRef BR,
-                                              LLVMSectionIteratorRef SI);
+LLVMBool LLVMObjectFileIsSectionIteratorAtEnd(
+    LLVMBinaryRef BR, LLVMSectionIteratorRef SI);
 
 /**
  * Retrieve a copy of the symbol iterator for this object file.
@@ -150,15 +152,16 @@ LLVMBool LLVMObjectFileIsSectionIteratorAtEnd(LLVMBinaryRef BR,
  *
  * @see llvm::object::symbols()
  */
-LLVMSymbolIteratorRef LLVMObjectFileCopySymbolIterator(LLVMBinaryRef BR);
+LLVMSymbolIteratorRef
+LLVMObjectFileCopySymbolIterator(LLVMBinaryRef BR);
 
 /**
  * Returns whether the given symbol iterator is at the end.
  *
  * @see llvm::object::symbol_end
  */
-LLVMBool LLVMObjectFileIsSymbolIteratorAtEnd(LLVMBinaryRef BR,
-                                             LLVMSymbolIteratorRef SI);
+LLVMBool
+LLVMObjectFileIsSymbolIteratorAtEnd(LLVMBinaryRef BR, LLVMSymbolIteratorRef SI);
 
 void LLVMDisposeSectionIterator(LLVMSectionIteratorRef SI);
 
@@ -176,15 +179,15 @@ ulong LLVMGetSectionSize(LLVMSectionIteratorRef SI);
 const(char)* LLVMGetSectionContents(LLVMSectionIteratorRef SI);
 ulong LLVMGetSectionAddress(LLVMSectionIteratorRef SI);
 LLVMBool LLVMGetSectionContainsSymbol(LLVMSectionIteratorRef SI,
-                                 LLVMSymbolIteratorRef Sym);
+                                      LLVMSymbolIteratorRef Sym);
 
 // Section Relocation iterators
-LLVMRelocationIteratorRef LLVMGetRelocations(LLVMSectionIteratorRef Section);
+LLVMRelocationIteratorRef
+LLVMGetRelocations(LLVMSectionIteratorRef Section);
 void LLVMDisposeRelocationIterator(LLVMRelocationIteratorRef RI);
-LLVMBool LLVMIsRelocationIteratorAtEnd(LLVMSectionIteratorRef Section,
-                                       LLVMRelocationIteratorRef RI);
+LLVMBool LLVMIsRelocationIteratorAtEnd(
+    LLVMSectionIteratorRef Section, LLVMRelocationIteratorRef RI);
 void LLVMMoveToNextRelocation(LLVMRelocationIteratorRef RI);
-
 
 // SymbolRef accessors
 const(char)* LLVMGetSymbolName(LLVMSymbolIteratorRef SI);
@@ -193,7 +196,8 @@ ulong LLVMGetSymbolSize(LLVMSymbolIteratorRef SI);
 
 // RelocationRef accessors
 ulong LLVMGetRelocationOffset(LLVMRelocationIteratorRef RI);
-LLVMSymbolIteratorRef LLVMGetRelocationSymbol(LLVMRelocationIteratorRef RI);
+LLVMSymbolIteratorRef
+LLVMGetRelocationSymbol(LLVMRelocationIteratorRef RI);
 ulong LLVMGetRelocationType(LLVMRelocationIteratorRef RI);
 // NOTE: Caller takes ownership of returned string of the two
 // following functions.
@@ -201,8 +205,8 @@ const(char)* LLVMGetRelocationTypeName(LLVMRelocationIteratorRef RI);
 const(char)* LLVMGetRelocationValueString(LLVMRelocationIteratorRef RI);
 
 /** Deprecated: Use LLVMBinaryRef instead. */
-struct LLVMOpaqueObjectFile {};
-alias LLVMObjectFileRef = LLVMOpaqueObjectFile*;
+struct __LLVMOpaqueObjectFile {}
+alias LLVMObjectFileRef = __LLVMOpaqueObjectFile*;
 
 /** Deprecated: Use LLVMCreateBinary instead. */
 LLVMObjectFileRef LLVMCreateObjectFile(LLVMMemoryBufferRef MemBuf);

@@ -14,6 +14,7 @@
 module llvm.c.linker;
 
 public import llvm.c.types;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -24,6 +25,7 @@ extern(C) nothrow:
  * @{
  */
 
+/* This enum is provided for backwards-compatibility only. It has no effect. */
 enum LLVMLinkerMode {
   DestroySource = 0, /* This is the default behavior. */
   PreserveSource_Removed = 1, /* This option has been deprecated and

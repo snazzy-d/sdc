@@ -16,6 +16,7 @@
 module llvm.c.debugInfo;
 
 public import llvm.c.types;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -63,8 +64,11 @@ enum LLVMDIFlags {
   BigEndian = 1 << 27,
   LittleEndian = 1 << 28,
   IndirectVirtualBase = (1 << 2) | (1 << 5),
-  Accessibility = Private | Protected | Public,
-  PtrToMemberRep = SingleInheritance | MultipleInheritance | VirtualInheritance,
+  Accessibility = Private | Protected |
+                  Public,
+  PtrToMemberRep = SingleInheritance |
+                   MultipleInheritance |
+                   VirtualInheritance,
 }
 
 /**
@@ -133,6 +137,7 @@ enum LLVMDWARFSourceLanguage {
   Ruby,
   Move,
   Hylo,
+  Metal,
 
   // Vendor extensions:
   Mips_Assembler,
@@ -144,80 +149,67 @@ enum LLVMDWARFSourceLanguage {
  * The amount of debug information to emit.
  */
 enum LLVMDWARFEmissionKind {
-  None = 0,
-  Full,
-  LineTablesOnly,
+    None = 0,
+    Full,
+    LineTablesOnly,
 }
 
 /**
  * The kind of metadata nodes.
  */
-enum LLVMMetadataKind : uint {
-  MDString,
-  ConstantAsMetadata,
-  LocalAsMetadata,
-  DistinctMDOperandPlaceholder,
-  MDTuple,
-  DILocation,
-  DIExpression,
-  DIGlobalVariableExpression,
-  GenericDINode,
-  DISubrange,
-  DIEnumerator,
-  DIBasicType,
-  DIDerivedType,
-  DICompositeType,
-  DISubroutineType,
-  DIFile,
-  DICompileUnit,
-  DISubprogram,
-  DILexicalBlock,
-  DILexicalBlockFile,
-  DINamespace,
-  DIModule,
-  DITemplateTypeParameter,
-  DITemplateValueParameter,
-  DIGlobalVariable,
-  DILocalVariable,
-  DILabel,
-  DIObjCProperty,
-  DIImportedEntity,
-  DIMacro,
-  DIMacroFile,
-  DICommonBlock,
-  DIStringType,
-  DIGenericSubrange,
-  DIArgList,
-  DIAssignID,
+// NOTE: New entries should always be appended instead of matching the order
+// in Metadata.def.
+enum : uint {
+  LLVMMDStringMetadataKind,
+  LLVMConstantAsMetadataMetadataKind,
+  LLVMLocalAsMetadataMetadataKind,
+  LLVMDistinctMDOperandPlaceholderMetadataKind,
+  LLVMMDTupleMetadataKind,
+  LLVMDILocationMetadataKind,
+  LLVMDIExpressionMetadataKind,
+  LLVMDIGlobalVariableExpressionMetadataKind,
+  LLVMGenericDINodeMetadataKind,
+  LLVMDISubrangeMetadataKind,
+  LLVMDIEnumeratorMetadataKind,
+  LLVMDIBasicTypeMetadataKind,
+  LLVMDIDerivedTypeMetadataKind,
+  LLVMDICompositeTypeMetadataKind,
+  LLVMDISubroutineTypeMetadataKind,
+  LLVMDIFileMetadataKind,
+  LLVMDICompileUnitMetadataKind,
+  LLVMDISubprogramMetadataKind,
+  LLVMDILexicalBlockMetadataKind,
+  LLVMDILexicalBlockFileMetadataKind,
+  LLVMDINamespaceMetadataKind,
+  LLVMDIModuleMetadataKind,
+  LLVMDITemplateTypeParameterMetadataKind,
+  LLVMDITemplateValueParameterMetadataKind,
+  LLVMDIGlobalVariableMetadataKind,
+  LLVMDILocalVariableMetadataKind,
+  LLVMDILabelMetadataKind,
+  LLVMDIObjCPropertyMetadataKind,
+  LLVMDIImportedEntityMetadataKind,
+  LLVMDIMacroMetadataKind,
+  LLVMDIMacroFileMetadataKind,
+  LLVMDICommonBlockMetadataKind,
+  LLVMDIStringTypeMetadataKind,
+  LLVMDIGenericSubrangeMetadataKind,
+  LLVMDIArgListMetadataKind,
+  LLVMDIAssignIDMetadataKind,
+  LLVMDISubrangeTypeMetadataKind,
+  LLVMDIFixedPointTypeMetadataKind,
 }
+alias LLVMMetadataKind = uint;
+
+/**
+ * The kind of checksum to emit.
+ */
+enum LLVMChecksumKind { MD5, SHA1, SHA256 }
 
 /**
  * An LLVM DWARF type encoding.
  */
-enum LLVMDWARFTypeEncoding {
-  None = 0x00,
-  Address = 0x01,
-  Boolean = 0x02,
-  ComplexFloat = 0x03,
-  Float = 0x04,
-  Signed = 0x05,
-  SignedChar = 0x06,
-  Unsigned = 0x07,
-  UnsignedChar = 0x08,
-  // New in DWARF v3:
-  ImmaginaryFloat = 0x09,
-  PackedDecimal = 0x0a,
-  NumericString = 0x0b,
-  Edited = 0x0c,
-  SignedFixed = 0x0d,
-  UnsignedFixed = 0x0e,
-  DecimalFloat = 0x0f,
-  // New in DWARF v4:
-  UTF = 0x10,
-  // New in DWARF v5:
-  UCS = 0x11,
-  ASCII = 0x12,
-}
+alias LLVMDWARFTypeEncoding = uint;
 
 /**
  * Describes the kind of macro declaration used for LLVMDIBuilderCreateMacro.
@@ -254,7 +246,8 @@ LLVMBool LLVMStripModuleDebugInfo(LLVMModuleRef Module);
  * Construct a builder for a module, and do not allow for unresolved nodes
  * attached to the module.
  */
-LLVMDIBuilderRef LLVMCreateDIBuilderDisallowUnresolved(LLVMModuleRef M);
+LLVMDIBuilderRef
+LLVMCreateDIBuilderDisallowUnresolved(LLVMModuleRef M);
 
 /**
  * Construct a builder for a module and collect unresolved nodes attached
@@ -314,26 +307,13 @@ void LLVMDIBuilderFinalizeSubprogram(LLVMDIBuilderRef Builder,
  * \param SDKLen        The length of the C string passed to \c SDK.
  */
 LLVMMetadataRef LLVMDIBuilderCreateCompileUnit(
-  LLVMDIBuilderRef Builder,
-  LLVMDWARFSourceLanguage Lang,
-  LLVMMetadataRef FileRef,
-  const(char)* Producer,
-  size_t ProducerLen,
-  LLVMBool isOptimized,
-  const(char)* Flags,
-  size_t FlagsLen,
-  uint RuntimeVer,
-  const(char)* SplitName,
-  size_t SplitNameLen,
-  LLVMDWARFEmissionKind Kind,
-  uint DWOId,
-  LLVMBool SplitDebugInlining,
-  LLVMBool DebugInfoForProfiling,
-  const(char)* SysRoot,
-  size_t SysRootLen,
-  const(char)* SDK,
-  size_t SDKLen
-);
+    LLVMDIBuilderRef Builder, LLVMDWARFSourceLanguage Lang,
+    LLVMMetadataRef FileRef, const(char)* Producer, size_t ProducerLen,
+    LLVMBool isOptimized, const(char)* Flags, size_t FlagsLen,
+    uint RuntimeVer, const(char)* SplitName, size_t SplitNameLen,
+    LLVMDWARFEmissionKind Kind, uint DWOId, LLVMBool SplitDebugInlining,
+    LLVMBool DebugInfoForProfiling, const(char)* SysRoot, size_t SysRootLen,
+    const(char)* SDK, size_t SDKLen);
 
 /**
  * Create a file descriptor to hold debugging information for a file.
@@ -343,9 +323,30 @@ LLVMMetadataRef LLVMDIBuilderCreateCompileUnit(
  * \param Directory    Directory.
  * \param DirectoryLen The length of the C string passed to \c Directory.
  */
-LLVMMetadataRef LLVMDIBuilderCreateFile(
-  LLVMDIBuilderRef Builder, const(char)* Filename, size_t FilenameLen,
-  const(char)* Directory, size_t DirectoryLen);
+LLVMMetadataRef LLVMDIBuilderCreateFile(LLVMDIBuilderRef Builder,
+                                        const(char)* Filename,
+                                        size_t FilenameLen,
+                                        const(char)* Directory,
+                                        size_t DirectoryLen);
+
+/**
+ * Create a file descriptor to hold debugging information for a file.
+ * \param Builder      The \c DIBuilder.
+ * \param Filename     File name.
+ * \param FilenameLen  The length of the C string passed to \c Filename.
+ * \param Directory    Directory.
+ * \param DirectoryLen The length of the C string passed to \c Directory.
+ * \param ChecksumKind The kind of checksum. eg MD5, SHA256
+ * \param Checksum     The checksum.
+ * \param ChecksumLen  The length of the checksum.
+ * \param Souce        The embedded source.
+ * \param SourceLen    The length of the source.
+ */
+LLVMMetadataRef LLVMDIBuilderCreateFileWithChecksum(
+    LLVMDIBuilderRef Builder, const(char)* Filename, size_t FilenameLen,
+    const(char)* Directory, size_t DirectoryLen, LLVMChecksumKind ChecksumKind,
+    const(char)* Checksum, size_t ChecksumLen, const(char)* Source,
+    size_t SourceLen);
 
 /**
  * Creates a new descriptor for a module with the specified parent scope.
@@ -362,17 +363,10 @@ LLVMMetadataRef LLVMDIBuilderCreateFile(
  * \param APINotesFileLen The length of the C string passed to \c APINotestFile.
  */
 LLVMMetadataRef LLVMDIBuilderCreateModule(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef ParentScope,
-  const(char)* Name,
-  size_t NameLen,
-  const(char)* ConfigMacros,
-  size_t ConfigMacrosLen,
-  const(char)* IncludePath,
-  size_t IncludePathLen,
-  const(char)* APINotesFile,
-  size_t APINotesFileLen
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef ParentScope, const(char)* Name,
+    size_t NameLen, const(char)* ConfigMacros, size_t ConfigMacrosLen,
+    const(char)* IncludePath, size_t IncludePathLen, const(char)* APINotesFile,
+    size_t APINotesFileLen);
 
 /**
  * Creates a new descriptor for a namespace with the specified parent scope.
@@ -384,8 +378,8 @@ LLVMMetadataRef LLVMDIBuilderCreateModule(
  *                         this is true of C++ inline namespaces.
  */
 LLVMMetadataRef LLVMDIBuilderCreateNameSpace(
-  LLVMDIBuilderRef Builder, LLVMMetadataRef ParentScope, const(char)* Name,
-  size_t NameLen, LLVMBool ExportSymbols);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef ParentScope, const(char)* Name,
+    size_t NameLen, LLVMBool ExportSymbols);
 
 /**
  * Create a new descriptor for the specified subprogram.
@@ -406,21 +400,11 @@ LLVMMetadataRef LLVMDIBuilderCreateNameSpace(
  * \param IsOptimized     True if optimization is ON.
  */
 LLVMMetadataRef LLVMDIBuilderCreateFunction(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  const(char)* Name,
-  size_t NameLen,
-  const(char)* LinkageName,
-  size_t LinkageNameLen,
-  LLVMMetadataRef File,
-  uint LineNo,
-  LLVMMetadataRef Ty,
-  LLVMBool IsLocalToUnit,
-  LLVMBool IsDefinition,
-  uint ScopeLine,
-  LLVMDIFlags Flags,
-  LLVMBool IsOptimized
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, const(char)* LinkageName, size_t LinkageNameLen,
+    LLVMMetadataRef File, uint LineNo, LLVMMetadataRef Ty,
+    LLVMBool IsLocalToUnit, LLVMBool IsDefinition, uint ScopeLine,
+    LLVMDIFlags Flags, LLVMBool IsOptimized);
 
 /**
  * Create a descriptor for a lexical block with the specified parent context.
@@ -431,8 +415,8 @@ LLVMMetadataRef LLVMDIBuilderCreateFunction(
  * \param Column       The column in the source file.
  */
 LLVMMetadataRef LLVMDIBuilderCreateLexicalBlock(
-  LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, LLVMMetadataRef File,
-  uint Line, uint Column);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, LLVMMetadataRef File,
+    uint Line, uint Column);
 
 /**
  * Create a descriptor for a lexical block with a new file attached.
@@ -442,8 +426,8 @@ LLVMMetadataRef LLVMDIBuilderCreateLexicalBlock(
  * \param Discriminator  DWARF path discriminator value.
  */
 LLVMMetadataRef LLVMDIBuilderCreateLexicalBlockFile(
-  LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, LLVMMetadataRef File,
-  uint Discriminator);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, LLVMMetadataRef File,
+    uint Discriminator);
 
 /**
  * Create a descriptor for an imported namespace. Suitable for e.g. C++
@@ -454,8 +438,8 @@ LLVMMetadataRef LLVMDIBuilderCreateLexicalBlockFile(
  * \param Line       Line number of the declaration.
  */
 LLVMMetadataRef LLVMDIBuilderCreateImportedModuleFromNamespace(
-  LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, LLVMMetadataRef NS,
-  LLVMMetadataRef File, uint Line);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, LLVMMetadataRef NS,
+    LLVMMetadataRef File, uint Line);
 
 /**
  * Create a descriptor for an imported module that aliases another
@@ -469,14 +453,9 @@ LLVMMetadataRef LLVMDIBuilderCreateImportedModuleFromNamespace(
  * \param NumElements    Number of renamed elements.
  */
 LLVMMetadataRef LLVMDIBuilderCreateImportedModuleFromAlias(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  LLVMMetadataRef ImportedEntity,
-  LLVMMetadataRef File,
-  uint Line,
-  LLVMMetadataRef* Elements,
-  uint NumElements
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope,
+    LLVMMetadataRef ImportedEntity, LLVMMetadataRef File, uint Line,
+    LLVMMetadataRef* Elements, uint NumElements);
 
 /**
  * Create a descriptor for an imported module.
@@ -489,8 +468,9 @@ LLVMMetadataRef LLVMDIBuilderCreateImportedModuleFromAlias(
  * \param NumElements    Number of renamed elements.
  */
 LLVMMetadataRef LLVMDIBuilderCreateImportedModuleFromModule(
-  LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, LLVMMetadataRef M,
-  LLVMMetadataRef File, uint Line, LLVMMetadataRef* Elements, uint NumElements);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, LLVMMetadataRef M,
+    LLVMMetadataRef File, uint Line, LLVMMetadataRef* Elements,
+    uint NumElements);
 
 /**
  * Create a descriptor for an imported function, type, or variable.  Suitable
@@ -508,16 +488,9 @@ LLVMMetadataRef LLVMDIBuilderCreateImportedModuleFromModule(
  * \param NumElements    Number of renamed elements.
  */
 LLVMMetadataRef LLVMDIBuilderCreateImportedDeclaration(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  LLVMMetadataRef Decl,
-  LLVMMetadataRef File,
-  uint Line,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef* Elements,
-  uint NumElements
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, LLVMMetadataRef Decl,
+    LLVMMetadataRef File, uint Line, const(char)* Name, size_t NameLen,
+    LLVMMetadataRef* Elements, uint NumElements);
 
 /**
  * Creates a new DebugLocation that describes a source location.
@@ -530,8 +503,8 @@ LLVMMetadataRef LLVMDIBuilderCreateImportedDeclaration(
  *       attributed to a source line, pass 0 for the line and column.
  */
 LLVMMetadataRef LLVMDIBuilderCreateDebugLocation(
-  LLVMContextRef Ctx, uint Line, uint Column, LLVMMetadataRef Scope,
-  LLVMMetadataRef InlinedAt);
+    LLVMContextRef Ctx, uint Line, uint Column, LLVMMetadataRef Scope,
+    LLVMMetadataRef InlinedAt);
 
 /**
  * Get the line number of this debug location.
@@ -580,7 +553,8 @@ LLVMMetadataRef LLVMDIScopeGetFile(LLVMMetadataRef Scope);
  *
  * @see DIFile::getDirectory()
  */
-const(char)* LLVMDIFileGetDirectory(LLVMMetadataRef File, uint* Len);
+const(char)* LLVMDIFileGetDirectory(LLVMMetadataRef File,
+                                    uint* Len);
 
 /**
  * Get the name of a given file.
@@ -589,7 +563,8 @@ const(char)* LLVMDIFileGetDirectory(LLVMMetadataRef File, uint* Len);
  *
  * @see DIFile::getFilename()
  */
-const(char)* LLVMDIFileGetFilename(LLVMMetadataRef File, uint* Len);
+const(char)* LLVMDIFileGetFilename(LLVMMetadataRef File,
+                                   uint* Len);
 
 /**
  * Get the source of a given file.
@@ -607,11 +582,11 @@ const(char)* LLVMDIFileGetSource(LLVMMetadataRef File, uint* Len);
  * \param NumElements    Number of type elements.
  */
 LLVMMetadataRef LLVMDIBuilderGetOrCreateTypeArray(
-  LLVMDIBuilderRef Builder, LLVMMetadataRef* Data, size_t NumElements);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef* Data, size_t NumElements);
 
 /**
  * Create subroutine type.
- * \param Builder         The DIBuilder.
+ * \param Builder        The DIBuilder.
  * \param File            The file in which the subroutine resides.
  * \param ParameterTypes  An array of subroutine parameter types. This
  *                        includes return type at 0th index.
@@ -620,8 +595,9 @@ LLVMMetadataRef LLVMDIBuilderGetOrCreateTypeArray(
  *                        These flags are used to emit dwarf attributes.
  */
 LLVMMetadataRef LLVMDIBuilderCreateSubroutineType(
-  LLVMDIBuilderRef Builder, LLVMMetadataRef File,
-  LLVMMetadataRef* ParameterTypes, uint NumParameterTypes, LLVMDIFlags Flags);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef File,
+    LLVMMetadataRef* ParameterTypes, uint NumParameterTypes,
+    LLVMDIFlags Flags);
 
 /**
  * Create debugging information entry for a macro.
@@ -635,15 +611,9 @@ LLVMMetadataRef LLVMDIBuilderCreateSubroutineType(
  * @param ValueLen        Macro value length.
  */
 LLVMMetadataRef LLVMDIBuilderCreateMacro(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef ParentMacroFile,
-  uint Line,
-  LLVMDWARFMacinfoRecordType RecordType,
-  const(char)* Name,
-  size_t NameLen,
-  const(char)* Value,
-  size_t ValueLen
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef ParentMacroFile, uint Line,
+    LLVMDWARFMacinfoRecordType RecordType, const(char)* Name, size_t NameLen,
+    const(char)* Value, size_t ValueLen);
 
 /**
  * Create debugging information temporary entry for a macro file.
@@ -655,8 +625,8 @@ LLVMMetadataRef LLVMDIBuilderCreateMacro(
  * @param File            File descriptor containing the name of the macro file.
  */
 LLVMMetadataRef LLVMDIBuilderCreateTempMacroFile(
-  LLVMDIBuilderRef Builder, LLVMMetadataRef ParentMacroFile, uint Line,
-  LLVMMetadataRef File);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef ParentMacroFile, uint Line,
+    LLVMMetadataRef File);
 
 /**
  * Create debugging information entry for an enumerator.
@@ -667,8 +637,21 @@ LLVMMetadataRef LLVMDIBuilderCreateTempMacroFile(
  * @param IsUnsigned     True if the value is unsigned.
  */
 LLVMMetadataRef LLVMDIBuilderCreateEnumerator(
-  LLVMDIBuilderRef Builder, const(char)* Name, size_t NameLen, long Value,
-  LLVMBool IsUnsigned);
+    LLVMDIBuilderRef Builder, const(char)* Name, size_t NameLen, long Value,
+    LLVMBool IsUnsigned);
+
+/**
+ * Create debugging information entry for an enumerator of arbitrary precision.
+ * @param Builder        The DIBuilder.
+ * @param Name           Enumerator name.
+ * @param NameLen        Length of enumerator name.
+ * @param SizeInBits     Number of bits of the value.
+ * @param Words          The words that make up the value.
+ * @param IsUnsigned     True if the value is unsigned.
+ */
+LLVMMetadataRef LLVMDIBuilderCreateEnumeratorOfArbitraryPrecision(
+    LLVMDIBuilderRef Builder, const(char)* Name, size_t NameLen,
+    ulong SizeInBits, const(ulong)* Words, LLVMBool IsUnsigned);
 
 /**
  * Create debugging information entry for an enumeration.
@@ -685,18 +668,10 @@ LLVMMetadataRef LLVMDIBuilderCreateEnumerator(
  * \param ClassTy        Underlying type of a C++11/ObjC fixed enum.
  */
 LLVMMetadataRef LLVMDIBuilderCreateEnumerationType(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef File,
-  uint LineNumber,
-  ulong SizeInBits,
-  uint AlignInBits,
-  LLVMMetadataRef* Elements,
-  uint NumElements,
-  LLVMMetadataRef ClassTy
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, LLVMMetadataRef File, uint LineNumber,
+    ulong SizeInBits, uint AlignInBits, LLVMMetadataRef* Elements,
+    uint NumElements, LLVMMetadataRef ClassTy);
 
 /**
  * Create debugging information entry for a union.
@@ -716,21 +691,11 @@ LLVMMetadataRef LLVMDIBuilderCreateEnumerationType(
  * \param UniqueIdLen  Length of unique identifier.
  */
 LLVMMetadataRef LLVMDIBuilderCreateUnionType(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef File,
-  uint LineNumber,
-  ulong SizeInBits,
-  uint AlignInBits,
-  LLVMDIFlags Flags,
-  LLVMMetadataRef* Elements,
-  uint NumElements,
-  uint RunTimeLang,
-  const(char)* UniqueId,
-  size_t UniqueIdLen
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, LLVMMetadataRef File, uint LineNumber,
+    ulong SizeInBits, uint AlignInBits, LLVMDIFlags Flags,
+    LLVMMetadataRef* Elements, uint NumElements, uint RunTimeLang,
+    const(char)* UniqueId, size_t UniqueIdLen);
 
 /**
  * Create debugging information entry for an array.
@@ -742,8 +707,80 @@ LLVMMetadataRef LLVMDIBuilderCreateUnionType(
  * \param NumSubscripts Number of subscripts.
  */
 LLVMMetadataRef LLVMDIBuilderCreateArrayType(
-  LLVMDIBuilderRef Builder, ulong Size, uint AlignInBits, LLVMMetadataRef Ty,
-  LLVMMetadataRef* Subscripts, uint NumSubscripts);
+    LLVMDIBuilderRef Builder, ulong Size, uint AlignInBits,
+    LLVMMetadataRef Ty, LLVMMetadataRef* Subscripts, uint NumSubscripts);
+
+/**
+ * Create debugging information entry for a set.
+ * \param Builder        The DIBuilder.
+ * \param Scope          The scope in which the set is defined.
+ * \param Name           A name that uniquely identifies this set.
+ * \param NameLen        The length of the C string passed to \c Name.
+ * \param File           File where the set is located.
+ * \param Line           Line number of the declaration.
+ * \param SizeInBits     Set size.
+ * \param AlignInBits    Set alignment.
+ * \param BaseTy         The base type of the set.
+ */
+LLVMMetadataRef LLVMDIBuilderCreateSetType(
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, LLVMMetadataRef File, uint LineNumber,
+    ulong SizeInBits, uint AlignInBits, LLVMMetadataRef BaseTy);
+
+/**
+ * Create a descriptor for a subrange with dynamic bounds.
+ * \param Builder    The DIBuilder.
+ * \param Scope      The scope in which the subrange is defined.
+ * \param Name       A name that uniquely identifies this subrange.
+ * \param NameLen    The length of the C string passed to \c Name.
+ * \param LineNo     Line number.
+ * \param File       File where the subrange is located.
+ * \param SizeInBits Member size.
+ * \param AlignInBits Member alignment.
+ * \param Flags      Flags.
+ * \param BaseTy     The base type of the subrange. eg integer or enumeration
+ * \param LowerBound Lower bound of the subrange.
+ * \param UpperBound Upper bound of the subrange.
+ * \param Stride     Stride of the subrange.
+ * \param Bias       Bias of the subrange.
+ */
+LLVMMetadataRef LLVMDIBuilderCreateSubrangeType(
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, uint LineNo, LLVMMetadataRef File, ulong SizeInBits,
+    uint AlignInBits, LLVMDIFlags Flags, LLVMMetadataRef BaseTy,
+    LLVMMetadataRef LowerBound, LLVMMetadataRef UpperBound,
+    LLVMMetadataRef Stride, LLVMMetadataRef Bias);
+
+/**
+ * Create debugging information entry for a dynamic array.
+ * \param Builder      The DIBuilder.
+ * \param Size         Array size.
+ * \param AlignInBits  Alignment.
+ * \param Ty           Element type.
+ * \param Subscripts   Subscripts.
+ * \param NumSubscripts Number of subscripts.
+ * \param DataLocation DataLocation. (DIVariable, DIExpression or NULL)
+ * \param Associated   Associated. (DIVariable, DIExpression or NULL)
+ * \param Allocated    Allocated. (DIVariable, DIExpression or NULL)
+ * \param Rank         Rank. (DIVariable, DIExpression or NULL)
+ * \param BitStride    BitStride.
+ */
+LLVMMetadataRef LLVMDIBuilderCreateDynamicArrayType(
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, uint LineNo, LLVMMetadataRef File, ulong Size,
+    uint AlignInBits, LLVMMetadataRef Ty, LLVMMetadataRef* Subscripts,
+    uint NumSubscripts, LLVMMetadataRef DataLocation,
+    LLVMMetadataRef Associated, LLVMMetadataRef Allocated, LLVMMetadataRef Rank,
+    LLVMMetadataRef BitStride);
+
+/**
+ * Replace arrays.
+ *
+ * @see DIBuilder::replaceArrays()
+ */
+void LLVMReplaceArrays(LLVMDIBuilderRef Builder, LLVMMetadataRef* T,
+                       LLVMMetadataRef* Elements,
+                       uint NumElements);
 
 /**
  * Create debugging information entry for a vector type.
@@ -755,8 +792,8 @@ LLVMMetadataRef LLVMDIBuilderCreateArrayType(
  * \param NumSubscripts Number of subscripts.
  */
 LLVMMetadataRef LLVMDIBuilderCreateVectorType(
-  LLVMDIBuilderRef Builder, ulong Size, uint AlignInBits, LLVMMetadataRef Ty,
-  LLVMMetadataRef* Subscripts, uint NumSubscripts);
+    LLVMDIBuilderRef Builder, ulong Size, uint AlignInBits,
+    LLVMMetadataRef Ty, LLVMMetadataRef* Subscripts, uint NumSubscripts);
 
 /**
  * Create a DWARF unspecified type.
@@ -765,7 +802,7 @@ LLVMMetadataRef LLVMDIBuilderCreateVectorType(
  * \param NameLen   Length of type name.
  */
 LLVMMetadataRef LLVMDIBuilderCreateUnspecifiedType(
-  LLVMDIBuilderRef Builder, const(char)* Name, size_t NameLen);
+    LLVMDIBuilderRef Builder, const(char)* Name, size_t NameLen);
 
 /**
  * Create debugging information entry for a basic
@@ -778,8 +815,8 @@ LLVMMetadataRef LLVMDIBuilderCreateUnspecifiedType(
  * \param Flags       Flags to encode optional attribute like endianity
  */
 LLVMMetadataRef LLVMDIBuilderCreateBasicType(
-  LLVMDIBuilderRef Builder, const(char)* Name, size_t NameLen, ulong SizeInBits,
-  LLVMDWARFTypeEncoding Encoding, LLVMDIFlags Flags);
+    LLVMDIBuilderRef Builder, const(char)* Name, size_t NameLen,
+    ulong SizeInBits, LLVMDWARFTypeEncoding Encoding, LLVMDIFlags Flags);
 
 /**
  * Create debugging information entry for a pointer.
@@ -792,8 +829,9 @@ LLVMMetadataRef LLVMDIBuilderCreateBasicType(
  * \param NameLen           Length of pointer type name. (optional)
  */
 LLVMMetadataRef LLVMDIBuilderCreatePointerType(
-  LLVMDIBuilderRef Builder, LLVMMetadataRef PointeeTy, ulong SizeInBits,
-  uint AlignInBits, uint AddressSpace, const(char)* Name, size_t NameLen);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef PointeeTy, ulong SizeInBits,
+    uint AlignInBits, uint AddressSpace, const(char)* Name,
+    size_t NameLen);
 
 /**
  * Create debugging information entry for a struct.
@@ -814,23 +852,12 @@ LLVMMetadataRef LLVMDIBuilderCreatePointerType(
  * \param UniqueIdLen  Length of the unique identifier for the struct.
  */
 LLVMMetadataRef LLVMDIBuilderCreateStructType(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef File,
-  uint LineNumber,
-  ulong SizeInBits,
-  uint AlignInBits,
-  LLVMDIFlags Flags,
-  LLVMMetadataRef DerivedFrom,
-  LLVMMetadataRef* Elements,
-  uint NumElements,
-  uint RunTimeLang,
-  LLVMMetadataRef VTableHolder,
-  const(char)* UniqueId,
-  size_t UniqueIdLen
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, LLVMMetadataRef File, uint LineNumber,
+    ulong SizeInBits, uint AlignInBits, LLVMDIFlags Flags,
+    LLVMMetadataRef DerivedFrom, LLVMMetadataRef* Elements,
+    uint NumElements, uint RunTimeLang, LLVMMetadataRef VTableHolder,
+    const(char)* UniqueId, size_t UniqueIdLen);
 
 /**
  * Create debugging information entry for a member.
@@ -847,18 +874,10 @@ LLVMMetadataRef LLVMDIBuilderCreateStructType(
  * \param Ty           Parent type.
  */
 LLVMMetadataRef LLVMDIBuilderCreateMemberType(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef File,
-  uint LineNo,
-  ulong SizeInBits,
-  uint AlignInBits,
-  ulong OffsetInBits,
-  LLVMDIFlags Flags,
-  LLVMMetadataRef Ty
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, LLVMMetadataRef File, uint LineNo, ulong SizeInBits,
+    uint AlignInBits, ulong OffsetInBits, LLVMDIFlags Flags,
+    LLVMMetadataRef Ty);
 
 /**
  * Create debugging information entry for a
@@ -875,17 +894,10 @@ LLVMMetadataRef LLVMDIBuilderCreateMemberType(
  * \param AlignInBits  Member alignment.
  */
 LLVMMetadataRef LLVMDIBuilderCreateStaticMemberType(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef File,
-  uint LineNumber,
-  LLVMMetadataRef Type,
-  LLVMDIFlags Flags,
-  LLVMValueRef ConstantVal,
-  uint AlignInBits
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, LLVMMetadataRef File, uint LineNumber,
+    LLVMMetadataRef Type, LLVMDIFlags Flags, LLVMValueRef ConstantVal,
+    uint AlignInBits);
 
 /**
  * Create debugging information entry for a pointer to member.
@@ -897,13 +909,9 @@ LLVMMetadataRef LLVMDIBuilderCreateStaticMemberType(
  * \param Flags        Flags.
  */
 LLVMMetadataRef LLVMDIBuilderCreateMemberPointerType(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef PointeeType,
-  LLVMMetadataRef ClassType,
-  ulong SizeInBits,
-  uint AlignInBits,
-  LLVMDIFlags Flags
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef PointeeType,
+    LLVMMetadataRef ClassType, ulong SizeInBits, uint AlignInBits,
+    LLVMDIFlags Flags);
 /**
  * Create debugging information entry for Objective-C instance variable.
  * \param Builder      The DIBuilder.
@@ -919,18 +927,10 @@ LLVMMetadataRef LLVMDIBuilderCreateMemberPointerType(
  * \param PropertyNode Property associated with this ivar.
  */
 LLVMMetadataRef LLVMDIBuilderCreateObjCIVar(
-  LLVMDIBuilderRef Builder,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef File,
-  uint LineNo,
-  ulong SizeInBits,
-  uint AlignInBits,
-  ulong OffsetInBits,
-  LLVMDIFlags Flags,
-  LLVMMetadataRef Ty,
-  LLVMMetadataRef PropertyNode
-);
+    LLVMDIBuilderRef Builder, const(char)* Name, size_t NameLen,
+    LLVMMetadataRef File, uint LineNo, ulong SizeInBits,
+    uint AlignInBits, ulong OffsetInBits, LLVMDIFlags Flags,
+    LLVMMetadataRef Ty, LLVMMetadataRef PropertyNode);
 
 /**
  * Create debugging information entry for Objective-C property.
@@ -947,26 +947,21 @@ LLVMMetadataRef LLVMDIBuilderCreateObjCIVar(
  * \param Ty                 Type.
  */
 LLVMMetadataRef LLVMDIBuilderCreateObjCProperty(
-  LLVMDIBuilderRef Builder,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef File,
-  uint LineNo,
-  const(char)* GetterName,
-  size_t GetterNameLen,
-  const(char)* SetterName,
-  size_t SetterNameLen,
-  uint PropertyAttributes,
-  LLVMMetadataRef Ty
-);
+    LLVMDIBuilderRef Builder, const(char)* Name, size_t NameLen,
+    LLVMMetadataRef File, uint LineNo, const(char)* GetterName,
+    size_t GetterNameLen, const(char)* SetterName, size_t SetterNameLen,
+    uint PropertyAttributes, LLVMMetadataRef Ty);
 
 /**
- * Create a uniqued DIType* clone with FlagObjectPointer and FlagArtificial set.
+ * Create a uniqued DIType* clone with FlagObjectPointer. If \c Implicit
+ * is true, then also set FlagArtificial.
  * \param Builder   The DIBuilder.
  * \param Type      The underlying type to which this pointer points.
+ * \param Implicit  Indicates whether this pointer was implicitly generated
+ *                  (i.e., not spelled out in source).
  */
-LLVMMetadataRef LLVMDIBuilderCreateObjectPointerType(LLVMDIBuilderRef Builder,
-                                                     LLVMMetadataRef Type);
+LLVMMetadataRef LLVMDIBuilderCreateObjectPointerType(
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Type, LLVMBool Implicit);
 
 /**
  * Create debugging information entry for a qualified
@@ -977,7 +972,7 @@ LLVMMetadataRef LLVMDIBuilderCreateObjectPointerType(LLVMDIBuilderRef Builder,
  * \param Type        Base Type.
  */
 LLVMMetadataRef LLVMDIBuilderCreateQualifiedType(
-  LLVMDIBuilderRef Builder, uint Tag, LLVMMetadataRef Type);
+    LLVMDIBuilderRef Builder, uint Tag, LLVMMetadataRef Type);
 
 /**
  * Create debugging information entry for a c++
@@ -987,13 +982,14 @@ LLVMMetadataRef LLVMDIBuilderCreateQualifiedType(
  * \param Type      Base Type.
  */
 LLVMMetadataRef LLVMDIBuilderCreateReferenceType(
-  LLVMDIBuilderRef Builder, uint Tag, LLVMMetadataRef Type);
+    LLVMDIBuilderRef Builder, uint Tag, LLVMMetadataRef Type);
 
 /**
  * Create C++11 nullptr type.
  * \param Builder   The DIBuilder.
  */
-LLVMMetadataRef LLVMDIBuilderCreateNullPtrType(LLVMDIBuilderRef Builder);
+LLVMMetadataRef
+LLVMDIBuilderCreateNullPtrType(LLVMDIBuilderRef Builder);
 
 /**
  * Create debugging information entry for a typedef.
@@ -1005,15 +1001,9 @@ LLVMMetadataRef LLVMDIBuilderCreateNullPtrType(LLVMDIBuilderRef Builder);
  * \param Scope      The surrounding context for the typedef.
  */
 LLVMMetadataRef LLVMDIBuilderCreateTypedef(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Type,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef File,
-  uint LineNo,
-  LLVMMetadataRef Scope,
-  uint AlignInBits
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Type, const(char)* Name,
+    size_t NameLen, LLVMMetadataRef File, uint LineNo,
+    LLVMMetadataRef Scope, uint AlignInBits);
 
 /**
  * Create debugging information entry to establish inheritance relationship
@@ -1026,8 +1016,8 @@ LLVMMetadataRef LLVMDIBuilderCreateTypedef(
  * \param Flags         Flags to describe inheritance attribute, e.g. private
  */
 LLVMMetadataRef LLVMDIBuilderCreateInheritance(
-  LLVMDIBuilderRef Builder, LLVMMetadataRef Ty, LLVMMetadataRef BaseTy,
-  ulong BaseOffset, uint VBPtrOffset, LLVMDIFlags Flags);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Ty, LLVMMetadataRef BaseTy,
+    ulong BaseOffset, uint VBPtrOffset, LLVMDIFlags Flags);
 
 /**
  * Create a permanent forward-declared type.
@@ -1046,19 +1036,10 @@ LLVMMetadataRef LLVMDIBuilderCreateInheritance(
  * \param UniqueIdentifierLen Length of the unique identifier.
  */
 LLVMMetadataRef LLVMDIBuilderCreateForwardDecl(
-  LLVMDIBuilderRef Builder,
-  uint Tag,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef Scope,
-  LLVMMetadataRef File,
-  uint Line,
-  uint RuntimeLang,
-  ulong SizeInBits,
-  uint AlignInBits,
-  const(char)* UniqueIdentifier,
-  size_t UniqueIdentifierLen
-);
+    LLVMDIBuilderRef Builder, uint Tag, const(char)* Name, size_t NameLen,
+    LLVMMetadataRef Scope, LLVMMetadataRef File, uint Line,
+    uint RuntimeLang, ulong SizeInBits, uint AlignInBits,
+    const(char)* UniqueIdentifier, size_t UniqueIdentifierLen);
 
 /**
  * Create a temporary forward-declared type.
@@ -1078,20 +1059,11 @@ LLVMMetadataRef LLVMDIBuilderCreateForwardDecl(
  * \param UniqueIdentifierLen Length of the unique identifier.
  */
 LLVMMetadataRef LLVMDIBuilderCreateReplaceableCompositeType(
-  LLVMDIBuilderRef Builder,
-  uint Tag,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef Scope,
-  LLVMMetadataRef File,
-  uint Line,
-  uint RuntimeLang,
-  ulong SizeInBits,
-  uint AlignInBits,
-  LLVMDIFlags Flags,
-  const(char)* UniqueIdentifier,
-  size_t UniqueIdentifierLen
-);
+    LLVMDIBuilderRef Builder, uint Tag, const(char)* Name, size_t NameLen,
+    LLVMMetadataRef Scope, LLVMMetadataRef File, uint Line,
+    uint RuntimeLang, ulong SizeInBits, uint AlignInBits,
+    LLVMDIFlags Flags, const(char)* UniqueIdentifier,
+    size_t UniqueIdentifierLen);
 
 /**
  * Create debugging information entry for a bit field member.
@@ -1108,18 +1080,10 @@ LLVMMetadataRef LLVMDIBuilderCreateReplaceableCompositeType(
  * \param Type                Parent type.
  */
 LLVMMetadataRef LLVMDIBuilderCreateBitFieldMemberType(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef File,
-  uint LineNumber,
-  ulong SizeInBits,
-  ulong OffsetInBits,
-  ulong StorageOffsetInBits,
-  LLVMDIFlags Flags,
-  LLVMMetadataRef Type
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, LLVMMetadataRef File, uint LineNumber,
+    ulong SizeInBits, ulong OffsetInBits, ulong StorageOffsetInBits,
+    LLVMDIFlags Flags, LLVMMetadataRef Type);
 
 /**
  * Create debugging information entry for a class.
@@ -1144,32 +1108,21 @@ LLVMMetadataRef LLVMDIBuilderCreateBitFieldMemberType(
  * \param UniqueIdentifierLen Length of the unique identifier.
  */
 LLVMMetadataRef LLVMDIBuilderCreateClassType(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef File,
-  uint LineNumber,
-  ulong SizeInBits,
-  uint AlignInBits,
-  ulong OffsetInBits,
-  LLVMDIFlags Flags,
-  LLVMMetadataRef DerivedFrom,
-  LLVMMetadataRef* Elements,
-  uint NumElements,
-  LLVMMetadataRef VTableHolder,
-  LLVMMetadataRef TemplateParamsNode,
-  const(char)* UniqueIdentifier,
-  size_t UniqueIdentifierLen
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, LLVMMetadataRef File, uint LineNumber,
+    ulong SizeInBits, uint AlignInBits, ulong OffsetInBits,
+    LLVMDIFlags Flags, LLVMMetadataRef DerivedFrom, LLVMMetadataRef* Elements,
+    uint NumElements, LLVMMetadataRef VTableHolder,
+    LLVMMetadataRef TemplateParamsNode, const(char)* UniqueIdentifier,
+    size_t UniqueIdentifierLen);
 
 /**
  * Create a uniqued DIType* clone with FlagArtificial set.
  * \param Builder     The DIBuilder.
  * \param Type        The underlying type.
  */
-LLVMMetadataRef LLVMDIBuilderCreateArtificialType(LLVMDIBuilderRef Builder,
-                                                  LLVMMetadataRef Type);
+LLVMMetadataRef LLVMDIBuilderCreateArtificialType(
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Type);
 
 /**
  * Get the name of this DIType.
@@ -1226,8 +1179,8 @@ LLVMDIFlags LLVMDITypeGetFlags(LLVMMetadataRef DType);
  * \param LowerBound Lower bound of the subrange, e.g. 0 for C, 1 for Fortran.
  * \param Count      Count of elements in the subrange.
  */
-LLVMMetadataRef LLVMDIBuilderGetOrCreateSubrange(LLVMDIBuilderRef Builder,
-                                                 long LowerBound, long Count);
+LLVMMetadataRef LLVMDIBuilderGetOrCreateSubrange(
+    LLVMDIBuilderRef Builder, long LowerBound, long Count);
 
 /**
  * Create an array of DI Nodes.
@@ -1236,7 +1189,7 @@ LLVMMetadataRef LLVMDIBuilderGetOrCreateSubrange(LLVMDIBuilderRef Builder,
  * \param NumElements    Number of DI Node elements.
  */
 LLVMMetadataRef LLVMDIBuilderGetOrCreateArray(
-  LLVMDIBuilderRef Builder, LLVMMetadataRef* Data, size_t NumElements);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef* Data, size_t NumElements);
 
 /**
  * Create a new descriptor for the specified variable which has a complex
@@ -1245,8 +1198,8 @@ LLVMMetadataRef LLVMDIBuilderGetOrCreateArray(
  * \param Addr        An array of complex address operations.
  * \param Length      Length of the address operation array.
  */
-LLVMMetadataRef LLVMDIBuilderCreateExpression(LLVMDIBuilderRef Builder,
-                                              ulong* Addr, size_t Length);
+LLVMMetadataRef LLVMDIBuilderCreateExpression(
+    LLVMDIBuilderRef Builder, ulong* Addr, size_t Length);
 
 /**
  * Create a new descriptor for the specified variable that does not have an
@@ -1255,7 +1208,7 @@ LLVMMetadataRef LLVMDIBuilderCreateExpression(LLVMDIBuilderRef Builder,
  * \param Value       The constant value.
  */
 LLVMMetadataRef LLVMDIBuilderCreateConstantValueExpression(
-  LLVMDIBuilderRef Builder, ulong Value);
+    LLVMDIBuilderRef Builder, ulong Value);
 
 /**
  * Create a new descriptor for the specified variable.
@@ -1277,20 +1230,10 @@ LLVMMetadataRef LLVMDIBuilderCreateConstantValueExpression(
  *                    specified)
  */
 LLVMMetadataRef LLVMDIBuilderCreateGlobalVariableExpression(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  const(char)* Name,
-  size_t NameLen,
-  const(char)* Linkage,
-  size_t LinkLen,
-  LLVMMetadataRef File,
-  uint LineNo,
-  LLVMMetadataRef Ty,
-  LLVMBool LocalToUnit,
-  LLVMMetadataRef Expr,
-  LLVMMetadataRef Decl,
-  uint AlignInBits
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, const(char)* Linkage, size_t LinkLen, LLVMMetadataRef File,
+    uint LineNo, LLVMMetadataRef Ty, LLVMBool LocalToUnit,
+    LLVMMetadataRef Expr, LLVMMetadataRef Decl, uint AlignInBits);
 
 /**
  * Get the dwarf::Tag of a DINode
@@ -1303,7 +1246,8 @@ ushort LLVMGetDINodeTag(LLVMMetadataRef MD);
  *
  * @see llvm::DIGlobalVariableExpression::getVariable()
  */
-LLVMMetadataRef LLVMDIGlobalVariableExpressionGetVariable(LLVMMetadataRef GVE);
+LLVMMetadataRef
+LLVMDIGlobalVariableExpressionGetVariable(LLVMMetadataRef GVE);
 
 /**
  * Retrieves the \c DIExpression associated with this global variable expression.
@@ -1311,8 +1255,8 @@ LLVMMetadataRef LLVMDIGlobalVariableExpressionGetVariable(LLVMMetadataRef GVE);
  *
  * @see llvm::DIGlobalVariableExpression::getExpression()
  */
-LLVMMetadataRef LLVMDIGlobalVariableExpressionGetExpression(
-  LLVMMetadataRef GVE);
+LLVMMetadataRef
+LLVMDIGlobalVariableExpressionGetExpression(LLVMMetadataRef GVE);
 
 /**
  * Get the metadata of the file associated with a given variable.
@@ -1346,7 +1290,8 @@ uint LLVMDIVariableGetLine(LLVMMetadataRef Var);
  * \param Data           The metadata elements.
  * \param NumElements    Number of metadata elements.
  */
-LLVMMetadataRef LLVMTemporaryMDNode(LLVMContextRef Ctx, LLVMMetadataRef* Data,
+LLVMMetadataRef LLVMTemporaryMDNode(LLVMContextRef Ctx,
+                                    LLVMMetadataRef* Data,
                                     size_t NumElements);
 
 /**
@@ -1363,8 +1308,9 @@ void LLVMDisposeTemporaryMDNode(LLVMMetadataRef TempNode);
  * \param TempTargetMetadata    The temporary metadata node.
  * \param Replacement           The replacement metadata node.
  */
-void LLVMMetadataReplaceAllUsesWith(LLVMMetadataRef TempTargetMetadata,
-                                    LLVMMetadataRef Replacement);
+void
+LLVMMetadataReplaceAllUsesWith(LLVMMetadataRef TempTargetMetadata,
+                               LLVMMetadataRef Replacement);
 
 /**
  * Create a new descriptor for the specified global variable that is temporary
@@ -1384,19 +1330,10 @@ void LLVMMetadataReplaceAllUsesWith(LLVMMetadataRef TempTargetMetadata,
  *                    specified)
  */
 LLVMMetadataRef LLVMDIBuilderCreateTempGlobalVariableFwdDecl(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  const(char)* Name,
-  size_t NameLen,
-  const(char)* Linkage,
-  size_t LnkLen,
-  LLVMMetadataRef File,
-  uint LineNo,
-  LLVMMetadataRef Ty,
-  LLVMBool LocalToUnit,
-  LLVMMetadataRef Decl,
-  uint AlignInBits
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, const(char)* Linkage, size_t LnkLen, LLVMMetadataRef File,
+    uint LineNo, LLVMMetadataRef Ty, LLVMBool LocalToUnit,
+    LLVMMetadataRef Decl, uint AlignInBits);
 
 /**
  * Only use in "new debug format" (LLVMIsNewDbgInfoFormat() is true).
@@ -1414,8 +1351,8 @@ LLVMMetadataRef LLVMDIBuilderCreateTempGlobalVariableFwdDecl(
  * \param Instr       Instruction acting as a location for the new record.
  */
 LLVMDbgRecordRef LLVMDIBuilderInsertDeclareRecordBefore(
-  LLVMDIBuilderRef Builder, LLVMValueRef Storage, LLVMMetadataRef VarInfo,
-  LLVMMetadataRef Expr, LLVMMetadataRef DebugLoc, LLVMValueRef Instr);
+    LLVMDIBuilderRef Builder, LLVMValueRef Storage, LLVMMetadataRef VarInfo,
+    LLVMMetadataRef Expr, LLVMMetadataRef DebugLoc, LLVMValueRef Instr);
 
 /**
  * Only use in "new debug format" (LLVMIsNewDbgInfoFormat() is true).
@@ -1435,8 +1372,8 @@ LLVMDbgRecordRef LLVMDIBuilderInsertDeclareRecordBefore(
  * \param Block       Basic block acting as a location for the new record.
  */
 LLVMDbgRecordRef LLVMDIBuilderInsertDeclareRecordAtEnd(
-  LLVMDIBuilderRef Builder, LLVMValueRef Storage, LLVMMetadataRef VarInfo,
-  LLVMMetadataRef Expr, LLVMMetadataRef DebugLoc, LLVMBasicBlockRef Block);
+    LLVMDIBuilderRef Builder, LLVMValueRef Storage, LLVMMetadataRef VarInfo,
+    LLVMMetadataRef Expr, LLVMMetadataRef DebugLoc, LLVMBasicBlockRef Block);
 
 /**
  * Only use in "new debug format" (LLVMIsNewDbgInfoFormat() is true).
@@ -1454,8 +1391,8 @@ LLVMDbgRecordRef LLVMDIBuilderInsertDeclareRecordAtEnd(
  * \param Instr       Instruction acting as a location for the new record.
  */
 LLVMDbgRecordRef LLVMDIBuilderInsertDbgValueRecordBefore(
-  LLVMDIBuilderRef Builder, LLVMValueRef Val, LLVMMetadataRef VarInfo,
-  LLVMMetadataRef Expr, LLVMMetadataRef DebugLoc, LLVMValueRef Instr);
+    LLVMDIBuilderRef Builder, LLVMValueRef Val, LLVMMetadataRef VarInfo,
+    LLVMMetadataRef Expr, LLVMMetadataRef DebugLoc, LLVMValueRef Instr);
 
 /**
  * Only use in "new debug format" (LLVMIsNewDbgInfoFormat() is true).
@@ -1475,8 +1412,8 @@ LLVMDbgRecordRef LLVMDIBuilderInsertDbgValueRecordBefore(
  * \param Block       Basic block acting as a location for the new record.
  */
 LLVMDbgRecordRef LLVMDIBuilderInsertDbgValueRecordAtEnd(
-  LLVMDIBuilderRef Builder, LLVMValueRef Val, LLVMMetadataRef VarInfo,
-  LLVMMetadataRef Expr, LLVMMetadataRef DebugLoc, LLVMBasicBlockRef Block);
+    LLVMDIBuilderRef Builder, LLVMValueRef Val, LLVMMetadataRef VarInfo,
+    LLVMMetadataRef Expr, LLVMMetadataRef DebugLoc, LLVMBasicBlockRef Block);
 
 /**
  * Create a new descriptor for a local auto variable.
@@ -1492,17 +1429,9 @@ LLVMDbgRecordRef LLVMDIBuilderInsertDbgValueRecordAtEnd(
  * \param AlignInBits     Variable alignment.
  */
 LLVMMetadataRef LLVMDIBuilderCreateAutoVariable(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  const(char)* Name,
-  size_t NameLen,
-  LLVMMetadataRef File,
-  uint LineNo,
-  LLVMMetadataRef Ty,
-  LLVMBool AlwaysPreserve,
-  LLVMDIFlags Flags,
-  uint AlignInBits
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, LLVMMetadataRef File, uint LineNo, LLVMMetadataRef Ty,
+    LLVMBool AlwaysPreserve, LLVMDIFlags Flags, uint AlignInBits);
 
 /**
  * Create a new descriptor for a function parameter variable.
@@ -1518,17 +1447,9 @@ LLVMMetadataRef LLVMDIBuilderCreateAutoVariable(
  * \param Flags           Flags.
  */
 LLVMMetadataRef LLVMDIBuilderCreateParameterVariable(
-  LLVMDIBuilderRef Builder,
-  LLVMMetadataRef Scope,
-  const(char)* Name,
-  size_t NameLen,
-  uint ArgNo,
-  LLVMMetadataRef File,
-  uint LineNo,
-  LLVMMetadataRef Ty,
-  LLVMBool AlwaysPreserve,
-  LLVMDIFlags Flags
-);
+    LLVMDIBuilderRef Builder, LLVMMetadataRef Scope, const(char)* Name,
+    size_t NameLen, uint ArgNo, LLVMMetadataRef File, uint LineNo,
+    LLVMMetadataRef Ty, LLVMBool AlwaysPreserve, LLVMDIFlags Flags);
 
 /**
  * Get the metadata of the subprogram attached to a function.
@@ -1553,6 +1474,16 @@ void LLVMSetSubprogram(LLVMValueRef Func, LLVMMetadataRef SP);
 uint LLVMDISubprogramGetLine(LLVMMetadataRef Subprogram);
 
 /**
+ * Replace the subprogram subroutine type.
+ * \param Subprogram        The subprogram object.
+ * \param SubroutineType    The new subroutine type.
+ *
+ * @see DISubprogram::replaceType()
+ */
+void LLVMDISubprogramReplaceType(LLVMMetadataRef Subprogram,
+                                 LLVMMetadataRef SubroutineType);
+
+/**
  * Get the debug location for the given instruction.
  *
  * @see llvm::Instruction::getDebugLoc()
@@ -1566,7 +1497,54 @@ LLVMMetadataRef LLVMInstructionGetDebugLoc(LLVMValueRef Inst);
  *
  * @see llvm::Instruction::setDebugLoc()
  */
-void LLVMInstructionSetDebugLoc(LLVMValueRef Inst, LLVMMetadataRef Loc);
+void LLVMInstructionSetDebugLoc(LLVMValueRef Inst,
+                                LLVMMetadataRef Loc);
+
+/**
+ * Create a new descriptor for a label
+ *
+ * \param Builder         The DIBuilder.
+ * \param Scope           The scope to create the label in.
+ * \param Name            Variable name.
+ * \param NameLen         Length of variable name.
+ * \param File            The file to create the label in.
+ * \param LineNo          Line Number.
+ * \param AlwaysPreserve  Preserve the label regardless of optimization.
+ *
+ * @see llvm::DIBuilder::createLabel()
+ */
+LLVMMetadataRef
+LLVMDIBuilderCreateLabel(LLVMDIBuilderRef Builder, LLVMMetadataRef Context,
+                         const(char)* Name, size_t NameLen, LLVMMetadataRef File,
+                         uint LineNo, LLVMBool AlwaysPreserve);
+
+/**
+ * Insert a new llvm.dbg.label intrinsic call
+ *
+ * \param Builder         The DIBuilder.
+ * \param LabelInfo       The Label's debug info descriptor
+ * \param Location        The debug info location
+ * \param InsertBefore    Location for the new intrinsic.
+ *
+ * @see llvm::DIBuilder::insertLabel()
+ */
+LLVMDbgRecordRef LLVMDIBuilderInsertLabelBefore(
+    LLVMDIBuilderRef Builder, LLVMMetadataRef LabelInfo,
+    LLVMMetadataRef Location, LLVMValueRef InsertBefore);
+
+/**
+ * Insert a new llvm.dbg.label intrinsic call
+ *
+ * \param Builder         The DIBuilder.
+ * \param LabelInfo       The Label's debug info descriptor
+ * \param Location        The debug info location
+ * \param InsertAtEnd     Location for the new intrinsic.
+ *
+ * @see llvm::DIBuilder::insertLabel()
+ */
+LLVMDbgRecordRef LLVMDIBuilderInsertLabelAtEnd(
+    LLVMDIBuilderRef Builder, LLVMMetadataRef LabelInfo,
+    LLVMMetadataRef Location, LLVMBasicBlockRef InsertAtEnd);
 
 /**
  * Obtain the enumerated type of a Metadata instance.

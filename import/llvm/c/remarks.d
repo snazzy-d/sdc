@@ -15,6 +15,8 @@
 module llvm.c.remarks;
 
 public import llvm.c.types;
+public import llvm.c.config;
+public import core.stdc.stddef;
 
 extern(C) nothrow:
 
@@ -47,37 +49,37 @@ enum LLVMRemarkType {
  *
  * \since REMARKS_API_VERSION=0
  */
-struct LLVMRemarkOpaqueString {};
-alias LLVMRemarkStringRef = LLVMRemarkOpaqueString*;
+struct __LLVMRemarkOpaqueString {}
+alias LLVMRemarkStringRef = __LLVMRemarkOpaqueString*;
 
 /**
  * Returns the buffer holding the string.
  *
  * \since REMARKS_API_VERSION=0
  */
-extern const(char)* LLVMRemarkStringGetData(LLVMRemarkStringRef String);
+const(char)* LLVMRemarkStringGetData(LLVMRemarkStringRef String);
 
 /**
  * Returns the size of the string.
  *
  * \since REMARKS_API_VERSION=0
  */
-extern uint LLVMRemarkStringGetLen(LLVMRemarkStringRef String);
+uint LLVMRemarkStringGetLen(LLVMRemarkStringRef String);
 
 /**
  * DebugLoc containing File, Line and Column.
  *
  * \since REMARKS_API_VERSION=0
  */
-struct LLVMRemarkOpaqueDebugLoc {};
-alias LLVMRemarkDebugLocRef = LLVMRemarkOpaqueDebugLoc*;
+struct __LLVMRemarkOpaqueDebugLoc {}
+alias LLVMRemarkDebugLocRef = __LLVMRemarkOpaqueDebugLoc*;
 
 /**
  * Return the path to the source file for a debug location.
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkStringRef
+LLVMRemarkStringRef
 LLVMRemarkDebugLocGetSourceFilePath(LLVMRemarkDebugLocRef DL);
 
 /**
@@ -85,14 +87,16 @@ LLVMRemarkDebugLocGetSourceFilePath(LLVMRemarkDebugLocRef DL);
  *
  * \since REMARKS_API_VERSION=0
  */
-extern uint LLVMRemarkDebugLocGetSourceLine(LLVMRemarkDebugLocRef DL);
+uint
+LLVMRemarkDebugLocGetSourceLine(LLVMRemarkDebugLocRef DL);
 
 /**
  * Return the column in the source file for a debug location.
  *
  * \since REMARKS_API_VERSION=0
  */
-extern uint LLVMRemarkDebugLocGetSourceColumn(LLVMRemarkDebugLocRef DL);
+uint
+LLVMRemarkDebugLocGetSourceColumn(LLVMRemarkDebugLocRef DL);
 
 /**
  * Element of the "Args" list. The key might give more information about what
@@ -101,8 +105,8 @@ extern uint LLVMRemarkDebugLocGetSourceColumn(LLVMRemarkDebugLocRef DL);
  *
  * \since REMARKS_API_VERSION=0
  */
-struct LLVMRemarkOpaqueArg {};
-alias LLVMRemarkArgRef = LLVMRemarkOpaqueArg*;
+struct __LLVMRemarkOpaqueArg {}
+alias LLVMRemarkArgRef = __LLVMRemarkOpaqueArg*;
 
 /**
  * Returns the key of an argument. The key defines what the value is, and the
@@ -110,14 +114,15 @@ alias LLVMRemarkArgRef = LLVMRemarkOpaqueArg*;
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkStringRef LLVMRemarkArgGetKey(LLVMRemarkArgRef Arg);
+LLVMRemarkStringRef LLVMRemarkArgGetKey(LLVMRemarkArgRef Arg);
 
 /**
  * Returns the value of an argument. This is a string that can contain newlines.
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkStringRef LLVMRemarkArgGetValue(LLVMRemarkArgRef Arg);
+LLVMRemarkStringRef
+LLVMRemarkArgGetValue(LLVMRemarkArgRef Arg);
 
 /**
  * Returns the debug location that is attached to the value of this argument.
@@ -126,22 +131,23 @@ extern LLVMRemarkStringRef LLVMRemarkArgGetValue(LLVMRemarkArgRef Arg);
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkDebugLocRef LLVMRemarkArgGetDebugLoc(LLVMRemarkArgRef Arg);
+LLVMRemarkDebugLocRef
+LLVMRemarkArgGetDebugLoc(LLVMRemarkArgRef Arg);
 
 /**
  * A remark emitted by the compiler.
  *
  * \since REMARKS_API_VERSION=0
  */
-struct LLVMRemarkOpaqueEntry {};
-alias LLVMRemarkEntryRef = LLVMRemarkOpaqueEntry*;
+struct __LLVMRemarkOpaqueEntry {}
+alias LLVMRemarkEntryRef = __LLVMRemarkOpaqueEntry*;
 
 /**
  * Free the resources used by the remark entry.
  *
  * \since REMARKS_API_VERSION=0
  */
-extern void LLVMRemarkEntryDispose(LLVMRemarkEntryRef Remark);
+void LLVMRemarkEntryDispose(LLVMRemarkEntryRef Remark);
 
 /**
  * The type of the remark. For example, it can allow users to only keep the
@@ -149,14 +155,14 @@ extern void LLVMRemarkEntryDispose(LLVMRemarkEntryRef Remark);
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkType LLVMRemarkEntryGetType(LLVMRemarkEntryRef Remark);
+LLVMRemarkType LLVMRemarkEntryGetType(LLVMRemarkEntryRef Remark);
 
 /**
  * Get the name of the pass that emitted this remark.
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkStringRef
+LLVMRemarkStringRef
 LLVMRemarkEntryGetPassName(LLVMRemarkEntryRef Remark);
 
 /**
@@ -164,7 +170,7 @@ LLVMRemarkEntryGetPassName(LLVMRemarkEntryRef Remark);
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkStringRef
+LLVMRemarkStringRef
 LLVMRemarkEntryGetRemarkName(LLVMRemarkEntryRef Remark);
 
 /**
@@ -172,7 +178,7 @@ LLVMRemarkEntryGetRemarkName(LLVMRemarkEntryRef Remark);
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkStringRef
+LLVMRemarkStringRef
 LLVMRemarkEntryGetFunctionName(LLVMRemarkEntryRef Remark);
 
 /**
@@ -182,7 +188,7 @@ LLVMRemarkEntryGetFunctionName(LLVMRemarkEntryRef Remark);
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkDebugLocRef
+LLVMRemarkDebugLocRef
 LLVMRemarkEntryGetDebugLoc(LLVMRemarkEntryRef Remark);
 
 /**
@@ -192,14 +198,14 @@ LLVMRemarkEntryGetDebugLoc(LLVMRemarkEntryRef Remark);
  *
  * \since REMARKS_API_VERSION=0
  */
-extern ulong LLVMRemarkEntryGetHotness(LLVMRemarkEntryRef Remark);
+ulong LLVMRemarkEntryGetHotness(LLVMRemarkEntryRef Remark);
 
 /**
  * The number of arguments the remark holds.
  *
  * \since REMARKS_API_VERSION=0
  */
-extern uint LLVMRemarkEntryGetNumArgs(LLVMRemarkEntryRef Remark);
+uint LLVMRemarkEntryGetNumArgs(LLVMRemarkEntryRef Remark);
 
 /**
  * Get a new iterator to iterate over a remark's argument.
@@ -210,7 +216,8 @@ extern uint LLVMRemarkEntryGetNumArgs(LLVMRemarkEntryRef Remark);
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkArgRef LLVMRemarkEntryGetFirstArg(LLVMRemarkEntryRef Remark);
+LLVMRemarkArgRef
+LLVMRemarkEntryGetFirstArg(LLVMRemarkEntryRef Remark);
 
 /**
  * Get the next argument in \p Remark from the position of \p It.
@@ -221,11 +228,11 @@ extern LLVMRemarkArgRef LLVMRemarkEntryGetFirstArg(LLVMRemarkEntryRef Remark);
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkArgRef LLVMRemarkEntryGetNextArg(LLVMRemarkArgRef It,
-                                                  LLVMRemarkEntryRef Remark);
+LLVMRemarkArgRef
+LLVMRemarkEntryGetNextArg(LLVMRemarkArgRef It, LLVMRemarkEntryRef Remark);
 
-struct LLVMRemarkOpaqueParser {};
-alias LLVMRemarkParserRef = LLVMRemarkOpaqueParser*;
+struct __LLVMRemarkOpaqueParser {}
+alias LLVMRemarkParserRef = __LLVMRemarkOpaqueParser*;
 
 /**
  * Creates a remark parser that can be used to parse the buffer located in \p
@@ -238,8 +245,8 @@ alias LLVMRemarkParserRef = LLVMRemarkOpaqueParser*;
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkParserRef LLVMRemarkParserCreateYAML(const(void)* Buf,
-                                                      ulong Size);
+LLVMRemarkParserRef
+LLVMRemarkParserCreateYAML(const(void)* Buf, ulong Size);
 
 /**
  * Creates a remark parser that can be used to parse the buffer located in \p
@@ -252,8 +259,8 @@ extern LLVMRemarkParserRef LLVMRemarkParserCreateYAML(const(void)* Buf,
  *
  * \since REMARKS_API_VERSION=1
  */
-extern LLVMRemarkParserRef LLVMRemarkParserCreateBitstream(const(void)* Buf,
-                                                           ulong Size);
+LLVMRemarkParserRef
+LLVMRemarkParserCreateBitstream(const(void)* Buf, ulong Size);
 
 /**
  * Returns the next remark in the file.
@@ -297,14 +304,15 @@ extern LLVMRemarkParserRef LLVMRemarkParserCreateBitstream(const(void)* Buf,
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMRemarkEntryRef LLVMRemarkParserGetNext(LLVMRemarkParserRef Parser);
+LLVMRemarkEntryRef
+LLVMRemarkParserGetNext(LLVMRemarkParserRef Parser);
 
 /**
  * Returns `1` if the parser encountered an error while parsing the buffer.
  *
  * \since REMARKS_API_VERSION=0
  */
-extern LLVMBool LLVMRemarkParserHasError(LLVMRemarkParserRef Parser);
+LLVMBool LLVMRemarkParserHasError(LLVMRemarkParserRef Parser);
 
 /**
  * Returns a null-terminated string containing an error message.
@@ -317,21 +325,21 @@ extern LLVMBool LLVMRemarkParserHasError(LLVMRemarkParserRef Parser);
  *
  * \since REMARKS_API_VERSION=0
  */
-extern const(char)* LLVMRemarkParserGetErrorMessage(LLVMRemarkParserRef Parser);
+const(char)* LLVMRemarkParserGetErrorMessage(LLVMRemarkParserRef Parser);
 
 /**
  * Releases all the resources used by \p Parser.
  *
  * \since REMARKS_API_VERSION=0
  */
-extern void LLVMRemarkParserDispose(LLVMRemarkParserRef Parser);
+void LLVMRemarkParserDispose(LLVMRemarkParserRef Parser);
 
 /**
  * Returns the version of the remarks library.
  *
  * \since REMARKS_API_VERSION=0
  */
-extern uint32_t LLVMRemarkVersion(void);
+uint LLVMRemarkVersion();
 
 /**
  * @} // endgoup LLVMCREMARKS

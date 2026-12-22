@@ -25,7 +25,8 @@
 
 module llvm.c.lljitUtils;
 
-import llvm.c.lljit;
+public import llvm.c.lljit;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
@@ -38,7 +39,7 @@ extern(C) nothrow:
 
 /**
  * Install the plugin that submits debug objects to the executor. Executors must
- * expose the llvm_orc_registerJITLoaderGDBWrapper symbol.
+ * expose the llvm_orc_registerJITLoaderGDBAllocAction symbol.
  */
 LLVMErrorRef LLVMOrcLLJITEnableDebugSupport(LLVMOrcLLJITRef J);
 

@@ -13,7 +13,11 @@
 
 module llvm.c.support;
 
+public import core.stdc.inttypes;
+public import core.stdc.stdint;
+public import core.sys.posix.sys.types;
 public import llvm.c.types;
+public import llvm.c.config;
 
 extern(C) nothrow:
 
