@@ -363,7 +363,7 @@ struct ExpressionGen {
 		auto length = cast(uint) eCtxs.length;
 		assert(length == type.contexts.length);
 
-		auto dg = LLVMGetUndef(typeGen.visit(type));
+		auto dg = LLVMGetPoison(typeGen.visit(type));
 
 		foreach (size_t idx, c; eCtxs) {
 			auto i = cast(uint) idx;
@@ -494,7 +494,7 @@ struct ExpressionGen {
 
 	private LLVMValueRef buildSlice(LLVMValueRef ptr, LLVMTypeRef elem,
 	                                LLVMValueRef first, LLVMValueRef second) {
-		auto slice = LLVMGetUndef(llvmSlice);
+		auto slice = LLVMGetPoison(llvmSlice);
 		auto sub = LLVMBuildSub(builder, second, first, "");
 		slice = LLVMBuildInsertValue(builder, slice, sub, 0, "");
 		ptr = LLVMBuildInBoundsGEP2(builder, elem, ptr, &first, 1, "");
@@ -581,7 +581,7 @@ struct ExpressionGen {
 
 		LLVMGetStructElementTypes(t, types.ptr);
 
-		auto ret = LLVMGetUndef(t);
+		auto ret = LLVMGetPoison(t);
 		foreach (i; 0 .. count) {
 			ret = LLVMBuildInsertValue(
 				builder,
@@ -690,7 +690,7 @@ struct ExpressionGen {
 
 		auto eType = typeGen.visit(t.element);
 		auto type = LLVMArrayType2(eType, count);
-		auto array = LLVMGetUndef(type);
+		auto array = LLVMGetPoison(type);
 
 		uint i = 0;
 		import std.algorithm;
@@ -713,7 +713,7 @@ struct ExpressionGen {
 		}
 
 		// Build the slice.
-		auto slice = LLVMGetUndef(llvmSlice);
+		auto slice = LLVMGetPoison(llvmSlice);
 		auto llvmCount = LLVMConstInt(i64, count, false);
 		slice = LLVMBuildInsertValue(builder, slice, llvmCount, 0, "");
 		slice = LLVMBuildInsertValue(builder, slice, ptr, 1, "");
@@ -799,7 +799,7 @@ struct ExpressionGen {
 	}
 
 	LLVMValueRef visit(TupleExpression e) {
-		auto tuple = LLVMGetUndef(typeGen.visit(e.type));
+		auto tuple = LLVMGetPoison(typeGen.visit(e.type));
 
 		uint i = 0;
 		import std.algorithm;
