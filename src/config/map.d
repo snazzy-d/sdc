@@ -243,6 +243,61 @@ unittest {
 }
 
 /**
+ * The base 2 logarithm of the number of buckets needed to index length
+ * entries.
+ */
+uint getLgBucketCount(size_t length) {
+	return (length <= 12) ? 0 : 64 - countLeadingZeros((length - 1) / 12);
+}
+
+unittest {
+	assert(getLgBucketCount(0) == 0);
+	assert(getLgBucketCount(12) == 0);
+	assert(getLgBucketCount(13) == 1);
+	assert(getLgBucketCount(24) == 1);
+	assert(getLgBucketCount(25) == 2);
+	assert(getLgBucketCount(48) == 2);
+	assert(getLgBucketCount(49) == 3);
+}
+
+/**
+ * Returns the index of the entry with hash h for which isMatch is true,
+ * or uint.max if there is none.
+ */
+uint findIndex(alias isMatch)(const(Bucket)[] buckets, hash_t h) {
+	auto p = Probe(h, buckets.length & uint.max);
+
+	foreach (_; 0 .. buckets.length) {
+		auto b = &buckets[p.current];
+		foreach (n; b.match(h)) {
+			auto index = b.indices[n];
+			if (isMatch(index)) {
+				return index;
+			}
+		}
+
+		if (b.overflow == 0) {
+			break;
+		}
+
+		p.next();
+	}
+
+	return uint.max;
+}
+
+/**
+ * Indexes the entry at index, with hash h.
+ */
+void insertIndex(Bucket[] buckets, hash_t h, uint index) {
+	auto p = Probe(h, buckets.length & uint.max);
+
+	while (!buckets[p.current].insert(h, index)) {
+		p.next();
+	}
+}
+
+/**
  * A Value like struct, but that can only contain strings.
  */
 struct VObjectKey {
@@ -516,46 +571,15 @@ private:
 	}
 
 	uint _find(K)(K key) const if (isKeyLike!K) {
-		auto h = hash(key);
-		auto p = Probe(h, bucketCount);
-
-		foreach (_; 0 .. bucketCount) {
-			auto b = &buckets[p.current];
-			auto r = b.match(h);
-			foreach (n; r) {
-				auto index = b.indices[n];
-				if (entries[index].key == key) {
-					return index;
-				}
-			}
-
-			if (b.overflow == 0) {
-				break;
-			}
-
-			p.next();
-		}
-
-		// Return a sentinel to indicate absence.
-		return -1;
+		return findIndex!(i => entries[i].key == key)(buckets, hash(key));
 	}
 
 	void _insert(K)(K key, uint index) {
-		auto h = hash(key);
-		auto p = Probe(h, bucketCount);
-
-		while (!buckets[p.current].insert(h, index)) {
-			p.next();
-		}
+		insertIndex(buckets, hash(key), index);
 	}
 
 	static allocateWithLength(uint length) {
-		static uint lg2Ceil(ulong x) in(x > 1) {
-			enum uint S = 8 * ulong.sizeof;
-			return S - countLeadingZeros(x - 1);
-		}
-
-		uint lgC = (length <= 12) ? 0 : lg2Ceil(((length - 1) / 12) + 1);
+		auto lgC = getLgBucketCount(length);
 
 		import core.memory;
 		auto ptr = cast(Impl*) GC.malloc(
