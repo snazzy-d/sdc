@@ -1,4 +1,4 @@
-//T error: cast_struct_unconst.d:8:1:
+//T error: cast_struct_unconst.d:8:2:
 //T error: Can't cast const(P) to P.
 struct P {
 	int* p;

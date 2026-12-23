@@ -1,4 +1,4 @@
-//T error: delegate_shared_argument.d:6:3:
+//T error: delegate_shared_argument.d:6:4:
 //T error: Can't cast int delegate() <{void*}> to shared(int delegate() <{void*}>).
 void g(shared(int delegate()) dg);
 

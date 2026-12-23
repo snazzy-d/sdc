@@ -1,4 +1,4 @@
-//T error: delegate_to_pointer.d:13:1:
+//T error: delegate_to_pointer.d:13:2:
 //T error: Can't cast int delegate() <{ref S}> to void*.
 class A {}
 class B : A {}

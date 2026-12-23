@@ -1,4 +1,4 @@
-//T error: index_non_indexable.d:6:8:
+//T error: index_non_indexable.d:6:9:
 //T error: Can't index int.
 
 int main() {

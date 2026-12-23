@@ -1,4 +1,4 @@
-//T error: this_not_consumed_typepos.d:10:10:
+//T error: this_not_consumed_typepos.d:10:11:
 //T error: S() has not been consumed.
 
 struct S {

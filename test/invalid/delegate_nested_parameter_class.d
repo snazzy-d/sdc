@@ -1,4 +1,4 @@
-//T error: delegate_nested_parameter_class.d:9:1:
+//T error: delegate_nested_parameter_class.d:9:2:
 //T error: Can't cast void delegate(B) <{ref __ctx}> to void delegate(A) <{void*}>.
 class A {}
 class B : A {}

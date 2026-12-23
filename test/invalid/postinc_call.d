@@ -1,4 +1,4 @@
-//T error: postinc_call.d:9:8:
+//T error: postinc_call.d:9:9:
 //T error: Expected an lvalue.
 
 int g() {

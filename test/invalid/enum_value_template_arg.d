@@ -1,4 +1,4 @@
-//T error: enum_value_template_arg.d:10:1:
+//T error: enum_value_template_arg.d:10:2:
 //T error: No match
 enum Kind {
 	A,

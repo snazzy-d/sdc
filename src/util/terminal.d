@@ -38,7 +38,7 @@ void writeCaretDiagnostics(File output, Context context, Location location,
 	assert(column == startp.getColumn());
 
 	output.write(location.isMixin() ? "mixin" : source.getFileName().toString(),
-	             ":", nline + 1, ":", column, ":");
+	             ":", nline + 1, ":", column + 1, ":");
 
 	output.writeColouredText(ConsoleColour.Red, " error: ");
 	output.writeColouredText(ConsoleColour.White, fixHint, "\n");
@@ -209,20 +209,20 @@ unittest {
 
 	// sdfmt off
 	checkFile("int a = b + c;\n", 8, 13, [
-		"test.d:1:8: error: message",
+		"test.d:1:9: error: message",
 		"int a = b + c;",
 		"        ^~~~~",
 	]);
 
 	// Tabs are kept, so the caret lines up with the source.
 	checkFile("\tint a = b;\n", 9, 10, [
-		"test.d:1:9: error: message",
+		"test.d:1:10: error: message",
 		"\tint a = b;",
 		"\t        ^",
 	]);
 
 	checkFile("foo(a,\n    b);\n", 0, 12, [
-		"test.d:1:0: error: message",
+		"test.d:1:1: error: message",
 		"foo(a,",
 		"^~~~~~",
 		"    b);",
@@ -230,7 +230,7 @@ unittest {
 	]);
 
 	checkFile("foo(a,\r\n    b);\r\n", 0, 13, [
-		"test.d:1:0: error: message",
+		"test.d:1:1: error: message",
 		"foo(a,",
 		"^~~~~~",
 		"    b);",
@@ -239,13 +239,13 @@ unittest {
 
 	// A line break ending the span does not show the next line.
 	checkFile("int a;\nint b;\n", 0, 7, [
-		"test.d:1:0: error: message",
+		"test.d:1:1: error: message",
 		"int a;",
 		"^~~~~~",
 	]);
 
 	checkFile("int a = b + \n\tc;\n", 8, 15, [
-		"test.d:1:8: error: message",
+		"test.d:1:9: error: message",
 		"int a = b + ",
 		"        ^~~~",
 		"\tc;",
@@ -255,7 +255,7 @@ unittest {
 	enum Function = "void foo() {\n\tint a;\n\tint b;\n\n\tint c;\n"
 		~ "\tint d;\n\tint e;\n}\n";
 	checkFile(Function, 0, Function.length - 1, [
-		"test.d:1:0: error: message",
+		"test.d:1:1: error: message",
 		"void foo() {",
 		"^~~~~~~~~~~~",
 		"\tint a;",
@@ -276,29 +276,29 @@ unittest {
 
 	// An empty span at the start of a line.
 	checkFile("int a;\nint b;\n", 7, 7, [
-		"test.d:2:0: error: message",
+		"test.d:2:1: error: message",
 	]);
 
 	auto file = registerFile("int a = mixin(\"b + c\");\n");
 	auto m = context.registerMixin(file.getWithOffsets(8, 22), "b + c");
 	check(m.getWithOffsets(2, 3), [
-		"mixin:1:2: error: message",
+		"mixin:1:3: error: message",
 		"b + c",
 		"  ^",
-		"test.d:1:8: error: mixed in at",
+		"test.d:1:9: error: mixed in at",
 		"int a = mixin(\"b + c\");",
 		"        ^~~~~~~~~~~~~~",
 	]);
 
 	// #line directives set the line and file name shown.
 	checkFile("#line 10 \"other.d\"\nint a = b + c;\n", 27, 32, [
-		"test.d:2:8: error: message",
+		"test.d:2:9: error: message",
 		"int a = b + c;",
 		"        ^~~~~",
 	]);
 
 	checkFile("foo(a,\n#line 20\n    b);\n", 0, 21, [
-		"test.d:1:0: error: message",
+		"test.d:1:1: error: message",
 		"foo(a,",
 		"^~~~~~",
 		"#line 20",
@@ -308,7 +308,7 @@ unittest {
 	]);
 
 	checkFile("foo(a,\n#line 5 \"other.d\"\n    b);\n", 0, 30, [
-		"test.d:1:0: error: message",
+		"test.d:1:1: error: message",
 		"foo(a,",
 		"^~~~~~",
 		"#line 5 \"other.d\"",
@@ -320,7 +320,7 @@ unittest {
 	enum Directives = "void foo() {\n\tint a;\n#line 100\n\tint b;\n\tint c;\n"
 		~ "#line 200 \"other.d\"\n\tint d;\n\tint e;\n#line 300\n}\n";
 	checkFile(Directives, 0, Directives.length - 1, [
-		"test.d:1:0: error: message",
+		"test.d:1:1: error: message",
 		"void foo() {",
 		"^~~~~~~~~~~~",
 		"\tint a;",
@@ -346,10 +346,10 @@ unittest {
 	file = registerFile("#line 30 \"other.d\"\nint a = mixin(\"b + c\");\n");
 	m = context.registerMixin(file.getWithOffsets(27, 41), "b + c");
 	check(m.getWithOffsets(2, 3), [
-		"mixin:1:2: error: message",
+		"mixin:1:3: error: message",
 		"b + c",
 		"  ^",
-		"test.d:2:8: error: mixed in at",
+		"test.d:2:9: error: mixed in at",
 		"int a = mixin(\"b + c\");",
 		"        ^~~~~~~~~~~~~~",
 	]);
@@ -359,13 +359,13 @@ unittest {
 	                          "int a;\nint b = mixin(\"c\");");
 	m = context.registerMixin(m.getWithOffsets(15, 25), "c");
 	check(m.getWithOffsets(0, 1), [
-		"mixin:1:0: error: message",
+		"mixin:1:1: error: message",
 		"c",
 		"^",
-		"mixin:2:8: error: mixed in at",
+		"mixin:2:9: error: mixed in at",
 		"int b = mixin(\"c\");",
 		"        ^~~~~~~~~~",
-		"test.d:1:0: error: mixed in at",
+		"test.d:1:1: error: mixed in at",
 		"mixin(q{int a;",
 		"^~~~~~~~~~~~~~",
 		"int b = mixin(\"c\");});",

@@ -1,4 +1,4 @@
-//T error: cast_struct_to_immutable.d:8:1:
+//T error: cast_struct_to_immutable.d:8:2:
 //T error: Can't cast P to immutable(P).
 struct P {
 	int* p;

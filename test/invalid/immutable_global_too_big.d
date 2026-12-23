@@ -1,4 +1,4 @@
-//T error: immutable_global_too_big.d:7:7:
+//T error: immutable_global_too_big.d:7:8:
 //T error: Can't cast immutable(int) to ubyte
 
 immutable int tooBig = 256;

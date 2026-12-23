@@ -1,4 +1,4 @@
-//T error: catch_type.d:8:10:
+//T error: catch_type.d:8:11:
 //T error: I is not a class.
 
 void main() {

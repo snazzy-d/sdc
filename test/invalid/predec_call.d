@@ -1,4 +1,4 @@
-//T error: predec_call.d:9:10:
+//T error: predec_call.d:9:11:
 //T error: Expected an lvalue.
 
 int g() {

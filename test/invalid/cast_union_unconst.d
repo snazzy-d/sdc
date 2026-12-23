@@ -1,4 +1,4 @@
-//T error: cast_union_unconst.d:9:1:
+//T error: cast_union_unconst.d:9:2:
 //T error: Can't cast const(U) to U.
 union U {
 	int* p;

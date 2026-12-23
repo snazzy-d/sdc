@@ -1,4 +1,4 @@
-//T error: cast_down_not_lvalue.d:11:2:
+//T error: cast_down_not_lvalue.d:11:3:
 //T error: Can't take the address of the temporary value cast(B) a.
 
 class A {}

@@ -1,4 +1,4 @@
-//T error: this_not_consumed_union.d:11:1:
+//T error: this_not_consumed_union.d:11:2:
 //T error: *&u has not been consumed.
 
 union U {

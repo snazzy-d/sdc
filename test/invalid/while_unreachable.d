@@ -1,4 +1,4 @@
-//T error: while_unreachable.d:13:1:
+//T error: while_unreachable.d:13:2:
 //T error: This statement is unreachable.
 
 bool doTheThing();

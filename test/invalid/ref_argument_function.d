@@ -1,4 +1,4 @@
-//T error: ref_argument_function.d:8:3:
+//T error: ref_argument_function.d:8:4:
 //T error: Can't bind a value without an address to ref void function().
 void g() {}
 

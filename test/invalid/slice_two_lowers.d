@@ -1,4 +1,4 @@
-//T error: slice_two_lowers.d:6:10:
+//T error: slice_two_lowers.d:6:11:
 //T error: Slice needs one lower and one upper bound.
 
 int main() {

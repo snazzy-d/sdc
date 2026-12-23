@@ -1,4 +1,4 @@
-//T error: ref_return_rvalue_const.d:8:1:
+//T error: ref_return_rvalue_const.d:8:2:
 //T error: Can't bind a value without an address to ref const(int).
 int make() {
 	return 3;

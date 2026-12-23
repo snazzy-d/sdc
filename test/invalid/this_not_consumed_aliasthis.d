@@ -1,4 +1,4 @@
-//T error: this_not_consumed_aliasthis.d:15:1:
+//T error: this_not_consumed_aliasthis.d:15:2:
 //T error: *&s has not been consumed.
 
 struct Inner {

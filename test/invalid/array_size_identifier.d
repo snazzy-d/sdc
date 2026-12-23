@@ -1,4 +1,4 @@
-//T error: array_size_identifier.d:6:12:
+//T error: array_size_identifier.d:6:13:
 //T error: Can't cast immutable(char[]) to ulong.
 
 alias I = int;

@@ -1,4 +1,4 @@
-//T error: enum_name.d:6:3:
+//T error: enum_name.d:6:4:
 //T error: `Bits` is not a valid suffix.
 // sdfmt off
 

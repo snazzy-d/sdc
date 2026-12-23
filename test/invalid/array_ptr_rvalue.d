@@ -1,4 +1,4 @@
-//T error: array_ptr_rvalue.d:10:8:
+//T error: array_ptr_rvalue.d:10:9:
 //T error: Expected an lvalue.
 
 int[2] pair() {

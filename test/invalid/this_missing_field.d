@@ -1,4 +1,4 @@
-//T error: this_missing_field.d:8:9:
+//T error: this_missing_field.d:8:10:
 //T error: Cannot find a suitable this pointer.
 
 struct S {

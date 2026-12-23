@@ -1,4 +1,4 @@
-//T error: delegate_immutable_hidden.d:13:27:
+//T error: delegate_immutable_hidden.d:13:28:
 //T error: Can't cast int delegate() <{void*}> to immutable(int delegate() <{void*}>).
 struct S {
 	int n;

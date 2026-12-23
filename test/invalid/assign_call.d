@@ -1,4 +1,4 @@
-//T error: assign_call.d:9:1:
+//T error: assign_call.d:9:2:
 //T error: Can't assign to the temporary value foo().
 
 int foo() {

@@ -1,4 +1,4 @@
-//T error: foreach_struct_unconst.d:8:10:
+//T error: foreach_struct_unconst.d:8:11:
 //T error: Can't cast const(P) to P.
 struct P {
 	int* p;

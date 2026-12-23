@@ -1,4 +1,4 @@
-//T error: ref_argument_view_immutable_uint.d:6:3:
+//T error: ref_argument_view_immutable_uint.d:6:4:
 //T error: Can't bind immutable(int) to ref uint.
 void g(ref uint x);
 

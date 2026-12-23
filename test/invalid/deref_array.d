@@ -1,4 +1,4 @@
-//T error: deref_array.d:6:8:
+//T error: deref_array.d:6:9:
 //T error: Only pointers can be dereferenced.
 
 int main() {

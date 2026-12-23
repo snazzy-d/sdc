@@ -1,4 +1,4 @@
-//T error: this_not_consumed_typecall.d:13:1:
+//T error: this_not_consumed_typecall.d:13:2:
 //T error: make() has not been consumed.
 struct S {
 	struct T {}

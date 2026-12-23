@@ -1,4 +1,4 @@
-//T error: cast_referred_class_pointer.d:7:1:
+//T error: cast_referred_class_pointer.d:7:2:
 //T error: Can't cast B* to A*.
 class A {}
 class B : A {}

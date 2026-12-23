@@ -1,4 +1,4 @@
-//T error: cast_bit_not_lvalue.d:7:2:
+//T error: cast_bit_not_lvalue.d:7:3:
 //T error: Can't take the address of the temporary value cast(uint) i.
 
 int main() {

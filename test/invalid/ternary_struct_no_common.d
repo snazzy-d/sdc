@@ -1,4 +1,4 @@
-//T error: ternary_struct_no_common.d:8:8:
+//T error: ternary_struct_no_common.d:8:9:
 //T error: Incompatible struct type shared(P) and const(P).
 struct P {
 	int* p;

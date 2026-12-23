@@ -1,4 +1,4 @@
-//T error: ref_argument_unshare.d:6:3:
+//T error: ref_argument_unshare.d:6:4:
 //T error: Can't bind shared(int) to ref int.
 void f(ref int x);
 

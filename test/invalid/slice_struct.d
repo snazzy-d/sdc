@@ -1,4 +1,4 @@
-//T error: slice_struct.d:10:10:
+//T error: slice_struct.d:10:11:
 //T error: Can't slice S.
 
 struct S {

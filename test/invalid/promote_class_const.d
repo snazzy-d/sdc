@@ -1,4 +1,4 @@
-//T error: promote_class_const.d:7:3:
+//T error: promote_class_const.d:7:4:
 //T error: Can't cast const(A) to A.
 class A {}
 class B : A {}

@@ -1,4 +1,4 @@
-//T error: ref_bit_cast.d:10:6:
+//T error: ref_bit_cast.d:10:7:
 //T error: Can't bind int to ref uint.
 
 void take(ref uint x) {

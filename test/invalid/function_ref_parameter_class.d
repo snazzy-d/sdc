@@ -1,4 +1,4 @@
-//T error: function_ref_parameter_class.d:9:22:
+//T error: function_ref_parameter_class.d:9:23:
 //T error: Can't cast void function(ref A) to void function(ref B).
 class A {}
 class B : A {}

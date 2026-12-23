@@ -1,4 +1,4 @@
-//T error: deref_slice.d:6:8:
+//T error: deref_slice.d:6:9:
 //T error: Only pointers can be dereferenced.
 
 int main() {

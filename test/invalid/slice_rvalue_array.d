@@ -1,4 +1,4 @@
-//T error: slice_rvalue_array.d:12:10:
+//T error: slice_rvalue_array.d:12:11:
 //T error: Expected an lvalue.
 
 int[2] pair() {

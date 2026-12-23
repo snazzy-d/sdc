@@ -1,4 +1,4 @@
-//T error: cast_struct_class_to_immutable.d:10:1:
+//T error: cast_struct_class_to_immutable.d:10:2:
 //T error: Can't cast R to immutable(R).
 class C {}
 

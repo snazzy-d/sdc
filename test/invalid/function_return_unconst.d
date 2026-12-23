@@ -1,4 +1,4 @@
-//T error: function_return_unconst.d:6:17:
+//T error: function_return_unconst.d:6:18:
 //T error: Can't cast const(int)* function() to int* function().
 const(int)* f();
 

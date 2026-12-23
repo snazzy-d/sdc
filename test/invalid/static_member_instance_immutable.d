@@ -1,4 +1,4 @@
-//T error: static_member_instance_immutable.d:9:1:
+//T error: static_member_instance_immutable.d:9:2:
 //T error: Can't modify immutable(int).
 
 struct S {

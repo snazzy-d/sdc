@@ -1,4 +1,4 @@
-//T error: this_not_consumed_class.d:10:1:
+//T error: this_not_consumed_class.d:10:2:
 //T error: *&c has not been consumed.
 
 class C {

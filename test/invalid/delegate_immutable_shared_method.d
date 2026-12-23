@@ -1,4 +1,4 @@
-//T error: delegate_immutable_shared_method.d:12:27:
+//T error: delegate_immutable_shared_method.d:12:28:
 //T error: Can't cast int delegate() <{ref shared(S)}> to immutable(int delegate() <{void*}>).
 struct S {
 	int n;

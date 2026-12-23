@@ -1,4 +1,4 @@
-//T error: assign_address_of_index.d:6:1:
+//T error: assign_address_of_index.d:6:2:
 //T error: Can't assign to the temporary value &a[0].
 
 int main() {

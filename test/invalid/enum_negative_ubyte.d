@@ -1,4 +1,4 @@
-//T error: enum_negative_ubyte.d:7:7:
+//T error: enum_negative_ubyte.d:7:8:
 //T error: Can't cast int to ubyte
 
 enum int negative = -1;

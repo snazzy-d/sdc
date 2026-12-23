@@ -1,4 +1,4 @@
-//T error: slice_non_sliceable.d:6:10:
+//T error: slice_non_sliceable.d:6:11:
 //T error: Can't slice int.
 
 int main() {

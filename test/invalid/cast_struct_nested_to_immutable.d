@@ -1,4 +1,4 @@
-//T error: cast_struct_nested_to_immutable.d:12:1:
+//T error: cast_struct_nested_to_immutable.d:12:2:
 //T error: Can't cast Q to immutable(Q).
 struct P {
 	int* p;

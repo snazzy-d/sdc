@@ -1,4 +1,4 @@
-//T error: overload_set_ambiguous.d:12:10:
+//T error: overload_set_ambiguous.d:12:11:
 //T error: Cannot infer type from overloaded function symbol ov.
 int ov(int x) {
 	return x + 1;

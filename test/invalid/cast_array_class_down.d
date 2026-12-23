@@ -1,4 +1,4 @@
-//T error: cast_array_class_down.d:7:8:
+//T error: cast_array_class_down.d:7:9:
 //T error: Can't cast A[2] to B[2].
 class A {}
 class B : A {}

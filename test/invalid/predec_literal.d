@@ -1,4 +1,4 @@
-//T error: predec_literal.d:5:10:
+//T error: predec_literal.d:5:11:
 //T error: Expected an lvalue.
 
 int f() {

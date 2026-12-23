@@ -1,4 +1,4 @@
-//T error: this_not_consumed_typedecl.d:9:1:
+//T error: this_not_consumed_typedecl.d:9:2:
 //T error: *&s has not been consumed.
 struct S {
 	struct T {}

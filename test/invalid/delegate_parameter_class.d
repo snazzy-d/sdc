@@ -1,4 +1,4 @@
-//T error: delegate_parameter_class.d:7:1:
+//T error: delegate_parameter_class.d:7:2:
 //T error: Can't cast void delegate(B) <{void*}> to void delegate(A) <{void*}>.
 class A {}
 class B : A {}
