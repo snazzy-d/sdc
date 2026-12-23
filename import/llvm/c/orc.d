@@ -236,8 +236,8 @@ alias LLVMOrcCJITDylibSearchOrder = LLVMOrcCJITDylibSearchOrderElement*;
  * llvm::orc::SymbolLookupFlags.
  */
 enum LLVMOrcSymbolLookupFlags {
-  RequiredSymbol,
-  WeaklyReferencedSymbol,
+  Required,
+  WeaklyReferenced,
 }
 
 /**
@@ -273,7 +273,8 @@ alias LLVMOrcMaterializationUnitRef = __LLVMOrcOpaqueMaterializationUnit*;
  * Ownership must be passed to a lower-level layer in a JIT stack.
  */
 struct __LLVMOrcOpaqueMaterializationResponsibility {}
-alias LLVMOrcMaterializationResponsibilityRef = __LLVMOrcOpaqueMaterializationResponsibility*;
+alias LLVMOrcMaterializationResponsibilityRef =
+  __LLVMOrcOpaqueMaterializationResponsibility*;
 
 /**
  * A MaterializationUnit materialize callback.
@@ -285,8 +286,8 @@ alias LLVMOrcMaterializationResponsibilityRef = __LLVMOrcOpaqueMaterializationRe
  * If this callback is called then the LLVMOrcMaterializationUnitDestroy
  * callback will NOT be called.
  */
-alias LLVMOrcMaterializationUnitMaterializeFunction = void function(
-    void* Ctx, LLVMOrcMaterializationResponsibilityRef MR);
+alias LLVMOrcMaterializationUnitMaterializeFunction =
+  void function(void* Ctx, LLVMOrcMaterializationResponsibilityRef MR);
 
 /**
  * A MaterializationUnit discard callback.
@@ -294,8 +295,9 @@ alias LLVMOrcMaterializationUnitMaterializeFunction = void function(
  * Ownership of JD and Symbol remain with the caller: These arguments should
  * not be disposed of or released.
  */
-alias LLVMOrcMaterializationUnitDiscardFunction = void function(
-    void* Ctx, LLVMOrcJITDylibRef JD, LLVMOrcSymbolStringPoolEntryRef Symbol);
+alias LLVMOrcMaterializationUnitDiscardFunction =
+  void function(void* Ctx, LLVMOrcJITDylibRef JD,
+                LLVMOrcSymbolStringPoolEntryRef Symbol);
 
 /**
  * A MaterializationUnit destruction callback.
@@ -366,11 +368,17 @@ alias LLVMOrcLookupStateRef = __LLVMOrcOpaqueLookupState*;
  * Finally, the LookupSet argument contains the set of symbols that could not
  * be found in JD already (the set of generation candidates).
  */
-alias LLVMOrcCAPIDefinitionGeneratorTryToGenerateFunction = LLVMErrorRef function(
-    LLVMOrcDefinitionGeneratorRef GeneratorObj, void* Ctx,
-    LLVMOrcLookupStateRef* LookupState, LLVMOrcLookupKind Kind,
-    LLVMOrcJITDylibRef JD, LLVMOrcJITDylibLookupFlags JDLookupFlags,
-    LLVMOrcCLookupSet LookupSet, size_t LookupSetSize);
+alias LLVMOrcCAPIDefinitionGeneratorTryToGenerateFunction =
+  LLVMErrorRef function(
+    LLVMOrcDefinitionGeneratorRef GeneratorObj,
+    void* Ctx,
+    LLVMOrcLookupStateRef* LookupState,
+    LLVMOrcLookupKind Kind,
+    LLVMOrcJITDylibRef JD,
+    LLVMOrcJITDylibLookupFlags JDLookupFlags,
+    LLVMOrcCLookupSet LookupSet,
+    size_t LookupSetSize
+  );
 
 /**
  * Disposer for a custom generator.
@@ -383,8 +391,8 @@ alias LLVMOrcDisposeCAPIDefinitionGeneratorFunction = void function(void* Ctx);
 /**
  * Predicate function for SymbolStringPoolEntries.
  */
-alias LLVMOrcSymbolPredicate = int function(void* Ctx,
-                                            LLVMOrcSymbolStringPoolEntryRef Sym);
+alias LLVMOrcSymbolPredicate =
+  int function(void* Ctx, LLVMOrcSymbolStringPoolEntryRef Sym);
 
 /**
  * A reference to an orc::ThreadSafeContext instance.
@@ -402,21 +410,22 @@ alias LLVMOrcThreadSafeModuleRef = __LLVMOrcOpaqueThreadSafeModule*;
  * A function for inspecting/mutating IR modules, suitable for use with
  * LLVMOrcThreadSafeModuleWithModuleDo.
  */
-alias LLVMOrcGenericIRModuleOperationFunction = LLVMErrorRef function(
-    void* Ctx, LLVMModuleRef M);
+alias LLVMOrcGenericIRModuleOperationFunction =
+  LLVMErrorRef function(void* Ctx, LLVMModuleRef M);
 
 /**
  * A function for inspecting/mutating LLVM contexts, suitable for use with
  * LLVMOrcThreadSafeContextWithContextDo.
  */
-alias LLVMOrcGenericContextOperationFunction = LLVMErrorRef function(
-    void* Ctx, LLVMContextRef C);
+alias LLVMOrcGenericContextOperationFunction =
+  LLVMErrorRef function(void* Ctx, LLVMContextRef C);
 
 /**
  * A reference to an orc::JITTargetMachineBuilder instance.
  */
 struct __LLVMOrcOpaqueJITTargetMachineBuilder {}
-alias LLVMOrcJITTargetMachineBuilderRef = __LLVMOrcOpaqueJITTargetMachineBuilder*;
+alias LLVMOrcJITTargetMachineBuilderRef =
+  __LLVMOrcOpaqueJITTargetMachineBuilder*;
 
 /**
  * A reference to an orc::ObjectLayer instance.
@@ -451,9 +460,9 @@ alias LLVMOrcIRTransformLayerRef = __LLVMOrcOpaqueIRTransformLayer*;
  * to set the function. This can be used to override the default transform
  * layer.
  */
-alias LLVMOrcIRTransformLayerTransformFunction = LLVMErrorRef function(
-    void* Ctx, LLVMOrcThreadSafeModuleRef* ModInOut,
-    LLVMOrcMaterializationResponsibilityRef MR);
+alias LLVMOrcIRTransformLayerTransformFunction =
+  LLVMErrorRef function(void* Ctx, LLVMOrcThreadSafeModuleRef* ModInOut,
+                        LLVMOrcMaterializationResponsibilityRef MR);
 
 /**
  * A reference to an orc::ObjectTransformLayer instance.
@@ -474,8 +483,8 @@ alias LLVMOrcObjectTransformLayerRef = __LLVMOrcOpaqueObjectTransformLayer*;
  * The transform is allowed to return an error, in which case the ObjInOut
  * buffer should be disposed of and set to null.
  */
-alias LLVMOrcObjectTransformLayerTransformFunction = LLVMErrorRef function(
-    void* Ctx, LLVMMemoryBufferRef* ObjInOut);
+alias LLVMOrcObjectTransformLayerTransformFunction =
+  LLVMErrorRef function(void* Ctx, LLVMMemoryBufferRef* ObjInOut);
 
 /**
  * A reference to an orc::IndirectStubsManager instance.
@@ -508,8 +517,8 @@ alias LLVMOrcDumpObjectsRef = __LLVMOrcOpaqueDumpObjects*;
  * FailureToMaterialize error instead).
  */
 void LLVMOrcExecutionSessionSetErrorReporter(
-    LLVMOrcExecutionSessionRef ES, LLVMOrcErrorReporterFunction ReportError,
-    void* Ctx);
+  LLVMOrcExecutionSessionRef ES, LLVMOrcErrorReporterFunction ReportError,
+  void* Ctx);
 
 /**
  * Return a reference to the SymbolStringPool for an ExecutionSession.
@@ -517,8 +526,8 @@ void LLVMOrcExecutionSessionSetErrorReporter(
  * Ownership of the pool remains with the ExecutionSession: The caller is
  * not required to free the pool.
  */
-LLVMOrcSymbolStringPoolRef
-LLVMOrcExecutionSessionGetSymbolStringPool(LLVMOrcExecutionSessionRef ES);
+LLVMOrcSymbolStringPoolRef LLVMOrcExecutionSessionGetSymbolStringPool(
+  LLVMOrcExecutionSessionRef ES);
 
 /**
  * Clear all unreferenced symbol string pool entries.
@@ -530,8 +539,7 @@ LLVMOrcExecutionSessionGetSymbolStringPool(LLVMOrcExecutionSessionRef ES);
  * entries will have become unreferenced, e.g. after removing a module or
  * closing a JITDylib.
  */
-void
-LLVMOrcSymbolStringPoolClearDeadEntries(LLVMOrcSymbolStringPoolRef SSP);
+void LLVMOrcSymbolStringPoolClearDeadEntries(LLVMOrcSymbolStringPoolRef SSP);
 
 /**
  * Intern a string in the ExecutionSession's SymbolStringPool and return a
@@ -545,8 +553,8 @@ LLVMOrcSymbolStringPoolClearDeadEntries(LLVMOrcSymbolStringPoolRef SSP);
  *
  * Note that this function does not perform linker-mangling on the string.
  */
-LLVMOrcSymbolStringPoolEntryRef
-LLVMOrcExecutionSessionIntern(LLVMOrcExecutionSessionRef ES, const(char)* Name);
+LLVMOrcSymbolStringPoolEntryRef LLVMOrcExecutionSessionIntern(
+  LLVMOrcExecutionSessionRef ES, const(char)* Name);
 
 /**
  * Callback type for ExecutionSession lookups.
@@ -562,9 +570,9 @@ LLVMOrcExecutionSessionIntern(LLVMOrcExecutionSessionRef ES, const(char)* Name);
  * contained symbol names. Clients are responsible for retaining any symbol
  * names that they wish to hold after the function returns.
  */
-alias LLVMOrcExecutionSessionLookupHandleResultFunction = void function(
-    LLVMErrorRef Err, LLVMOrcCSymbolMapPairs Result, size_t NumPairs,
-    void* Ctx);
+alias LLVMOrcExecutionSessionLookupHandleResultFunction =
+  void function(LLVMErrorRef Err, LLVMOrcCSymbolMapPairs Result,
+                size_t NumPairs, void* Ctx);
 
 /**
  * Look up symbols in an execution session.
@@ -595,22 +603,25 @@ alias LLVMOrcExecutionSessionLookupHandleResultFunction = void function(
  * THIS API IS EXPERIMENTAL AND LIKELY TO CHANGE IN THE NEAR FUTURE!
  */
 void LLVMOrcExecutionSessionLookup(
-    LLVMOrcExecutionSessionRef ES, LLVMOrcLookupKind K,
-    LLVMOrcCJITDylibSearchOrder SearchOrder, size_t SearchOrderSize,
-    LLVMOrcCLookupSet Symbols, size_t SymbolsSize,
-    LLVMOrcExecutionSessionLookupHandleResultFunction HandleResult, void* Ctx);
+  LLVMOrcExecutionSessionRef ES,
+  LLVMOrcLookupKind K,
+  LLVMOrcCJITDylibSearchOrder SearchOrder,
+  size_t SearchOrderSize,
+  LLVMOrcCLookupSet Symbols,
+  size_t SymbolsSize,
+  LLVMOrcExecutionSessionLookupHandleResultFunction HandleResult,
+  void* Ctx
+);
 
 /**
  * Increments the ref-count for a SymbolStringPool entry.
  */
-void
-LLVMOrcRetainSymbolStringPoolEntry(LLVMOrcSymbolStringPoolEntryRef S);
+void LLVMOrcRetainSymbolStringPoolEntry(LLVMOrcSymbolStringPoolEntryRef S);
 
 /**
  * Reduces the ref-count for of a SymbolStringPool entry.
  */
-void
-LLVMOrcReleaseSymbolStringPoolEntry(LLVMOrcSymbolStringPoolEntryRef S);
+void LLVMOrcReleaseSymbolStringPoolEntry(LLVMOrcSymbolStringPoolEntryRef S);
 
 /**
  * Return the c-string for the given symbol. This string will remain valid until
@@ -628,30 +639,26 @@ void LLVMOrcReleaseResourceTracker(LLVMOrcResourceTrackerRef RT);
  * Transfers tracking of all resources associated with resource tracker SrcRT
  * to resource tracker DstRT.
  */
-void
-LLVMOrcResourceTrackerTransferTo(LLVMOrcResourceTrackerRef SrcRT,
-                                 LLVMOrcResourceTrackerRef DstRT);
+void LLVMOrcResourceTrackerTransferTo(LLVMOrcResourceTrackerRef SrcRT,
+                                      LLVMOrcResourceTrackerRef DstRT);
 
 /**
  * Remove all resources associated with the given tracker. See
  * ResourceTracker::remove().
  */
-LLVMErrorRef
-LLVMOrcResourceTrackerRemove(LLVMOrcResourceTrackerRef RT);
+LLVMErrorRef LLVMOrcResourceTrackerRemove(LLVMOrcResourceTrackerRef RT);
 
 /**
  * Dispose of a JITDylib::DefinitionGenerator. This should only be called if
  * ownership has not been passed to a JITDylib (e.g. because some error
  * prevented the client from calling LLVMOrcJITDylibAddGenerator).
  */
-void
-LLVMOrcDisposeDefinitionGenerator(LLVMOrcDefinitionGeneratorRef DG);
+void LLVMOrcDisposeDefinitionGenerator(LLVMOrcDefinitionGeneratorRef DG);
 
 /**
  * Dispose of a MaterializationUnit.
  */
-void
-LLVMOrcDisposeMaterializationUnit(LLVMOrcMaterializationUnitRef MU);
+void LLVMOrcDisposeMaterializationUnit(LLVMOrcMaterializationUnitRef MU);
 
 /**
  * Create a custom MaterializationUnit.
@@ -687,11 +694,15 @@ LLVMOrcDisposeMaterializationUnit(LLVMOrcMaterializationUnitRef MU);
  * of it by calling LLVMOrcDisposeMaterializationUnit.
  */
 LLVMOrcMaterializationUnitRef LLVMOrcCreateCustomMaterializationUnit(
-    const(char)* Name, void* Ctx, LLVMOrcCSymbolFlagsMapPairs Syms,
-    size_t NumSyms, LLVMOrcSymbolStringPoolEntryRef InitSym,
-    LLVMOrcMaterializationUnitMaterializeFunction Materialize,
-    LLVMOrcMaterializationUnitDiscardFunction Discard,
-    LLVMOrcMaterializationUnitDestroyFunction Destroy);
+  const(char)* Name,
+  void* Ctx,
+  LLVMOrcCSymbolFlagsMapPairs Syms,
+  size_t NumSyms,
+  LLVMOrcSymbolStringPoolEntryRef InitSym,
+  LLVMOrcMaterializationUnitMaterializeFunction Materialize,
+  LLVMOrcMaterializationUnitDiscardFunction Discard,
+  LLVMOrcMaterializationUnitDestroyFunction Destroy
+);
 
 /**
  * Create a MaterializationUnit to define the given symbols as pointing to
@@ -714,8 +725,8 @@ LLVMOrcMaterializationUnitRef LLVMOrcCreateCustomMaterializationUnit(
  * If a client wishes to reuse elements of the Sym array after this call they
  * must explicitly retain each of the elements for themselves.
  */
-LLVMOrcMaterializationUnitRef
-LLVMOrcAbsoluteSymbols(LLVMOrcCSymbolMapPairs Syms, size_t NumPairs);
+LLVMOrcMaterializationUnitRef LLVMOrcAbsoluteSymbols(
+  LLVMOrcCSymbolMapPairs Syms, size_t NumPairs);
 
 /**
  * Create a MaterializationUnit to define lazy re-expots. These are callable
@@ -739,9 +750,12 @@ LLVMOrcAbsoluteSymbols(LLVMOrcCSymbolMapPairs Syms, size_t NumPairs);
  * must explicitly retain each of the elements for themselves.
  */
 LLVMOrcMaterializationUnitRef LLVMOrcLazyReexports(
-    LLVMOrcLazyCallThroughManagerRef LCTM, LLVMOrcIndirectStubsManagerRef ISM,
-    LLVMOrcJITDylibRef SourceRef, LLVMOrcCSymbolAliasMapPairs CallableAliases,
-    size_t NumPairs);
+  LLVMOrcLazyCallThroughManagerRef LCTM,
+  LLVMOrcIndirectStubsManagerRef ISM,
+  LLVMOrcJITDylibRef SourceRef,
+  LLVMOrcCSymbolAliasMapPairs CallableAliases,
+  size_t NumPairs
+);
 // TODO: ImplSymbolMad SrcJDLoc
 
 /**
@@ -754,20 +768,19 @@ LLVMOrcMaterializationUnitRef LLVMOrcLazyReexports(
  * LLVMOrcMaterializationResponsibilityFailMaterialization).
  */
 void LLVMOrcDisposeMaterializationResponsibility(
-    LLVMOrcMaterializationResponsibilityRef MR);
+  LLVMOrcMaterializationResponsibilityRef MR);
 
 /**
  * Returns the target JITDylib that these symbols are being materialized into.
  */
-LLVMOrcJITDylibRef
-LLVMOrcMaterializationResponsibilityGetTargetDylib(
-    LLVMOrcMaterializationResponsibilityRef MR);
+LLVMOrcJITDylibRef LLVMOrcMaterializationResponsibilityGetTargetDylib(
+  LLVMOrcMaterializationResponsibilityRef MR);
 
 /**
  * Returns the ExecutionSession for this MaterializationResponsibility.
  */
 LLVMOrcExecutionSessionRef
-LLVMOrcMaterializationResponsibilityGetExecutionSession(
+  LLVMOrcMaterializationResponsibilityGetExecutionSession(
     LLVMOrcMaterializationResponsibilityRef MR);
 
 /**
@@ -780,17 +793,15 @@ LLVMOrcMaterializationResponsibilityGetExecutionSession(
  * MaterializationResponsibility requires the caller to retain the symbols
  * explicitly.
  */
-LLVMOrcCSymbolFlagsMapPairs
-LLVMOrcMaterializationResponsibilityGetSymbols(
-    LLVMOrcMaterializationResponsibilityRef MR, size_t* NumPairs);
+LLVMOrcCSymbolFlagsMapPairs LLVMOrcMaterializationResponsibilityGetSymbols(
+  LLVMOrcMaterializationResponsibilityRef MR, size_t* NumPairs);
 
 /**
  * Disposes of the passed LLVMOrcCSymbolFlagsMap.
  *
  * Does not release the entries themselves.
  */
-void
-LLVMOrcDisposeCSymbolFlagsMap(LLVMOrcCSymbolFlagsMapPairs Pairs);
+void LLVMOrcDisposeCSymbolFlagsMap(LLVMOrcCSymbolFlagsMapPairs Pairs);
 
 /**
  * Returns the initialization pseudo-symbol, if any. This symbol will also
@@ -801,7 +812,7 @@ LLVMOrcDisposeCSymbolFlagsMap(LLVMOrcCSymbolFlagsMapPairs Pairs);
  * MaterializationResponsbility or beyond the lifetime thereof.
  */
 LLVMOrcSymbolStringPoolEntryRef
-LLVMOrcMaterializationResponsibilityGetInitializerSymbol(
+  LLVMOrcMaterializationResponsibilityGetInitializerSymbol(
     LLVMOrcMaterializationResponsibilityRef MR);
 
 /**
@@ -810,7 +821,8 @@ LLVMOrcMaterializationResponsibilityGetInitializerSymbol(
  * information can be used to return responsibility for unrequested symbols
  * back to the JITDylib via the delegate method.
  */
-LLVMOrcSymbolStringPoolEntryRef* LLVMOrcMaterializationResponsibilityGetRequestedSymbols(
+LLVMOrcSymbolStringPoolEntryRef*
+  LLVMOrcMaterializationResponsibilityGetRequestedSymbols(
     LLVMOrcMaterializationResponsibilityRef MR, size_t* NumSymbols);
 
 /**
@@ -837,8 +849,8 @@ void LLVMOrcDisposeSymbols(LLVMOrcSymbolStringPoolEntryRef* Symbols);
  * LLVMErrorSuccess.
  */
 LLVMErrorRef LLVMOrcMaterializationResponsibilityNotifyResolved(
-    LLVMOrcMaterializationResponsibilityRef MR, LLVMOrcCSymbolMapPairs Symbols,
-    size_t NumPairs);
+  LLVMOrcMaterializationResponsibilityRef MR, LLVMOrcCSymbolMapPairs Symbols,
+  size_t NumPairs);
 
 /**
  * Notifies the target JITDylib (and any pending queries on that JITDylib)
@@ -867,8 +879,8 @@ LLVMErrorRef LLVMOrcMaterializationResponsibilityNotifyResolved(
  * LLVMErrorSuccess.
  */
 LLVMErrorRef LLVMOrcMaterializationResponsibilityNotifyEmitted(
-    LLVMOrcMaterializationResponsibilityRef MR,
-    LLVMOrcCSymbolDependenceGroup* SymbolDepGroups, size_t NumSymbolDepGroups);
+  LLVMOrcMaterializationResponsibilityRef MR,
+  LLVMOrcCSymbolDependenceGroup* SymbolDepGroups, size_t NumSymbolDepGroups);
 
 /**
  * Attempt to claim responsibility for new definitions. This method can be
@@ -884,8 +896,8 @@ LLVMErrorRef LLVMOrcMaterializationResponsibilityNotifyEmitted(
  * callbacks, metadata)
  */
 LLVMErrorRef LLVMOrcMaterializationResponsibilityDefineMaterializing(
-    LLVMOrcMaterializationResponsibilityRef MR,
-    LLVMOrcCSymbolFlagsMapPairs Pairs, size_t NumPairs);
+  LLVMOrcMaterializationResponsibilityRef MR, LLVMOrcCSymbolFlagsMapPairs Pairs,
+  size_t NumPairs);
 
 /**
  * Notify all not-yet-emitted covered by this MaterializationResponsibility
@@ -895,7 +907,7 @@ LLVMErrorRef LLVMOrcMaterializationResponsibilityDefineMaterializing(
  * these symbols.
  */
 void LLVMOrcMaterializationResponsibilityFailMaterialization(
-    LLVMOrcMaterializationResponsibilityRef MR);
+  LLVMOrcMaterializationResponsibilityRef MR);
 
 /**
  * Transfers responsibility to the given MaterializationUnit for all
@@ -905,8 +917,7 @@ void LLVMOrcMaterializationResponsibilityFailMaterialization(
  * materializing only those).
  */
 LLVMErrorRef LLVMOrcMaterializationResponsibilityReplace(
-    LLVMOrcMaterializationResponsibilityRef MR,
-    LLVMOrcMaterializationUnitRef MU);
+  LLVMOrcMaterializationResponsibilityRef MR, LLVMOrcMaterializationUnitRef MU);
 
 /**
  * Delegates responsibility for the given symbols to the returned
@@ -917,9 +928,11 @@ LLVMErrorRef LLVMOrcMaterializationResponsibilityReplace(
  * MaterializationResponsibility.
  */
 LLVMErrorRef LLVMOrcMaterializationResponsibilityDelegate(
-    LLVMOrcMaterializationResponsibilityRef MR,
-    LLVMOrcSymbolStringPoolEntryRef* Symbols, size_t NumSymbols,
-    LLVMOrcMaterializationResponsibilityRef* Result);
+  LLVMOrcMaterializationResponsibilityRef MR,
+  LLVMOrcSymbolStringPoolEntryRef* Symbols,
+  size_t NumSymbols,
+  LLVMOrcMaterializationResponsibilityRef* Result
+);
 
 /**
  * Create a "bare" JITDylib.
@@ -931,7 +944,7 @@ LLVMErrorRef LLVMOrcMaterializationResponsibilityDelegate(
  * created JITDylib. The client is responsible for all configuration.
  */
 LLVMOrcJITDylibRef LLVMOrcExecutionSessionCreateBareJITDylib(
-    LLVMOrcExecutionSessionRef ES, const(char)* Name);
+  LLVMOrcExecutionSessionRef ES, const(char)* Name);
 
 /**
  * Create a JITDylib.
@@ -946,31 +959,30 @@ LLVMOrcJITDylibRef LLVMOrcExecutionSessionCreateBareJITDylib(
  * always return success.
  */
 LLVMErrorRef LLVMOrcExecutionSessionCreateJITDylib(
-    LLVMOrcExecutionSessionRef ES, LLVMOrcJITDylibRef* Result,
-    const(char)* Name);
+  LLVMOrcExecutionSessionRef ES, LLVMOrcJITDylibRef* Result, const(char)* Name);
 
 /**
  * Returns the JITDylib with the given name, or NULL if no such JITDylib
  * exists.
  */
 LLVMOrcJITDylibRef LLVMOrcExecutionSessionGetJITDylibByName(
-    LLVMOrcExecutionSessionRef ES, const(char)* Name);
+  LLVMOrcExecutionSessionRef ES, const(char)* Name);
 
 /**
  * Return a reference to a newly created resource tracker associated with JD.
  * The tracker is returned with an initial ref-count of 1, and must be released
  * with LLVMOrcReleaseResourceTracker when no longer needed.
  */
-LLVMOrcResourceTrackerRef
-LLVMOrcJITDylibCreateResourceTracker(LLVMOrcJITDylibRef JD);
+LLVMOrcResourceTrackerRef LLVMOrcJITDylibCreateResourceTracker(
+  LLVMOrcJITDylibRef JD);
 
 /**
  * Return a reference to the default resource tracker for the given JITDylib.
  * This operation will increase the retain count of the tracker: Clients should
  * call LLVMOrcReleaseResourceTracker when the result is no longer needed.
  */
-LLVMOrcResourceTrackerRef
-LLVMOrcJITDylibGetDefaultResourceTracker(LLVMOrcJITDylibRef JD);
+LLVMOrcResourceTrackerRef LLVMOrcJITDylibGetDefaultResourceTracker(
+  LLVMOrcJITDylibRef JD);
 
 /**
  * Add the given MaterializationUnit to the given JITDylib.
@@ -1010,10 +1022,9 @@ void LLVMOrcJITDylibAddGenerator(LLVMOrcJITDylibRef JD,
  * Dispose is the disposal function for Ctx. This argument is permitted to be
  * null (in which case the client is responsible for the lifetime of Ctx).
  */
-LLVMOrcDefinitionGeneratorRef
-LLVMOrcCreateCustomCAPIDefinitionGenerator(
-    LLVMOrcCAPIDefinitionGeneratorTryToGenerateFunction F, void* Ctx,
-    LLVMOrcDisposeCAPIDefinitionGeneratorFunction Dispose);
+LLVMOrcDefinitionGeneratorRef LLVMOrcCreateCustomCAPIDefinitionGenerator(
+  LLVMOrcCAPIDefinitionGeneratorTryToGenerateFunction F, void* Ctx,
+  LLVMOrcDisposeCAPIDefinitionGeneratorFunction Dispose);
 
 /**
  * Continue a lookup that was suspended in a generator (see
@@ -1041,8 +1052,8 @@ void LLVMOrcLookupStateContinueLookup(LLVMOrcLookupStateRef S,
  * the global prefix if present.
  */
 LLVMErrorRef LLVMOrcCreateDynamicLibrarySearchGeneratorForProcess(
-    LLVMOrcDefinitionGeneratorRef* Result, char GlobalPrefx,
-    LLVMOrcSymbolPredicate Filter, void* FilterCtx);
+  LLVMOrcDefinitionGeneratorRef* Result, char GlobalPrefx,
+  LLVMOrcSymbolPredicate Filter, void* FilterCtx);
 
 /**
  * Get a LLVMOrcCreateDynamicLibararySearchGeneratorForPath that will reflect
@@ -1066,8 +1077,8 @@ LLVMErrorRef LLVMOrcCreateDynamicLibrarySearchGeneratorForProcess(
  * 
  */
 LLVMErrorRef LLVMOrcCreateDynamicLibrarySearchGeneratorForPath(
-    LLVMOrcDefinitionGeneratorRef* Result, const(char)* FileName,
-    char GlobalPrefix, LLVMOrcSymbolPredicate Filter, void* FilterCtx);
+  LLVMOrcDefinitionGeneratorRef* Result, const(char)* FileName,
+  char GlobalPrefix, LLVMOrcSymbolPredicate Filter, void* FilterCtx);
 
 /**
  * Get a LLVMOrcCreateStaticLibrarySearchGeneratorForPath that will reflect
@@ -1083,8 +1094,8 @@ LLVMErrorRef LLVMOrcCreateDynamicLibrarySearchGeneratorForPath(
  *
  */
 LLVMErrorRef LLVMOrcCreateStaticLibrarySearchGeneratorForPath(
-    LLVMOrcDefinitionGeneratorRef* Result, LLVMOrcObjectLayerRef ObjLayer,
-    const(char)* FileName);
+  LLVMOrcDefinitionGeneratorRef* Result, LLVMOrcObjectLayerRef ObjLayer,
+  const(char)* FileName);
 
 /**
  * Create a ThreadSafeContextRef containing a new LLVMContext.
@@ -1111,14 +1122,13 @@ LLVMOrcThreadSafeContextRef LLVMOrcCreateNewThreadSafeContext();
  * ThreadSafeModules) will keep the underlying data alive as long as it is
  * needed.
  */
-LLVMOrcThreadSafeContextRef
-LLVMOrcCreateNewThreadSafeContextFromLLVMContext(LLVMContextRef Ctx);
+LLVMOrcThreadSafeContextRef LLVMOrcCreateNewThreadSafeContextFromLLVMContext(
+  LLVMContextRef Ctx);
 
 /**
  * Dispose of a ThreadSafeContext.
  */
-void
-LLVMOrcDisposeThreadSafeContext(LLVMOrcThreadSafeContextRef TSCtx);
+void LLVMOrcDisposeThreadSafeContext(LLVMOrcThreadSafeContextRef TSCtx);
 
 /**
  * Apply the given function to the LLVMContext contained in this
@@ -1133,8 +1143,8 @@ LLVMOrcDisposeThreadSafeContext(LLVMOrcThreadSafeContextRef TSCtx);
  * function returns.
  */
 LLVMErrorRef LLVMOrcThreadSafeContextWithContextDo(
-    LLVMOrcThreadSafeContextRef TSCtx, LLVMOrcGenericContextOperationFunction F,
-    void* Ctx);
+  LLVMOrcThreadSafeContextRef TSCtx, LLVMOrcGenericContextOperationFunction F,
+  void* Ctx);
 
 /**
  * Create a ThreadSafeModule wrapper around the given LLVM module. This takes
@@ -1147,7 +1157,7 @@ LLVMErrorRef LLVMOrcThreadSafeContextWithContextDo(
  * should call LLVMOrcDisposeThreadSafeModule to dispose of it.
  */
 LLVMOrcThreadSafeModuleRef LLVMOrcCreateNewThreadSafeModule(
-    LLVMModuleRef M, LLVMOrcThreadSafeContextRef TSCtx);
+  LLVMModuleRef M, LLVMOrcThreadSafeContextRef TSCtx);
 
 /**
  * Dispose of a ThreadSafeModule. This should only be called if ownership has
@@ -1160,8 +1170,8 @@ void LLVMOrcDisposeThreadSafeModule(LLVMOrcThreadSafeModuleRef TSM);
  * Apply the given function to the module contained in this ThreadSafeModule.
  */
 LLVMErrorRef LLVMOrcThreadSafeModuleWithModuleDo(
-    LLVMOrcThreadSafeModuleRef TSM, LLVMOrcGenericIRModuleOperationFunction F,
-    void* Ctx);
+  LLVMOrcThreadSafeModuleRef TSM, LLVMOrcGenericIRModuleOperationFunction F,
+  void* Ctx);
 
 /**
  * Create a JITTargetMachineBuilder by detecting the host.
@@ -1172,7 +1182,7 @@ LLVMErrorRef LLVMOrcThreadSafeModuleWithModuleDo(
  * LLVMOrcDisposeJITTargetMachineBuilder.
  */
 LLVMErrorRef LLVMOrcJITTargetMachineBuilderDetectHost(
-    LLVMOrcJITTargetMachineBuilderRef* Result);
+  LLVMOrcJITTargetMachineBuilderRef* Result);
 
 /**
  * Create a JITTargetMachineBuilder from the given TargetMachine template.
@@ -1184,13 +1194,14 @@ LLVMErrorRef LLVMOrcJITTargetMachineBuilderDetectHost(
  * LLVMOrcDisposeJITTargetMachineBuilder.
  */
 LLVMOrcJITTargetMachineBuilderRef
-LLVMOrcJITTargetMachineBuilderCreateFromTargetMachine(LLVMTargetMachineRef TM);
+  LLVMOrcJITTargetMachineBuilderCreateFromTargetMachine(
+    LLVMTargetMachineRef TM);
 
 /**
  * Dispose of a JITTargetMachineBuilder.
  */
-void
-LLVMOrcDisposeJITTargetMachineBuilder(LLVMOrcJITTargetMachineBuilderRef JTMB);
+void LLVMOrcDisposeJITTargetMachineBuilder(
+  LLVMOrcJITTargetMachineBuilderRef JTMB);
 
 /**
  * Returns the target triple for the given JITTargetMachineBuilder as a string.
@@ -1199,14 +1210,14 @@ LLVMOrcDisposeJITTargetMachineBuilder(LLVMOrcJITTargetMachineBuilderRef JTMB);
  * LLVMDisposeMessage
  */
 char* LLVMOrcJITTargetMachineBuilderGetTargetTriple(
-    LLVMOrcJITTargetMachineBuilderRef JTMB);
+  LLVMOrcJITTargetMachineBuilderRef JTMB);
 
 /**
  * Sets the target triple for the given JITTargetMachineBuilder to the given
  * string.
  */
 void LLVMOrcJITTargetMachineBuilderSetTargetTriple(
-    LLVMOrcJITTargetMachineBuilderRef JTMB, const(char)* TargetTriple);
+  LLVMOrcJITTargetMachineBuilderRef JTMB, const(char)* TargetTriple);
 
 /**
  * Add an object to an ObjectLayer to the given JITDylib.
@@ -1220,8 +1231,8 @@ void LLVMOrcJITTargetMachineBuilderSetTargetTriple(
  * JITDylib's default ResourceTracker.
  */
 LLVMErrorRef LLVMOrcObjectLayerAddObjectFile(
-    LLVMOrcObjectLayerRef ObjLayer, LLVMOrcJITDylibRef JD,
-    LLVMMemoryBufferRef ObjBuffer);
+  LLVMOrcObjectLayerRef ObjLayer, LLVMOrcJITDylibRef JD,
+  LLVMMemoryBufferRef ObjBuffer);
 
 /**
  * Add an object to an ObjectLayer using the given ResourceTracker.
@@ -1235,8 +1246,8 @@ LLVMErrorRef LLVMOrcObjectLayerAddObjectFile(
  * ResourceTracker RT.
  */
 LLVMErrorRef LLVMOrcObjectLayerAddObjectFileWithRT(
-    LLVMOrcObjectLayerRef ObjLayer, LLVMOrcResourceTrackerRef RT,
-    LLVMMemoryBufferRef ObjBuffer);
+  LLVMOrcObjectLayerRef ObjLayer, LLVMOrcResourceTrackerRef RT,
+  LLVMMemoryBufferRef ObjBuffer);
 
 /**
  * Emit an object buffer to an ObjectLayer.
@@ -1244,35 +1255,33 @@ LLVMErrorRef LLVMOrcObjectLayerAddObjectFileWithRT(
  * Ownership of the responsibility object and object buffer pass to this
  * function. The client is not responsible for cleanup.
  */
-void
-LLVMOrcObjectLayerEmit(LLVMOrcObjectLayerRef ObjLayer,
-                       LLVMOrcMaterializationResponsibilityRef R,
-                       LLVMMemoryBufferRef ObjBuffer);
+void LLVMOrcObjectLayerEmit(
+  LLVMOrcObjectLayerRef ObjLayer, LLVMOrcMaterializationResponsibilityRef R,
+  LLVMMemoryBufferRef ObjBuffer);
 
 /**
  * Dispose of an ObjectLayer.
  */
 void LLVMOrcDisposeObjectLayer(LLVMOrcObjectLayerRef ObjLayer);
 
-void
-LLVMOrcIRTransformLayerEmit(LLVMOrcIRTransformLayerRef IRTransformLayer,
-                            LLVMOrcMaterializationResponsibilityRef MR,
-                            LLVMOrcThreadSafeModuleRef TSM);
+void LLVMOrcIRTransformLayerEmit(
+  LLVMOrcIRTransformLayerRef IRTransformLayer,
+  LLVMOrcMaterializationResponsibilityRef MR, LLVMOrcThreadSafeModuleRef TSM);
 
 /**
  * Set the transform function of the provided transform layer, passing through a
  * pointer to user provided context.
  */
 void LLVMOrcIRTransformLayerSetTransform(
-    LLVMOrcIRTransformLayerRef IRTransformLayer,
-    LLVMOrcIRTransformLayerTransformFunction TransformFunction, void* Ctx);
+  LLVMOrcIRTransformLayerRef IRTransformLayer,
+  LLVMOrcIRTransformLayerTransformFunction TransformFunction, void* Ctx);
 
 /**
  * Set the transform function on an LLVMOrcObjectTransformLayer.
  */
 void LLVMOrcObjectTransformLayerSetTransform(
-    LLVMOrcObjectTransformLayerRef ObjTransformLayer,
-    LLVMOrcObjectTransformLayerTransformFunction TransformFunction, void* Ctx);
+  LLVMOrcObjectTransformLayerRef ObjTransformLayer,
+  LLVMOrcObjectTransformLayerTransformFunction TransformFunction, void* Ctx);
 
 /**
  * Create a LocalIndirectStubsManager from the given target triple.
@@ -1280,25 +1289,26 @@ void LLVMOrcObjectTransformLayerSetTransform(
  * The resulting IndirectStubsManager is owned by the client
  * and must be disposed of by calling LLVMOrcDisposeDisposeIndirectStubsManager.
  */
-LLVMOrcIndirectStubsManagerRef
-LLVMOrcCreateLocalIndirectStubsManager(const(char)* TargetTriple);
+LLVMOrcIndirectStubsManagerRef LLVMOrcCreateLocalIndirectStubsManager(
+  const(char)* TargetTriple);
 
 /**
  * Dispose of an IndirectStubsManager.
  */
-void
-LLVMOrcDisposeIndirectStubsManager(LLVMOrcIndirectStubsManagerRef ISM);
+void LLVMOrcDisposeIndirectStubsManager(LLVMOrcIndirectStubsManagerRef ISM);
 
 LLVMErrorRef LLVMOrcCreateLocalLazyCallThroughManager(
-    const(char)* TargetTriple, LLVMOrcExecutionSessionRef ES,
-    LLVMOrcJITTargetAddress ErrorHandlerAddr,
-    LLVMOrcLazyCallThroughManagerRef* LCTM);
+  const(char)* TargetTriple,
+  LLVMOrcExecutionSessionRef ES,
+  LLVMOrcJITTargetAddress ErrorHandlerAddr,
+  LLVMOrcLazyCallThroughManagerRef* LCTM
+);
 
 /**
  * Dispose of an LazyCallThroughManager.
  */
-void
-LLVMOrcDisposeLazyCallThroughManager(LLVMOrcLazyCallThroughManagerRef LCTM);
+void LLVMOrcDisposeLazyCallThroughManager(
+  LLVMOrcLazyCallThroughManagerRef LCTM);
 
 /**
  * Create a DumpObjects instance.
@@ -1314,8 +1324,8 @@ LLVMOrcDisposeLazyCallThroughManager(LLVMOrcLazyCallThroughManagerRef LCTM);
  * <ident>.2.o, <ident>.3.o, and so on). IdentifierOverride should not contain
  * an extension, as a .o suffix will be added by DumpObjects.
  */
-LLVMOrcDumpObjectsRef
-LLVMOrcCreateDumpObjects(const(char)* DumpDir, const(char)* IdentifierOverride);
+LLVMOrcDumpObjectsRef LLVMOrcCreateDumpObjects(const(char)* DumpDir,
+                                               const(char)* IdentifierOverride);
 
 /**
  * Dispose of a DumpObjects instance.
@@ -1325,8 +1335,8 @@ void LLVMOrcDisposeDumpObjects(LLVMOrcDumpObjectsRef DumpObjects);
 /**
  * Dump the contents of the given MemoryBuffer.
  */
-LLVMErrorRef LLVMOrcDumpObjects_CallOperator(
-    LLVMOrcDumpObjectsRef DumpObjects, LLVMMemoryBufferRef* ObjBuffer);
+LLVMErrorRef LLVMOrcDumpObjects_CallOperator(LLVMOrcDumpObjectsRef DumpObjects,
+                                             LLVMMemoryBufferRef* ObjBuffer);
 
 /**
  * @}
