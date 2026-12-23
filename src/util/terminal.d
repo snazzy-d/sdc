@@ -9,7 +9,10 @@ version(Windows) {
 }
 
 void outputCaretDiagnostics(FullLocation location, string fixHint) {
-	import std.stdio;
+	writeCaretDiagnostics(stderr, location, fixHint);
+}
+
+void writeCaretDiagnostics(File output, FullLocation location, string fixHint) {
 	auto source = location.getSource();
 	auto content = source.getContent();
 
@@ -30,11 +33,11 @@ void outputCaretDiagnostics(FullLocation location, string fixHint) {
 	uint column = first - current;
 	assert(column == startp.getColumn());
 
-	stderr.write(location.isMixin() ? "mixin" : source.getFileName().toString(),
+	output.write(location.isMixin() ? "mixin" : source.getFileName().toString(),
 	             ":", nline + 1, ":", column, ":");
 
-	stderr.writeColouredText(ConsoleColour.Red, " error: ");
-	stderr.writeColouredText(ConsoleColour.White, fixHint, "\n");
+	output.writeColouredText(ConsoleColour.Red, " error: ");
+	output.writeColouredText(ConsoleColour.White, fixHint, "\n");
 
 	uint last = location.getStopOffset();
 	if (last > content.length) {
@@ -74,12 +77,13 @@ void outputCaretDiagnostics(FullLocation location, string fixHint) {
 			underline[i] = '~';
 		}
 
-		stderr.writeln(line);
-		stderr.writeColouredText(ConsoleColour.Green, underline, "\n");
+		output.writeln(line);
+		output.writeColouredText(ConsoleColour.Green, underline, "\n");
 	}
 
 	if (location.isMixin()) {
-		outputCaretDiagnostics(source.getImportLocation(), "mixed in at");
+		writeCaretDiagnostics(output, source.getImportLocation(),
+		                      "mixed in at");
 	}
 }
 
