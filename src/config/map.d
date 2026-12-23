@@ -94,7 +94,8 @@ private:
 	@property
 	ulong[2] tagBytes() const {
 		import source.swar.util;
-		return [read!ulong(tags[0 .. 8]), read!ulong(tags.ptr[7 .. 15])];
+		return [unalignedLoad!ulong(tags[0 .. 8]),
+		        unalignedLoad!ulong(tags.ptr[7 .. 15])];
 	}
 
 	void clear() {
