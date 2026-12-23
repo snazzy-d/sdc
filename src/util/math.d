@@ -6,6 +6,26 @@ bool isPow2(T)(T x) if (isIntegral!T) {
 	return (x & (x - 1)) == 0;
 }
 
+bool isAligned(T)(T x, size_t alignment) if (isIntegral!T)
+		in(alignment != 0 && isPow2(alignment)) {
+	return (x & (alignment - 1)) == 0;
+}
+
+bool isAligned(const void* ptr, size_t alignment) {
+	return isAligned(cast(size_t) ptr, alignment);
+}
+
+unittest {
+	foreach (i; 0 .. 6) {
+		auto a = size_t(1) << i;
+		foreach (x; 0 .. 128) {
+			auto aligned = x % a == 0;
+			assert(isAligned(x, a) == aligned);
+			assert(isAligned(cast(void*) x, a) == aligned);
+		}
+	}
+}
+
 Signed!T maybeNegate(T)(T value, bool neg) {
 	return (value - neg) ^ -neg;
 }
