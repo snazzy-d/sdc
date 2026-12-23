@@ -18,7 +18,7 @@ bool canSkipOverComment(uint N)(string s, ref uint state) {
 	import std.meta;
 	alias T = AliasSeq!(ushort, uint, ulong)[N / 4];
 
-	import source.swar.util;
+	import util.swar;
 	auto v = read!T(s);
 
 	enum T Mask = 0x8080808080808080 & T.max;
@@ -177,7 +177,7 @@ bool canSkipOverNestedComment(uint N)(string s, ref uint state1,
 	import std.meta;
 	alias T = AliasSeq!(ushort, uint, ulong)[N / 4];
 
-	import source.swar.util;
+	import util.swar;
 	auto v = read!T(s);
 
 	enum T Mask = 0x8080808080808080 & T.max;

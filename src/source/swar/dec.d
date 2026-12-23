@@ -4,7 +4,7 @@ module source.swar.dec;
  * Check we have enough digits in front of us to use SWAR.
  */
 bool startsWith8DecDigits(string s, ref ulong state) {
-	import source.swar.util;
+	import util.swar;
 	auto v = read!ulong(s);
 
 	// Set the high bit if the character isn't between '0' and '9'.
@@ -87,7 +87,7 @@ unittest {
  * Archive: https://archive.ph/of2xZ
  */
 private auto loadBuffer(T)(string s) in(s.length >= T.sizeof) {
-	import source.swar.util;
+	import util.swar;
 	auto v = unalignedLoad!T(s);
 
 	/**
@@ -173,7 +173,7 @@ unittest {
 
 uint decodeDecDigits(string s, uint count)
 		in(count < 8 && count > 0 && s.length >= count) {
-	import source.swar.util;
+	import util.swar;
 	auto v = read!ulong(s);
 
 	v <<= (64 - 8 * count);

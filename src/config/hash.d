@@ -76,7 +76,7 @@ struct Hasher {
 		while (s.length >= 8) {
 			mix(0x87c37b91114253d5);
 
-			import source.swar.util;
+			import util.swar;
 			state += read!ulong(s);
 
 			s = s[8 .. $];
@@ -84,7 +84,7 @@ struct Hasher {
 
 		mix(0x1b87359352dce729);
 
-		import source.swar.util;
+		import util.swar;
 		state += read!ulong(s);
 		return state;
 	}

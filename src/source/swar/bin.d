@@ -4,7 +4,7 @@ module source.swar.bin;
  * Check we have enough digits in front of us to use SWAR.
  */
 bool startsWith8BinDigits(string s, ref ulong state) {
-	import source.swar.util;
+	import util.swar;
 	auto v = read!ulong(s);
 
 	// If the input is valid, make it all '1's.
@@ -84,7 +84,7 @@ private ubyte computeValue(ulong v) {
 }
 
 ubyte decodeBinDigits(string s) in(s.length >= 8) {
-	import source.swar.util;
+	import util.swar;
 	auto v = unalignedLoad!ulong(s);
 	return computeValue(v);
 }
@@ -101,7 +101,7 @@ unittest {
 }
 
 ubyte decodeBinDigits(string s, uint count) in(count < 8 && s.length >= count) {
-	import source.swar.util;
+	import util.swar;
 	auto v = read!ulong(s);
 
 	return computeValue(v) >> (8 - count);

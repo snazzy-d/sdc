@@ -1,4 +1,4 @@
-module source.swar.util;
+module util.swar;
 
 auto unalignedLoad(T)(string s) in(s.length >= T.sizeof) {
 	return *(cast(T*) s.ptr);

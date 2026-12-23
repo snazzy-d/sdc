@@ -77,7 +77,7 @@ public:
 			return _base | (ulong(_prefix) << 32);
 		}
 
-		import source.swar.util;
+		import util.swar;
 		return unalignedLoad!ulong(name.toString(context));
 	}
 }

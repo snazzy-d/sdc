@@ -5,7 +5,7 @@ module source.swar.newline;
  * searching for the end of line.
  */
 bool canSkipOver8CharsInLine(string s, ref ulong state) {
-	import source.swar.util;
+	import util.swar;
 	auto v = read!ulong(s);
 
 	if (s.length < 8) {

@@ -18,7 +18,7 @@ uint getDigitCount(ulong state)
 }
 
 private bool startsWithHexDigits(T)(string s, ref T state) {
-	import source.swar.util;
+	import util.swar;
 	auto v = read!T(s);
 
 	// Set the high bit if the character isn't between '0' and '9'.
@@ -148,7 +148,7 @@ private auto computeValue(T)(T v) {
 }
 
 private auto loadBuffer(T)(string s) in(s.length >= T.sizeof) {
-	import source.swar.util;
+	import util.swar;
 	auto v = unalignedLoad!T(s);
 	return computeValue(v);
 }
@@ -256,7 +256,7 @@ unittest {
 
 uint decodeHexDigits(string s, uint count)
 		in(count < 8 && count > 0 && s.length >= count) {
-	import source.swar.util;
+	import util.swar;
 	auto v = read!ulong(s);
 
 	v <<= (64 - 8 * count);
