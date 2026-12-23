@@ -582,10 +582,9 @@ private:
 		auto lgC = getLgBucketCount(length);
 
 		import core.memory;
-		auto ptr = cast(Impl*) GC.malloc(
-			Impl.sizeof + ((Bucket.sizeof + 2 * 14 * Value.sizeof) << lgC),
-			GC.BlkAttr.APPENDABLE
-		);
+		auto ptr = cast(Impl*) GC
+			.malloc(Impl.sizeof + ((Bucket.sizeof + 12 * Entry.sizeof) << lgC),
+			        GC.BlkAttr.APPENDABLE);
 
 		ptr.tag = Descriptor(Tag, length);
 		ptr.lgBucketCount = lgC;
