@@ -15,6 +15,7 @@ include src/libd-llvm.mak
 include src/libutil.mak
 include src/libsource.mak
 include src/libconfig.mak
+include src/libcontainer.mak
 
 include platform/platform.mak
 include sdlib/sdmd.mak

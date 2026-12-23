@@ -37,6 +37,13 @@
 			}
 		},
 		{
+			"name": "container",
+			"targetType": "library",
+			"targetPath": "lib",
+			"targetName": "container",
+			"sourcePaths": ["src/container/"]
+		},
+		{
 			"name": "source",
 			"targetType": "library",
 			"targetPath": "lib",
