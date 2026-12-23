@@ -96,13 +96,19 @@ public:
 		}
 	}
 
-	bool opEqual(const ref RuleValues rhs) const {
+	bool opEquals(const ref RuleValues rhs) const {
 		const d = isDirect();
 		if (rhs.isDirect() != d) {
 			return false;
 		}
 
 		return d ? direct == rhs.direct : indirect == rhs.indirect;
+	}
+
+	// Solve states hold rule values, and RedBlackTree requires their hash to be
+	// @safe and nothrow.
+	size_t toHash() const @trusted nothrow {
+		return (direct[0] & 0x01) ? hashOf(direct) : hashOf(uptr[0 .. ulength]);
 	}
 
 	int opCmp(const ref RuleValues rhs) const {
@@ -207,6 +213,27 @@ unittest {
 	assert(r0 < r2);
 	assert(r1 != r2);
 	assert(r1 < r2);
+
+	auto r3 = r2.clone();
+	assert(r2 == r3);
+
+	r3[500] = true;
+	assert(r2 != r3);
+
+	r2[500] = true;
+	assert(r2 == r3);
+}
+
+unittest {
+	uint[RuleValues] aa;
+	auto direct = RuleValues(1, 10);
+	auto indirect = RuleValues(1, 1000);
+	aa[direct] = 1;
+	aa[indirect] = 2;
+
+	assert(*(direct.clone() in aa) == 1);
+	assert(*(indirect.clone() in aa) == 2);
+	assert(indirect.withFrozenSplit(500) !in aa);
 }
 
 unittest {
