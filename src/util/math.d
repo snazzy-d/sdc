@@ -81,29 +81,32 @@ version(LDC) {
 // See: https://forum.dlang.org/post/zsaghidvbsdwqthadphx@forum.dlang.org
 ulong mulhi()(ulong a, ulong b) {
 	version(LDC) {
-		return __ir!(`
-			%a = zext i64 %0 to i128
-			%b = zext i64 %1 to i128
-			%r = mul i128 %a, %b
-			%r2 = lshr i128 %r, 64
-			%r3 = trunc i128 %r2 to i64
-			ret i64 %r3`, ulong)(a, b);
-	} else {
-		// (a0 << 32 + a1)(b0 << 32 + b1) = a0b0 << 64 + (a0b1 + a1b0) << 32 + a1b1
-		auto a0 = a >> 32;
-		auto a1 = a & uint.max;
-
-		auto b0 = b >> 32;
-		auto b1 = b & uint.max;
-
-		auto a0b0 = a0 * b0;
-		auto a0b1 = a0 * b1;
-		auto a1b0 = a1 * b0;
-		auto a1b1 = a1 * b1;
-
-		auto lo = (a1b1 >> 32) + (a0b1 & uint.max) + (a1b0 & uint.max);
-		return a0b0 + (a0b1 >> 32) + (a1b0 >> 32) + (lo >> 32);
+		// Inline IR cannot be evaluated at compile time.
+		if (!__ctfe) {
+			return __ir!(`
+				%a = zext i64 %0 to i128
+				%b = zext i64 %1 to i128
+				%r = mul i128 %a, %b
+				%r2 = lshr i128 %r, 64
+				%r3 = trunc i128 %r2 to i64
+				ret i64 %r3`, ulong)(a, b);
+		}
 	}
+
+	// (a0 << 32 + a1)(b0 << 32 + b1) = a0b0 << 64 + (a0b1 + a1b0) << 32 + a1b1
+	auto a0 = a >> 32;
+	auto a1 = a & uint.max;
+
+	auto b0 = b >> 32;
+	auto b1 = b & uint.max;
+
+	auto a0b0 = a0 * b0;
+	auto a0b1 = a0 * b1;
+	auto a1b0 = a1 * b0;
+	auto a1b1 = a1 * b1;
+
+	auto lo = (a1b1 >> 32) + (a0b1 & uint.max) + (a1b0 & uint.max);
+	return a0b0 + (a0b1 >> 32) + (a1b0 >> 32) + (lo >> 32);
 }
 
 unittest {
@@ -114,4 +117,7 @@ unittest {
 	assert(mulhi(0xcecb8f27f4200f3a, 0x9e74d1b791e07e48) == 0x7fffffffffffffff);
 	assert(mulhi(0x7fffffffffffffff, 0x7fffffffffffffff) == 0x3fffffffffffffff);
 	assert(mulhi(0xffffffffffffffff, 0xffffffffffffffff) == 0xfffffffffffffffe);
+
+	static assert(
+		mulhi(0xcde6fd5e09abcf26, 0x0b6dfb9c0f956447) == 0x0931629beb2ac9c8);
 }
