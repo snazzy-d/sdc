@@ -86,7 +86,6 @@ private:
 	ubyte[14] tags;
 	enum EmptyTag = 0x80;
 
-	ubyte control;
 	ubyte overflow;
 
 	uint[14] indices;
@@ -100,7 +99,6 @@ private:
 
 	void clear() {
 		tags[] = EmptyTag;
-		control = 0;
 		overflow = 0;
 	}
 
