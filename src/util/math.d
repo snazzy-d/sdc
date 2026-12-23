@@ -20,8 +20,13 @@ unittest {
 }
 
 uint countLeadingZeros(T)(T x) if (isIntegral!T) in(x != 0) {
-	import core.bitop;
-	return (8 * T.sizeof - 1 - bsr(x)) & uint.max;
+	version(LDC) {
+		import ldc.intrinsics;
+		return llvm_ctlz(x, true) & uint.max;
+	} else {
+		import core.bitop;
+		return (8 * T.sizeof - 1 - bsr(x)) & uint.max;
+	}
 }
 
 unittest {

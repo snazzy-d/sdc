@@ -550,21 +550,6 @@ private:
 	}
 
 	static allocateWithLength(uint length) {
-		static uint countLeadingZeros(ulong x) {
-			version(LDC) {
-				import ldc.intrinsics;
-				return llvm_ctlz(x, false) & uint.max;
-			} else {
-				foreach (uint i; 0 .. 8 * ulong.sizeof) {
-					if (x & (long.min >> i)) {
-						return i;
-					}
-				}
-
-				return 8 * ulong.sizeof;
-			}
-		}
-
 		static uint lg2Ceil(ulong x) in(x > 1) {
 			enum uint S = 8 * ulong.sizeof;
 			return S - countLeadingZeros(x - 1);
