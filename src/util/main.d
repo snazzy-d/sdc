@@ -33,7 +33,7 @@ int runMain(alias run)(string[] args) {
 		return 1;
 	} catch (CompileException e) {
 		import util.terminal;
-		outputCaretDiagnostics(e.getFullLocation(context), e.msg);
+		outputCaretDiagnostics(context, e.location, e.msg);
 
 		// Rethrow in debug, so we have the stack trace.
 		if (dbg) {

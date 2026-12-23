@@ -2,21 +2,25 @@ module util.terminal;
 
 import std.stdio;
 
+import source.context;
 import source.location;
 
 version(Windows) {
 	import core.sys.windows.windows;
 }
 
-void outputCaretDiagnostics(FullLocation location, string fixHint) {
-	writeCaretDiagnostics(stderr, location, fixHint);
+void outputCaretDiagnostics(Context context, Location location,
+                            string fixHint) {
+	writeCaretDiagnostics(stderr, context, location, fixHint);
 }
 
-void writeCaretDiagnostics(File output, FullLocation location, string fixHint) {
-	auto source = location.getSource();
+void writeCaretDiagnostics(File output, Context context, Location location,
+                           string fixHint) {
+	auto floc = location.getFullLocation(context);
+	auto source = floc.getSource();
 	auto content = source.getContent();
 
-	auto first = location.getStartOffset();
+	auto first = floc.getStartOffset();
 	if (first >= content.length) {
 		/**
 		 * This typically happens when the input ends unexpectedly.
@@ -39,7 +43,7 @@ void writeCaretDiagnostics(File output, FullLocation location, string fixHint) {
 	output.writeColouredText(ConsoleColour.Red, " error: ");
 	output.writeColouredText(ConsoleColour.White, fixHint, "\n");
 
-	uint last = location.getStopOffset();
+	uint last = floc.getStopOffset();
 	if (last > content.length) {
 		/**
 		 * FIXME: I'm pretty sure we should consider this happening a bug.
@@ -82,7 +86,7 @@ void writeCaretDiagnostics(File output, FullLocation location, string fixHint) {
 	}
 
 	if (location.isMixin()) {
-		writeCaretDiagnostics(output, source.getImportLocation(),
+		writeCaretDiagnostics(output, context, source.getImportLocation(),
 		                      "mixed in at");
 	}
 }

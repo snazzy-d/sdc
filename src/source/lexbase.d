@@ -122,10 +122,7 @@ mixin template LexBaseImpl(Token, alias BaseMap, alias KeywordMap,
 		// Exprerience the token deluge !
 		if (t.type != TokenType.End) {
 			import util.terminal, std.conv;
-			outputCaretDiagnostics(
-				t.location.getFullLocation(context),
-				to!string(t.type),
-			);
+			outputCaretDiagnostics(context, t.location, to!string(t.type));
 		}
 		// +/
 	}
