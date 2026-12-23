@@ -71,14 +71,25 @@ struct Probe {
  */
 struct Bucket {
 private:
+	/**
+	 * Tags are bitfields containing the following elements:
+	 *  - e: Set if the slot is empty.
+	 *  - h: 7 bits of the hash if the slot is used, 0 otherwise.
+	 *
+	 * 7      0
+	 * ehhhhhhh
+	 *
+	 * Empty slots therefore have the tag EmptyTag. With SWAR, isolating e in
+	 * a word of tags gives the empty slots. Lookups never match them, as e is
+	 * unset in the tags they look for.
+	 */
 	ubyte[14] tags;
+	enum EmptyTag = 0x80;
 
 	ubyte control;
 	ubyte overflow;
 
 	uint[14] indices;
-
-	enum EmptyTag = 0x80;
 
 	@property
 	ulong[2] tagBytes() const {
