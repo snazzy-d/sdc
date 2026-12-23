@@ -23,6 +23,7 @@
 			"targetName": "format",
 			"sourcePaths": ["src/format/"],
 			"dependencies": {
+				"sdc:container": { "version": "*" },
 				"sdc:source": { "version": "*" }
 			}
 		},

@@ -11,7 +11,7 @@ obj/format.o: $(LIBSDFMT_SRC)
 $(LIBSDFMT): obj/format.o
 	ar rcs "$@" $^
 
-$(SDFMT): obj/driver/sdfmt.o $(LIBSDFMT) $(LIBCONFIG) $(LIBSOURCE) $(LIBUTIL)
+$(SDFMT): obj/driver/sdfmt.o $(LIBSDFMT) $(LIBCONTAINER) $(LIBCONFIG) $(LIBSOURCE) $(LIBUTIL)
 	@mkdir -p bin
 	$(DMD) -of"$@" $+ $(DFLAGS) $(addprefix -Xcc=,$(LDFLAGS))
 

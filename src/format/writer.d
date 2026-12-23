@@ -3,10 +3,12 @@ module format.writer;
 import format.chunk;
 import format.config;
 
+import container.map;
+
 import std.container.rbtree;
 
 string write(Chunk[] chunks, Config config) {
-	auto context = Context(config, null);
+	auto context = Context(config);
 	auto w = BlockWriter(BlockSpecifier(chunks, LinePrefix(0, 0)), &context);
 	w.write();
 
@@ -30,7 +32,7 @@ struct FormatResult {
 
 struct Context {
 	Config config;
-	FormatResult[BlockSpecifier] cache;
+	Map!(BlockSpecifier, FormatResult) cache;
 }
 
 struct LinePrefix {
@@ -264,7 +266,7 @@ struct LineWriter {
 		}
 
 		import format.rulevalues;
-		Continuation[RuleValues] pausedExpansions;
+		Map!(RuleValues, Continuation) pausedExpansions;
 
 		// Once we have a solution that fits, or no more things
 		// to try, then we are done.
@@ -354,7 +356,7 @@ struct LineWriter {
 
 struct CheckPoints {
 	LineWriter* lineWriter;
-	SolveState[ulong][] paths;
+	Map!(ulong, SolveState)[] paths;
 
 	this(LineWriter* lineWriter) {
 		this.lineWriter = lineWriter;
