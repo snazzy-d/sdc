@@ -32,7 +32,9 @@ cd "$SCRIPTDIR"
 ROOTDIR=$(git rev-parse --show-toplevel)
 cd "$ROOTDIR"
 
-FILES=$(git diff --name-only --diff-filter=d "$(git merge-base master HEAD^)" | grep -e "\.d$" || true)
+# Generated code matches its source material, it is not formatted.
+FILES=$(git diff --name-only --diff-filter=d "$(git merge-base master HEAD^)" \
+	| grep -e "\.d$" | grep -v -e "^import/" -e "^test/translator/" || true)
 TOTAL=$(echo "${FILES}" | wc -w)
 
 if [[ "$TOTAL" == 0 ]]; then
