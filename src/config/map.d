@@ -63,14 +63,18 @@ struct Probe {
 }
 
 /**
- * NB: Using a size of 12 would make this struct
- * the size of one cache line. There is probably
- * a win here in some circumstances, but that seem
- * unlikely that it does in this context. The prefix
- * prevents this to be aligned on cache lines anyways.
+ * Buckets have 12 slots, so they are 64 bytes, the size of a cache line.
  */
 struct Bucket {
+	/**
+	 * Tables index at most Capacity entries per bucket, the most before
+	 * misses get significantly longer.
+	 */
+	enum Capacity = 10;
+
 private:
+	enum Slots = 12;
+
 	/**
 	 * Tags are bitfields containing the following elements:
 	 *  - e: Set if the slot is empty.
@@ -83,18 +87,25 @@ private:
 	 * a word of tags gives the empty slots. Lookups never match them, as e is
 	 * unset in the tags they look for.
 	 */
-	ubyte[14] tags;
+	ubyte[Slots] tags;
 	enum EmptyTag = 0x80;
 
 	ubyte overflow;
 
-	uint[14] indices;
+	uint[Slots] indices;
+
+	/**
+	 * The tags are read as two words, of the first 8 slots and of the others.
+	 * MSBs0 and MSBs1 mask the bytes of each word which are tags.
+	 */
+	enum MSBs0 = 0x8080808080808080;
+	enum MSBs1 = MSBs0 >> 8 * (16 - Slots);
 
 	@property
 	ulong[2] tagBytes() const {
 		import source.swar.util;
 		return [unalignedLoad!ulong(tags[0 .. 8]),
-		        unalignedLoad!ulong(tags.ptr[7 .. 15])];
+		        unalignedLoad!ulong(tags.ptr[8 .. 16])];
 	}
 
 	void clear() {
@@ -108,11 +119,11 @@ public:
 		uint bits;
 
 		static fromBits(ulong t0, ulong t1) {
-			enum Dispatch = 0x0002040810204080;
+			enum Dispatch = 0x0002040810204081;
 			uint r0 = (t0 * Dispatch) >> 56;
 			uint r1 = (t1 * Dispatch) >> 56;
 
-			return Range(r0 | (r1 << 7));
+			return Range(r0 | (r1 << 8));
 		}
 
 	public:
@@ -134,7 +145,7 @@ public:
 	}
 
 	auto match(hash_t h) const {
-		enum LSBs = 0x0001010101010101;
+		enum LSBs = 0x0101010101010101;
 		auto v = HTag(h) * LSBs;
 		auto t0 = tagBytes[0] ^ v;
 		auto t1 = tagBytes[1] ^ v;
@@ -157,16 +168,14 @@ public:
 		 * Here, the 3rd and 4th slots match, but only the 3rd
 		 * is a real match, the 4th is a false positive.
 		 */
-		enum MSBs = 0x0080808080808080;
-		auto m0 = (t0 - LSBs) & ~t0 & MSBs;
-		auto m1 = (t1 - LSBs) & ~t1 & MSBs;
+		auto m0 = (t0 - LSBs) & ~t0 & MSBs0;
+		auto m1 = (t1 - LSBs) & ~t1 & MSBs1;
 
 		return Range.fromBits(m0, m1);
 	}
 
 	auto emptySlots() const {
-		enum MSBs = 0x0080808080808080;
-		return Range.fromBits(tagBytes[0] & MSBs, tagBytes[1] & MSBs);
+		return Range.fromBits(tagBytes[0] & MSBs0, tagBytes[1] & MSBs1);
 	}
 
 	bool insert(hash_t h, uint index) {
@@ -188,8 +197,11 @@ public:
 	}
 }
 
+static assert(Bucket.sizeof == 64);
+
 unittest {
-	static matchEmpty(const ref Bucket b, uint start = 0, uint stop = 14) {
+	static matchEmpty(const ref Bucket b, uint start = 0,
+	                  uint stop = Bucket.Slots) {
 		auto es = b.emptySlots();
 		foreach (i; start .. stop) {
 			assert(!es.empty);
@@ -243,13 +255,20 @@ unittest {
 	assert(match42.empty);
 
 	// Fill the bucket.
-	foreach (i; 0 .. 12) {
+	foreach (i; 2 .. Bucket.Slots) {
 		assert(b.insert(hash(0xaa), i));
 	}
 
 	assert(b.emptySlots().empty);
 	assert(!b.insert(0, 789));
 	assert(b.overflow == 2);
+
+	// The bytes past the tags are not slots.
+	b.overflow = 0xff;
+	assert(b.emptySlots().empty);
+	foreach (n; b.match(hash(0xaa))) {
+		assert(n < Bucket.Slots);
+	}
 }
 
 /**
@@ -257,17 +276,18 @@ unittest {
  * entries.
  */
 uint getLgBucketCount(size_t length) {
-	return (length <= 12) ? 0 : 64 - countLeadingZeros((length - 1) / 12);
+	enum C = Bucket.Capacity;
+	return (length <= C) ? 0 : 64 - countLeadingZeros((length - 1) / C);
 }
 
 unittest {
 	assert(getLgBucketCount(0) == 0);
-	assert(getLgBucketCount(12) == 0);
-	assert(getLgBucketCount(13) == 1);
-	assert(getLgBucketCount(24) == 1);
-	assert(getLgBucketCount(25) == 2);
-	assert(getLgBucketCount(48) == 2);
-	assert(getLgBucketCount(49) == 3);
+	assert(getLgBucketCount(10) == 0);
+	assert(getLgBucketCount(11) == 1);
+	assert(getLgBucketCount(20) == 1);
+	assert(getLgBucketCount(21) == 2);
+	assert(getLgBucketCount(40) == 2);
+	assert(getLgBucketCount(41) == 3);
 }
 
 /**
@@ -468,7 +488,7 @@ public:
 
 	@property
 	uint capacity() const {
-		return 12 << lgBucketCount;
+		return Bucket.Capacity << lgBucketCount;
 	}
 
 	string dump() const {
@@ -608,9 +628,11 @@ private:
 		auto lgC = getLgBucketCount(length);
 
 		import core.memory;
-		auto ptr = cast(Impl*) GC
-			.malloc(Impl.sizeof + ((Bucket.sizeof + 12 * Entry.sizeof) << lgC),
-			        GC.BlkAttr.APPENDABLE);
+		auto ptr = cast(Impl*) GC.malloc(
+			Impl.sizeof
+				+ ((Bucket.sizeof + Bucket.Capacity * Entry.sizeof) << lgC),
+			GC.BlkAttr.APPENDABLE
+		);
 
 		ptr.tag = Descriptor(Tag, length);
 		ptr.lgBucketCount = lgC;
@@ -711,7 +733,7 @@ unittest {
 unittest {
 	static checkMap(M)(uint lgBucketCount) {
 		string[string] content;
-		foreach (i; 0 .. 12 << lgBucketCount) {
+		foreach (i; 0 .. Bucket.Capacity << lgBucketCount) {
 			import std.conv;
 			auto k = i.to!string();
 			content[k] = "value " ~ k;
