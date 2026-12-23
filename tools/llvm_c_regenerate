@@ -31,4 +31,4 @@ ROOTDIR=$(git rev-parse --show-toplevel)
 cd "$ROOTDIR"
 
 echo "Regenerating the bindings from ${INCLUDEDIR}..."
-rdmd tools/llvm_c_translate.d "$INCLUDEDIR" import
+rdmd -Isrc tools/llvm_c_translate.d "$INCLUDEDIR" import

@@ -1,7 +1,7 @@
 /**
  * Translates the llvm-c headers into the D bindings in import/llvm/c.
  *
- * Usage: rdmd tools/llvm_c_translate.d <LLVM include dir> <import dir>
+ * Usage: rdmd -Isrc tools/llvm_c_translate.d <LLVM include dir> <import dir>
  *
  * tools/llvm_c_regenerate runs it on the installed LLVM by default.
  *
@@ -15,6 +15,8 @@
  * preserved, so the bindings can be diffed against them.
  */
 module llvm_c_translate;
+
+import container.set;
 
 import std.algorithm;
 import std.array;
@@ -589,7 +591,7 @@ struct Translator {
 	string moduleName;
 
 	// Macros of the hand written headers, only known at compile time.
-	bool[string] config;
+	Set!string config;
 
 	string ret;
 	string pending;
@@ -953,9 +955,8 @@ struct Translator {
 		c = c.replaceAll(re!`\s*__attribute__\(\(.*?\)\)`, "");
 
 		auto d = translateTypes(c);
-		if (codeOf(d).matchAll(re!`\w+`)
-		             .any!(m => (m.hit in config) !is null)) {
-			return "mixin(" ~ splice(d, n => (n in config) !is null) ~ ");";
+		if (codeOf(d).matchAll(re!`\w+`).any!(m => m.hit in config)) {
+			return "mixin(" ~ splice(d, n => n in config) ~ ");";
 		}
 
 		return realign(s, d);
@@ -1268,13 +1269,13 @@ int main(string[] args) {
 	auto includeDir = args[1];
 	auto importDir = args[2];
 
-	bool[string] config;
+	Set!string config;
 	foreach (h; HandWritten.byKey) {
 		foreach (m;
 			readHeader(includeDir, h)
 				.matchAll(re!`#\s*(?:define|undef|cmakedefine(?:01)?)\s+(\w+)`)
 		) {
-			config[m[1]] = true;
+			config.insert(m[1]);
 		}
 	}
 
@@ -1330,15 +1331,11 @@ int main(string[] args) {
 			continue;
 		}
 
-		bool[string] seen;
-		bool isNew(string m) {
-			scope(exit) seen[m] = true;
-			return (m in seen) is null;
-		}
-
-		d = d.replaceAll!(m =>
-			resolve(m[1]).filter!isNew.map!(m => "public import " ~ m ~ ";\n")
-			             .join())(re!(`^public import ([\w.]+);\n`, "m"));
+		Set!string seen;
+		d = d.replaceAll!(
+			m => resolve(m[1]).filter!(m => seen.insert(m))
+			                  .map!(m => "public import " ~ m ~ ";\n").join()
+		)(re!(`^public import ([\w.]+);\n`, "m"));
 		auto file = fileFor(name);
 		mkdirRecurse(dirName(file));
 		std.file.write(file, d);
