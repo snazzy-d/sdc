@@ -375,8 +375,22 @@ struct VMapLike(MapKind T) {
 package:
 	struct Impl {
 		Descriptor tag;
-		uint lgBucketCount;
+
+		@property
+		uint lgBucketCount() const {
+			return tag.derived;
+		}
+
+		@property
+		void lgBucketCount(uint lgC) in(lgC < 32, "Too many buckets.") {
+			tag.derived = lgC & ushort.max;
+		}
 	}
+
+	static assert(isAligned(Impl.sizeof, size_t.sizeof),
+	              "The header must keep buckets aligned on pointers.");
+	static assert(isAligned(Bucket.sizeof, size_t.sizeof),
+	              "Buckets must keep entries aligned on pointers.");
 
 	Impl* impl;
 	alias impl this;
@@ -423,6 +437,8 @@ public:
 	this(T)(T t) if (isSimilarTo!T) in(t.length <= int.max) {
 		import core.memory;
 		impl = allocateWithLength(t.length & uint.max);
+		assert(isAligned(entries.ptr, size_t.sizeof),
+		       "Entries must be aligned on pointers.");
 
 		foreach (ref b; buckets) {
 			b.clear();
@@ -691,4 +707,31 @@ unittest {
 
 	testMapEquality(["foo": "bar"]);
 	testMapEquality([1: "fizz", 2: "buzz"]);
+}
+
+unittest {
+	static checkMap(M)(uint lgBucketCount) {
+		string[string] content;
+		foreach (i; 0 .. 12 << lgBucketCount) {
+			import std.conv;
+			auto k = i.to!string();
+			content[k] = "value " ~ k;
+		}
+
+		auto m = M(content);
+		assert(m.bucketCount == 1 << lgBucketCount);
+
+		import core.memory;
+		GC.collect();
+
+		foreach (ref e; m.entries) {
+			assert(GC.addrOf(*cast(void**) &e.key) !is null);
+			assert(GC.addrOf(*cast(void**) &e.value) !is null);
+		}
+	}
+
+	foreach (lgBucketCount; 0 .. 4) {
+		checkMap!VObject(lgBucketCount);
+		checkMap!VMap(lgBucketCount);
+	}
 }

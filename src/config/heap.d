@@ -16,6 +16,8 @@ package:
 	Kind kind;
 	ubyte refCount;
 
+	ushort derived;
+
 	uint length;
 
 	static assert(Descriptor.sizeof == 8,
