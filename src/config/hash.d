@@ -14,7 +14,7 @@ hash_t hash(T)(T t) if (isKeyLike!T) {
  * In order to fix this, we mix the bits around to ensure good entropy
  * over the ranges we are interested in.
  *
- * NB: On architecture that provide hardware support
+ * NB: On architectures that provide hardware support
  * for CRC32 (ARMv8.1+, x86), we might want to use that.
  */
 hash_t rehash(hash_t h) {
