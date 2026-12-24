@@ -72,7 +72,6 @@ public:
 	auto getEvaluator() {
 		import d.llvm.evaluator;
 		return new LLVMEvaluator(pass);
-	;
 	}
 
 	auto getDataLayout() {
