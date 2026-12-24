@@ -79,12 +79,16 @@ extern(C) {
 
 final class LLVMEvaluator : Evaluator {
 private:
-	CodeGen pass;
-	alias pass this;
+	import d.semantic.semantic;
+	SemanticPass sema;
+
+	import d.llvm.backend;
+	LLVMBackend backend;
 
 public:
-	this(CodeGen pass) {
-		this.pass = pass;
+	this(SemanticPass sema, LLVMBackend backend) {
+		this.sema = sema;
+		this.backend = backend;
 	}
 
 	Constant evaluate(Value value) {
@@ -166,6 +170,22 @@ public:
 
 	private
 	auto jit(alias handler, JitReturn R = JitReturn.Indirect)(Value value) {
+		// Evaluations can start while another one generates code, so each
+		// generates code with a CodeGen of its own.
+		auto pass = new CodeGen(sema, backend.targetMachine);
+		scope(exit) destroy(pass);
+
+		return JitEvaluator(pass).jit!(handler, R)(value);
+	}
+}
+
+private:
+
+struct JitEvaluator {
+	CodeGen pass;
+	alias pass this;
+
+	auto jit(alias handler, JitReturn R)(Value value) {
 		scope(failure) LLVMDumpModule(dmodule);
 
 		// Create a global variable to hold the returned blob.
@@ -176,8 +196,6 @@ public:
 			auto returnType = i64;
 		} else {
 			auto buffer = LLVMAddGlobal(dmodule, type, "__ctBuf");
-			scope(exit) LLVMDeleteGlobal(buffer);
-
 			LLVMSetInitializer(buffer, LLVMGetUndef(type));
 
 			auto size = LLVMABISizeOfType(targetData, type);
@@ -187,7 +205,6 @@ public:
 		// Generate function signature.
 		auto funType = LLVMFunctionType(returnType, null, 0, false);
 		auto fun = LLVMAddFunction(dmodule, "__ctfe", funType);
-		scope(exit) LLVMDeleteFunction(fun);
 
 		// Generate function's body. Warning: horrible hack.
 		import d.llvm.global;
@@ -224,8 +241,6 @@ public:
 		}
 	}
 }
-
-private:
 
 enum JitReturn {
 	Direct,

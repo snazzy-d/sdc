@@ -17,12 +17,17 @@ private:
 	import d.llvm.config;
 	LLVMConfig _config;
 
-	LLVMTargetMachineRef targetMachine;
+	LLVMTargetMachineRef _targetMachine;
 
 public:
 	@property
 	auto config() const {
 		return _config;
+	}
+
+	@property
+	auto targetMachine() {
+		return _targetMachine;
 	}
 
 	import d.semantic.semantic;
@@ -58,7 +63,7 @@ public:
 		auto features = LLVMGetHostCPUFeatures();
 		scope(exit) LLVMDisposeMessage(features);
 
-		targetMachine = LLVMCreateTargetMachine(
+		_targetMachine = LLVMCreateTargetMachine(
 			target, triple, cpu, features, LLVMCodeGenOptLevel.Default, Reloc,
 			LLVMCodeModel.Default);
 
@@ -66,12 +71,12 @@ public:
 	}
 
 	~this() {
-		LLVMDisposeTargetMachine(targetMachine);
+		LLVMDisposeTargetMachine(_targetMachine);
 	}
 
-	auto getEvaluator() {
+	auto getEvaluator(SemanticPass sema) {
 		import d.llvm.evaluator;
-		return new LLVMEvaluator(pass);
+		return new LLVMEvaluator(sema, this);
 	}
 
 	auto getDataLayout() {

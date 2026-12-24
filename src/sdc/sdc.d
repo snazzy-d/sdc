@@ -39,7 +39,7 @@ final class SDC {
 
 		import d.semantic.evaluator;
 		Evaluator getEvaluator(SemanticPass pass) {
-			return getEvaluatorBackend(pass).getEvaluator();
+			return getEvaluatorBackend(pass).getEvaluator(pass);
 		}
 
 		import d.semantic.datalayout, d.object;

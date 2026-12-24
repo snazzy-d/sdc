@@ -78,8 +78,7 @@ final class CodeGen {
 	DebugInfoData debugInfoData;
 
 	import d.semantic.semantic;
-	this(SemanticPass sema, Module main, LLVMTargetMachineRef targetMachine,
-	     bool debugBuild) {
+	this(SemanticPass sema, LLVMTargetMachineRef targetMachine) {
 		this.context = sema.context;
 		this.scheduler = sema.scheduler;
 		this.object = sema.object;
@@ -101,10 +100,7 @@ final class CodeGen {
 		llvmSlice = LLVMStructTypeInContext(llvmCtx, sliceElements.ptr,
 		                                    sliceElements.length, false);
 
-		auto floc = main.location.getFullLocation(context);
-		auto dloc = floc.start.getDebugLocation();
-		auto name = dloc.filename.toStringz(context);
-		dmodule = LLVMModuleCreateWithNameInContext(name, llvmCtx);
+		dmodule = LLVMModuleCreateWithNameInContext("", llvmCtx);
 
 		targetData = LLVMCreateTargetDataLayout(targetMachine);
 		LLVMSetModuleDataLayout(dmodule, targetData);
@@ -132,6 +128,17 @@ final class CodeGen {
 		noAlias = getAttribute("noalias");
 		noUnwind = getAttribute("nounwind");
 		framePointer = getAttribute("frame-pointer", "non-leaf");
+	}
+
+	this(SemanticPass sema, Module main, LLVMTargetMachineRef targetMachine,
+	     bool debugBuild) {
+		this(sema, targetMachine);
+
+		auto floc = main.location.getFullLocation(context);
+		auto dloc = floc.start.getDebugLocation();
+		auto name = dloc.filename.toString(context);
+		LLVMSetModuleIdentifier(dmodule, name.ptr, name.length);
+		LLVMSetSourceFileName(dmodule, name.ptr, name.length);
 
 		if (debugBuild) {
 			debugInfoData.create(dmodule, context, dloc);
