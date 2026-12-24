@@ -210,7 +210,7 @@ public:
 			LLVMBuildRet(builder, buffer);
 		}
 
-		globalGen.checkModule();
+		globalGen.finalize();
 
 		import d.llvm.engine;
 		auto ee = createExecutionEngine(dmodule);

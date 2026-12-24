@@ -26,6 +26,12 @@ private:
 	Closure[][Aggregate] embededContexts;
 }
 
+// A function to define once the one being generated is complete.
+struct Pending {
+	Function f;
+	Closure[] contexts;
+}
+
 struct LocalGen {
 	GlobalPass pass;
 	alias pass this;
@@ -157,12 +163,18 @@ struct LocalGen {
 
 		if (f.hasContext || f.inTemplate || pass.mode == Mode.Eager
 			    || (cast(NestedScope) f.getParentScope())) {
-			if (f.fbody && maybeDefine(f, fun)) {
-				LLVMSetLinkage(fun, LLVMLinkage.LinkOnceODR);
+			if (queued.insert(f)) {
+				pending ~= Pending(f, f.hasContext ? contexts : []);
 			}
 		}
 
 		return fun;
+	}
+
+	void defineLinkOnce(Function f, LLVMValueRef fun) {
+		if (f.fbody && maybeDefine(f, fun)) {
+			LLVMSetLinkage(fun, LLVMLinkage.LinkOnceODR);
+		}
 	}
 
 	LLVMValueRef define(Function f) {

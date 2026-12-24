@@ -237,7 +237,7 @@ public:
 		}
 
 		import d.llvm.global;
-		GlobalGen(pass).checkModule();
+		GlobalGen(pass, Mode.Eager).finalize();
 
 		runLLVMPasses();
 

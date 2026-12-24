@@ -21,6 +21,15 @@ private:
 
 	Class classInfoClass;
 	LLVMValueRef[Class] classInfos;
+
+	import d.llvm.local;
+	import container.set;
+
+	// FIXME: Set iterates in hash order, but the order functions are queued
+	// in is the order they are defined in. Use a Map from functions to their
+	// contexts once it keeps insertion order.
+	Pending[] pending;
+	Set!Function queued;
 }
 
 alias GlobalPass = GlobalGen*;
@@ -48,6 +57,18 @@ public:
 		return globalData.globals;
 	}
 
+	import d.llvm.local;
+	@property
+	ref Pending[] pending() {
+		return globalData.pending;
+	}
+
+	import container.set;
+	@property
+	ref Set!Function queued() {
+		return globalData.queued;
+	}
+
 	@property
 	ref Class classInfoClass() {
 		return globalData.classInfoClass;
@@ -73,9 +94,24 @@ public:
 			define(s);
 		}
 
-		// Make sure that we resolve all the debug infos.
-		debugInfoData.finalize();
+		finalize();
+	}
 
+	/**
+	 * Defines the functions declared, one after the other rather than
+	 * recursively, resolves the debug infos and checks the module.
+	 */
+	void finalize() {
+		import d.llvm.local;
+		while (pending.length > 0) {
+			auto p = pending[$ - 1];
+			pending = pending[0 .. $ - 1];
+			pending.assumeSafeAppend();
+
+			LocalGen(&this, null, p.contexts).defineLinkOnce(p.f, globals[p.f]);
+		}
+
+		debugInfoData.finalize();
 		checkModule();
 	}
 
