@@ -25,33 +25,29 @@ final class SDC {
 				p => expandTilde(p).asAbsolutePath.asNormalizedPath.to!string())
 			.array();
 
-		LLVMBackend evBackend;
-
 		import d.llvm.config;
-		auto getEvaluatorBackend(SemanticPass pass) {
-			if (evBackend is null) {
-				evBackend = new LLVMBackend(pass, LLVMConfig(config, false),
-				                            modules[0]);
+		auto getBackend(SemanticPass pass) {
+			if (backend is null) {
+				backend = new LLVMBackend(pass, LLVMConfig(config, debugBuild),
+				                          modules[0]);
 			}
 
-			return evBackend;
+			return backend;
 		}
 
 		import d.semantic.evaluator;
 		Evaluator getEvaluator(SemanticPass pass) {
-			return getEvaluatorBackend(pass).getEvaluator(pass);
+			return getBackend(pass).getEvaluator(pass);
 		}
 
 		import d.semantic.datalayout, d.object;
 		DataLayout getDataLayout(SemanticPass pass) {
-			return getEvaluatorBackend(pass).getDataLayout();
+			return getBackend(pass).getDataLayout();
 		}
 
 		semantic = new SemanticPass(
 			context, includePaths, preload, modules, config.enableUnittest,
 			&getEvaluator, &getDataLayout);
-		backend = new LLVMBackend(semantic, LLVMConfig(config, debugBuild),
-		                          modules[0]);
 	}
 
 	void compile(string filename) {
