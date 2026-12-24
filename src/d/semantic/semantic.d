@@ -67,9 +67,6 @@ final class SemanticPass {
 
 	Name[] versions = getDefaultVersions();
 
-	alias EvaluatorBuilder = Evaluator delegate(SemanticPass);
-	alias DataLayoutBuilder = DataLayout delegate(SemanticPass);
-
 	private this(Context context, string[] includePaths, bool enableUnittest) {
 		this.context = context;
 		this.includePaths = includePaths;
@@ -78,15 +75,8 @@ final class SemanticPass {
 		scheduler = new Scheduler(this);
 	}
 
-	this(
-		Context context,
-		string[] includePaths,
-		string[] preload,
-		ref Module[] preloadedModules,
-		bool enableUnittest,
-		EvaluatorBuilder evBuilder,
-		DataLayoutBuilder dlBuilder,
-	) {
+	this(Context context, string[] includePaths, string[] preload,
+	     ref Module[] preloadedModules, bool enableUnittest) {
 		this(context, includePaths, enableUnittest);
 
 		foreach (filename; preload) {
@@ -96,10 +86,18 @@ final class SemanticPass {
 		import source.name;
 		auto obj = importModule([BuiltinName!"object"]);
 		this.object = new ObjectReference(obj);
+	}
 
-		evaluator = evBuilder(this);
-		dataLayout = dlBuilder(this);
+	/**
+	 * The backend needs the pass to provide the evaluator and the data
+	 * layout, so they are set once the pass is constructed.
+	 */
+	void setBackend(Evaluator evaluator, DataLayout dataLayout) {
+		this.evaluator = evaluator;
+		this.dataLayout = dataLayout;
 
+		import source.name;
+		auto obj = importModule([BuiltinName!"object"]);
 		scheduler.require(obj, Step.Populated);
 	}
 
