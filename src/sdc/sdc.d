@@ -31,8 +31,7 @@ final class SDC {
 		import d.llvm.config;
 		backend = new LLVMBackend(semantic, LLVMConfig(config, debugBuild),
 		                          modules[0]);
-		semantic.setBackend(backend.getEvaluator(semantic),
-		                    backend.getDataLayout());
+		semantic.setBackend(backend.getEvaluator(), backend.getDataLayout());
 	}
 
 	void compile(string filename) {

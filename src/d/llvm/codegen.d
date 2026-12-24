@@ -52,7 +52,7 @@ final class CodeGen {
 	LLVMTargetDataRef targetData;
 
 	import d.llvm.type;
-	TypeGenData typeGenData;
+	TypeGenData* typeGenData;
 
 	import d.llvm.global;
 	GlobalData globalData;
@@ -77,13 +77,20 @@ final class CodeGen {
 	import d.llvm.debuginfo;
 	DebugInfoData debugInfoData;
 
-	import d.semantic.semantic;
-	this(SemanticPass sema, LLVMTargetMachineRef targetMachine) {
-		this.context = sema.context;
-		this.scheduler = sema.scheduler;
-		this.object = sema.object;
+	private this(
+		Context context,
+		Scheduler scheduler,
+		ObjectReference object,
+		LLVMContextRef llvmCtx,
+		TypeGenData* typeGenData,
+		LLVMTargetMachineRef targetMachine,
+	) {
+		this.context = context;
+		this.scheduler = scheduler;
+		this.object = object;
 
-		llvmCtx = LLVMContextCreate();
+		this.llvmCtx = llvmCtx;
+		this.typeGenData = typeGenData;
 
 		llvmPtr = LLVMPointerTypeInContext(llvmCtx, 0);
 		llvmNull = LLVMConstNull(llvmPtr);
@@ -130,9 +137,12 @@ final class CodeGen {
 		framePointer = getAttribute("frame-pointer", "non-leaf");
 	}
 
-	this(SemanticPass sema, Module main, LLVMTargetMachineRef targetMachine,
-	     bool debugBuild) {
-		this(sema, targetMachine);
+	import d.semantic.semantic;
+
+	this(SemanticPass sema, LLVMContextRef llvmCtx, TypeGenData* typeGenData,
+	     Module main, LLVMTargetMachineRef targetMachine, bool debugBuild) {
+		this(sema.context, sema.scheduler, sema.object, llvmCtx, typeGenData,
+		     targetMachine);
 
 		auto floc = main.location.getFullLocation(context);
 		auto dloc = floc.start.getDebugLocation();
@@ -145,12 +155,16 @@ final class CodeGen {
 		}
 	}
 
+	this(CodeGen parent, LLVMTargetMachineRef targetMachine) {
+		this(parent.context, parent.scheduler, parent.object, parent.llvmCtx,
+		     parent.typeGenData, targetMachine);
+	}
+
 	~this() {
 		debugInfoData.dispose();
 
 		LLVMDisposeModule(dmodule);
 		LLVMDisposeTargetData(targetData);
-		LLVMContextDispose(llvmCtx);
 	}
 
 	auto getAttribute(string name, ulong value = 0) {

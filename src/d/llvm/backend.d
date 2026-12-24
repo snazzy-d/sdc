@@ -19,6 +19,11 @@ private:
 
 	LLVMTargetMachineRef _targetMachine;
 
+	LLVMContextRef llvmContext;
+
+	import d.llvm.type;
+	TypeGenData typeGenData;
+
 public:
 	@property
 	auto config() const {
@@ -67,16 +72,30 @@ public:
 			target, triple, cpu, features, LLVMCodeGenOptLevel.Default, Reloc,
 			LLVMCodeModel.Default);
 
-		pass = new CodeGen(sema, main, targetMachine, config.debugBuild);
+		llvmContext = LLVMContextCreate();
+		pass = new CodeGen(sema, llvmContext, &typeGenData, main, targetMachine,
+		                   config.debugBuild);
 	}
 
 	~this() {
+		// The module of the CodeGen lives in the context.
+		destroy(pass);
+		LLVMContextDispose(llvmContext);
+
 		LLVMDisposeTargetMachine(_targetMachine);
 	}
 
-	auto getEvaluator(SemanticPass sema) {
+	/**
+	 * Creates a CodeGen generating code in a module of its own, which must be
+	 * destroyed before the backend.
+	 */
+	auto createCodeGen() {
+		return new CodeGen(pass, targetMachine);
+	}
+
+	auto getEvaluator() {
 		import d.llvm.evaluator;
-		return new LLVMEvaluator(sema, this);
+		return new LLVMEvaluator(this);
 	}
 
 	auto getDataLayout() {

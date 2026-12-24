@@ -79,15 +79,11 @@ extern(C) {
 
 final class LLVMEvaluator : Evaluator {
 private:
-	import d.semantic.semantic;
-	SemanticPass sema;
-
 	import d.llvm.backend;
 	LLVMBackend backend;
 
 public:
-	this(SemanticPass sema, LLVMBackend backend) {
-		this.sema = sema;
+	this(LLVMBackend backend) {
 		this.backend = backend;
 	}
 
@@ -172,7 +168,7 @@ public:
 	auto jit(alias handler, JitReturn R = JitReturn.Indirect)(Value value) {
 		// Evaluations can start while another one generates code, so each
 		// generates code with a CodeGen of its own.
-		auto pass = new CodeGen(sema, backend.targetMachine);
+		auto pass = backend.createCodeGen();
 		scope(exit) destroy(pass);
 
 		return JitEvaluator(pass).jit!(handler, R)(value);
