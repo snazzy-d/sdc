@@ -39,9 +39,6 @@ public:
 	this(SemanticPass sema, LLVMConfig config, Module main) {
 		this._config = config;
 
-		import llvm.c.executionEngine;
-		LLVMLinkInMCJIT();
-
 		LLVMInitializeNativeTarget();
 		LLVMInitializeNativeAsmPrinter();
 
