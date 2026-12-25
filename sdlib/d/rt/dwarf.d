@@ -255,3 +255,126 @@ auto parseLsdHeader(ref const(ubyte)* p, _Unwind_Context* ctx) {
 
 	return infos;
 }
+
+unittest read_uleb128 {
+	static check(ubyte[] data, size_t expected) {
+		const(ubyte)* p = data.ptr;
+		assert(read_uleb128(p) == expected);
+		assert(p == data.ptr + data.length);
+	}
+
+	check([0x00], 0);
+	check([0x7f], 127);
+	check([0x80, 0x01], 128);
+	check([0xe5, 0x8e, 0x26], 624485);
+}
+
+unittest read_sleb128 {
+	static check(ubyte[] data, ptrdiff_t expected) {
+		const(ubyte)* p = data.ptr;
+		assert(read_sleb128(p) == expected);
+		assert(p == data.ptr + data.length);
+	}
+
+	check([0x02], 2);
+	check([0x7e], -2);
+	check([0xff, 0x00], 127);
+	check([0x81, 0x7f], -127);
+	check([0x80, 0x01], 128);
+	check([0x80, 0x7f], -128);
+	check([0xc0, 0xbb, 0x78], -123456);
+}
+
+unittest getSize {
+	static check(uint encoding, uint expected) {
+		auto e = Encoding(cast(ubyte) encoding);
+		assert(e.getSize() == expected);
+	}
+
+	check(Encoding.Omit, 0);
+	check(Format.Absptr, size_t.sizeof);
+	check(Format.Udata2, 2);
+	check(Format.Sdata2, 2);
+	check(Format.Udata4, 4);
+	check(Format.Sdata4, 4);
+	check(Format.Udata8, 8);
+	check(Format.Sdata8, 8);
+	check(Encoding.Indirect | Base.Pcrel | Format.Sdata4, 4);
+}
+
+unittest read_encoded_formats {
+	static check(Format format, ubyte[] data, long expected) {
+		const(ubyte)* p = data.ptr;
+		auto e = Encoding(cast(ubyte) format);
+		assert(cast(long) read_encoded(p, null, e) == expected);
+		assert(p == data.ptr + data.length);
+	}
+
+	check(Format.Absptr, [0x01, 0x02, 0, 0, 0, 0, 0, 0x80], 0x8000000000000201);
+	check(Format.Uleb128, [0xe5, 0x8e, 0x26], 624485);
+	check(Format.Sleb128, [0xc0, 0xbb, 0x78], -123456);
+	check(Format.Udata2, [0xfe, 0xff], 0xfffe);
+	check(Format.Sdata2, [0xfe, 0xff], -2);
+	check(Format.Udata4, [0xfe, 0xff, 0xff, 0xff], 0xfffffffe);
+	check(Format.Sdata4, [0xfe, 0xff, 0xff, 0xff], -2);
+	check(Format.Udata8, [0xfe, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f],
+	      0x7ffffffffffffffe);
+	check(Format.Sdata8, [0xfe, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], -2);
+}
+
+unittest read_encoded_pcrel {
+	int[2] table = [-4, 42];
+	auto p = cast(const(ubyte)*) table.ptr;
+	auto e = Encoding(cast(ubyte) (Base.Pcrel | Format.Sdata4));
+
+	assert(read_encoded(p, null, e) == cast(size_t) table.ptr - 4);
+	assert(read_encoded(p, null, e) == cast(size_t) &table[1] + 42);
+	assert(p == cast(const(ubyte)*) &table[1] + 4);
+}
+
+unittest read_encoded_indirect {
+	size_t value = 42;
+	size_t[1] slot = [cast(size_t) &value];
+
+	auto p = cast(const(ubyte)*) slot.ptr;
+	auto e = Encoding(cast(ubyte) (Encoding.Indirect | Format.Absptr));
+	assert(read_encoded(p, null, e) == 42);
+	assert(p == cast(const(ubyte)*) &slot[0] + size_t.sizeof);
+
+	// Position independent code points to a slot relatively to the entry.
+	int[1] table;
+	table[0] = cast(int) (cast(ptrdiff_t) slot.ptr - cast(ptrdiff_t) table.ptr);
+
+	p = cast(const(ubyte)*) table.ptr;
+	e = Encoding(cast(ubyte) (Encoding.Indirect | Base.Pcrel | Format.Sdata4));
+	assert(read_encoded(p, null, e) == cast(size_t) &value);
+}
+
+unittest read_encoded_null {
+	// Type tables encode the type that catches everything as null.
+	int[2] table = [0, 42];
+	auto p = cast(const(ubyte)*) table.ptr;
+
+	// FIXME: Null must stay null.
+	auto e = Encoding(cast(ubyte) (Base.Pcrel | Format.Sdata4));
+	assert(read_encoded(p, null, e) == cast(size_t) table.ptr);
+
+	p = cast(const(ubyte)*) table.ptr;
+	e = Encoding(cast(ubyte) (Encoding.Indirect | Base.Pcrel | Format.Sdata4));
+	assert(read_encoded(p, null, e) == 42UL << 32);
+}
+
+unittest read_encoded_aligned {
+	size_t[3] table;
+	table[1] = 0x0123456789abcdef;
+	auto e = Encoding(Base.Aligned);
+
+	auto p = cast(const(ubyte)*) &table[1];
+	assert(read_encoded(p, null, e) == 0x0123456789abcdef);
+	assert(p == cast(const(ubyte)*) &table[2]);
+
+	// FIXME: Aligned values start at the next aligned address.
+	p = cast(const(ubyte)*) table.ptr + 1;
+	assert(read_encoded(p, null, e) == 0xefUL << 56);
+	assert(p == cast(const(ubyte)*) table.ptr + 9);
+}
