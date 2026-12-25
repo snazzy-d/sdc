@@ -631,7 +631,7 @@ private:
 		auto ptr = cast(Impl*) GC.malloc(
 			Impl.sizeof
 				+ ((Bucket.sizeof + Bucket.Capacity * Entry.sizeof) << lgC),
-			GC.BlkAttr.APPENDABLE
+			GC.BlkAttr.APPENDABLE,
 		);
 
 		ptr.tag = Descriptor(Tag, length);
