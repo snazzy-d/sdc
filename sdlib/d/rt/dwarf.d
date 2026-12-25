@@ -62,8 +62,7 @@ struct Encoding {
 
 		switch (encoding & 0x07) {
 			case Format.Absptr:
-				// XXX: remove cast when VRP is in.
-				return cast(uint) size_t.sizeof;
+				return size_t.sizeof;
 
 			case Format.Udata2:
 				return 2;
@@ -101,20 +100,16 @@ ptrdiff_t read_sleb128(ref const(ubyte)* p) {
 
 	do {
 		b = *p++;
-		result |= (cast(long) (b & 0x7f) << shift);
+		result |= (cast(ptrdiff_t) (b & 0x7f) << shift);
 		shift += 7;
 	} while (b & 0x80);
 
 	// Sign-extend if the value is negative.
 	if (shift < 8 * result.sizeof && (b & 0x40) != 0) {
-		result |= -(1L << shift);
+		result |= -(cast(ptrdiff_t) 1 << shift);
 	}
 
 	return result;
-}
-
-ubyte read_ubyte(ref const(ubyte)* p) {
-	return *p++;
 }
 
 T read_unaligned(T)(ref const(ubyte)* p) {
@@ -242,17 +237,11 @@ struct LsdHeaderInfo {
 auto parseLsdHeader(ref const(ubyte)* p, _Unwind_Context* ctx) {
 	LsdHeaderInfo infos;
 
-	// infos.start = ctx ? _Unwind_GetRegionStart(ctx) : null;
 	if (ctx !is null) {
 		infos.start = _Unwind_GetRegionStart(ctx);
 	}
 
 	auto encoding = Encoding(*p++);
-	/+
-	info.lpStart = encoding.isOmit()
-		? infos.start
-		: read_encoded_value(p, ctx, encoding);
-	+/
 	if (encoding.isOmit()) {
 		infos.lpStart = infos.start;
 	} else {
