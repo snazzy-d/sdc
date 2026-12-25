@@ -209,8 +209,9 @@ uintptr_t read_encoded(ref const(ubyte)* p, _Unwind_Context* ctx,
 			exit(-1);
 	}
 
-	// Null stays null whatever the encoding, as type tables use it to catch
-	// everything.
+	// Catch-all clauses have a null type, which compilers write as 0 whatever
+	// the encoding. Adding the base would turn a PC-relative null into the
+	// address of its own entry in the type table.
 	if (offset == 0) {
 		return 0;
 	}
