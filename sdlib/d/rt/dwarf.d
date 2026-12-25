@@ -51,6 +51,10 @@ struct Encoding {
 		return encoding == Omit;
 	}
 
+	bool isAligned() {
+		return encoding == Base.Aligned;
+	}
+
 	uint getSize() {
 		if (isOmit()) {
 			return 0;
@@ -131,7 +135,7 @@ uintptr_t read_encoded(ref const(ubyte)* p, _Unwind_Context* ctx,
 		exit(-1);
 	}
 
-	if (encoding.getBase() == Base.Aligned) {
+	if (encoding.isAligned()) {
 		// Aligned values are pointers stored at the next aligned address.
 		enum Mask = uintptr_t.sizeof - 1;
 		p = cast(const(ubyte)*) ((cast(uintptr_t) p + Mask) & ~Mask);
@@ -413,9 +417,8 @@ unittest read_encoded_aligned {
 	import core.stdc.string;
 	memcpy(cast(ubyte*) slot.ptr + 1, &address, size_t.sizeof);
 
-	// FIXME: This reads the slot at the next aligned address.
 	p = cast(const(ubyte)*) slot.ptr + 1;
 	e = Encoding(cast(ubyte) (Encoding.Indirect | Base.Aligned));
-	assert(read_encoded(p, null, e) == 0);
-	assert(p == cast(const(ubyte)*) &slot[2]);
+	assert(read_encoded(p, null, e) == 42);
+	assert(p == cast(const(ubyte)*) slot.ptr + 9);
 }
