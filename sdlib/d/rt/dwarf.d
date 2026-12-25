@@ -174,6 +174,12 @@ uintptr_t read_encoded(ref const(ubyte)* p, _Unwind_Context* ctx,
 			exit(-1);
 	}
 
+	// Null stays null whatever the encoding, as type tables use it to catch
+	// everything.
+	if (result == 0) {
+		return result;
+	}
+
 	switch (encoding.getBase()) {
 		case Base.Absptr:
 		case Base.Aligned:
@@ -355,13 +361,12 @@ unittest read_encoded_null {
 	int[2] table = [0, 42];
 	auto p = cast(const(ubyte)*) table.ptr;
 
-	// FIXME: Null must stay null.
 	auto e = Encoding(cast(ubyte) (Base.Pcrel | Format.Sdata4));
-	assert(read_encoded(p, null, e) == cast(size_t) table.ptr);
+	assert(read_encoded(p, null, e) == 0);
 
 	p = cast(const(ubyte)*) table.ptr;
 	e = Encoding(cast(ubyte) (Encoding.Indirect | Base.Pcrel | Format.Sdata4));
-	assert(read_encoded(p, null, e) == 42UL << 32);
+	assert(read_encoded(p, null, e) == 0);
 }
 
 unittest read_encoded_aligned {
