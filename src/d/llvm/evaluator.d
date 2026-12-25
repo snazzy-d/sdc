@@ -235,7 +235,7 @@ struct JitEvaluator {
 			auto buffer = LLVMAddGlobal(dmodule, type, "__ctBuf");
 			LLVMSetInitializer(buffer, LLVMGetUndef(type));
 
-			// Buffers of earlier evaluations stay in the JIT.
+			// Every evaluation defines a __ctBuf, and the JIT keeps them all.
 			LLVMSetLinkage(buffer, LLVMLinkage.Private);
 
 			auto size = LLVMABISizeOfType(targetData, type);
