@@ -121,6 +121,12 @@ uintptr_t read_encoded(ref const(ubyte)* p, _Unwind_Context* ctx,
 		exit(-1);
 	}
 
+	if (encoding.getBase() == Base.Aligned) {
+		// Aligned values are pointers stored at the next aligned address.
+		enum Mask = uintptr_t.sizeof - 1;
+		p = cast(const(ubyte)*) ((cast(uintptr_t) p + Mask) & ~Mask);
+	}
+
 	auto pcrel = cast(uintptr_t) p;
 	uintptr_t result;
 
@@ -378,8 +384,7 @@ unittest read_encoded_aligned {
 	assert(read_encoded(p, null, e) == 0x0123456789abcdef);
 	assert(p == cast(const(ubyte)*) &table[2]);
 
-	// FIXME: Aligned values start at the next aligned address.
 	p = cast(const(ubyte)*) table.ptr + 1;
-	assert(read_encoded(p, null, e) == 0xefUL << 56);
-	assert(p == cast(const(ubyte)*) table.ptr + 9);
+	assert(read_encoded(p, null, e) == 0x0123456789abcdef);
+	assert(p == cast(const(ubyte)*) &table[2]);
 }
