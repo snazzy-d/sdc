@@ -137,44 +137,70 @@ uintptr_t read_encoded(ref const(ubyte)* p, _Unwind_Context* ctx,
 		p = cast(const(ubyte)*) ((cast(uintptr_t) p + Mask) & ~Mask);
 	}
 
-	auto pcrel = cast(uintptr_t) p;
-	uintptr_t result;
+	uintptr_t base;
+	switch (encoding.getBase()) {
+		case Base.Absptr:
+		case Base.Aligned:
+			break;
 
+		case Base.Pcrel:
+			base = cast(uintptr_t) p;
+			break;
+
+		case Base.Textrel:
+			base = cast(uintptr_t) _Unwind_GetTextRelBase(ctx);
+			break;
+
+		case Base.Datarel:
+			base = cast(uintptr_t) _Unwind_GetDataRelBase(ctx);
+			break;
+
+		case Base.Funcrel:
+			base = cast(uintptr_t) _Unwind_GetRegionStart(ctx);
+			break;
+
+		default:
+			import core.stdc.stdlib, core.stdc.stdio;
+			printf("BASE NOT SUPPORTED %d\n", encoding.getBase());
+			exit(-1);
+	}
+
+	uintptr_t offset;
 	switch (encoding.getFormat()) {
 		case Format.Uleb128:
-			result = read_uleb128(p);
+			offset = read_uleb128(p);
 			break;
 
 		case Format.Sleb128:
-			result = read_sleb128(p);
+			offset = read_sleb128(p);
 			break;
 
 		case Format.Absptr:
-			result = read_unaligned!uintptr_t(p);
+			offset = read_unaligned!uintptr_t(p);
 			break;
 
 		case Format.Udata2:
-			result = read_unaligned!ushort(p);
+			offset = read_unaligned!ushort(p);
 			break;
 
 		case Format.Udata4:
-			result = read_unaligned!uint(p);
+			offset = read_unaligned!uint(p);
 			break;
 
 		case Format.Udata8:
-			result = read_unaligned!ulong(p);
+			offset = read_unaligned!ulong(p);
 			break;
 
 		case Format.Sdata2:
-			result = read_unaligned!short(p);
+			offset = read_unaligned!short(p);
 			break;
 
 		case Format.Sdata4:
-			result = read_unaligned!int(p);
+			offset = read_unaligned!int(p);
 			break;
 
 		case Format.Sdata8:
-			result = read_unaligned!long(p);
+			offset = read_unaligned!long(p);
 			break;
 
 		default:
@@ -185,40 +211,11 @@ uintptr_t read_encoded(ref const(ubyte)* p, _Unwind_Context* ctx,
 
 	// Null stays null whatever the encoding, as type tables use it to catch
 	// everything.
-	if (result == 0) {
-		return result;
+	if (offset == 0) {
+		return 0;
 	}
 
-	switch (encoding.getBase()) {
-		case Base.Absptr:
-		case Base.Aligned:
-			break;
-
-		case Base.Pcrel:
-			result += pcrel;
-			break;
-
-		case Base.Textrel:
-			auto txt = _Unwind_GetTextRelBase(ctx);
-			result += cast(uintptr_t) txt;
-			break;
-
-		case Base.Datarel:
-			auto data = _Unwind_GetDataRelBase(ctx);
-			result += cast(uintptr_t) data;
-			break;
-
-		case Base.Funcrel:
-			auto region = _Unwind_GetRegionStart(ctx);
-			result += cast(uintptr_t) region;
-			break;
-
-		default:
-			import core.stdc.stdlib, core.stdc.stdio;
-			printf("BASE NOT SUPPORTED %d\n", encoding.getBase());
-			exit(-1);
-	}
-
+	auto result = base + offset;
 	if (encoding.isIndirect()) {
 		result = *(cast(uintptr_t*) result);
 	}
