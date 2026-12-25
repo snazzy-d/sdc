@@ -10,6 +10,9 @@ final class SDC {
 	import d.llvm.backend;
 	LLVMBackend backend;
 
+	import d.llvm.evaluator;
+	LLVMEvaluator evaluator;
+
 	import d.ir.symbol;
 	Module[] modules;
 
@@ -31,7 +34,8 @@ final class SDC {
 		import d.llvm.config;
 		backend = new LLVMBackend(semantic, LLVMConfig(config, debugBuild),
 		                          modules[0]);
-		semantic.setBackend(backend.getEvaluator(), backend.getDataLayout());
+		evaluator = backend.getEvaluator();
+		semantic.setBackend(evaluator, backend.getDataLayout());
 	}
 
 	void compile(string filename) {
@@ -69,7 +73,7 @@ final class SDC {
 
 	auto runUnittests() {
 		semantic.terminate();
-		return backend.runUnittests(modules);
+		return evaluator.runUnittests(modules);
 	}
 
 	void emitDepfile(string depfile, string target, bool phony = false) {

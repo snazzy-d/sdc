@@ -108,7 +108,7 @@ public:
 		GlobalGen(pass).define(f);
 	}
 
-	private void runLLVMPasses() {
+	void runLLVMPasses(LLVMModuleRef dmodule) {
 		import llvm.c.transforms.passBuilder;
 		auto opts = LLVMCreatePassBuilderOptions();
 		scope(exit) LLVMDisposePassBuilderOptions(opts);
@@ -125,7 +125,7 @@ public:
 			GlobalGen(pass).define(m);
 		}
 
-		runLLVMPasses();
+		runLLVMPasses(dmodule);
 	}
 
 	void emitObject(Module[] modules, string objFile) {
@@ -191,109 +191,5 @@ public:
 		import std.format;
 		throw new Exception(
 			format!"Linker command failed with exit code %d."(status));
-	}
-
-	private auto createTestStub(Function f) {
-		import d.llvm.global;
-		auto globalGen = GlobalGen(pass, Mode.Eager);
-
-		// Make sure the function we want to call is ready to go.
-		auto callee = globalGen.declare(f);
-
-		// Generate function's body. Warning: horrible hack.
-		import d.llvm.local;
-		auto lg = LocalGen(&globalGen);
-		auto builder = lg.builder;
-
-		auto funType = LLVMFunctionType(i64, null, 0, false);
-		auto fun = LLVMAddFunction(dmodule, "__unittest", funType);
-
-		// Personality function to handle exceptions.
-		LLVMSetPersonalityFn(fun,
-		                     globalGen.declare(pass.object.getPersonality()));
-
-		auto callBB = LLVMAppendBasicBlockInContext(llvmCtx, fun, "call");
-		auto thenBB = LLVMAppendBasicBlockInContext(llvmCtx, fun, "then");
-		auto lpBB = LLVMAppendBasicBlockInContext(llvmCtx, fun, "lp");
-
-		LLVMPositionBuilderAtEnd(builder, callBB);
-		LLVMBuildInvoke2(builder, funType, callee, null, 0, thenBB, lpBB, "");
-
-		LLVMPositionBuilderAtEnd(builder, thenBB);
-		LLVMBuildRet(builder, LLVMConstInt(i64, 0, false));
-
-		// Build the landing pad.
-		LLVMTypeRef[2] lpTypes = [llvmPtr, i32];
-		auto lpType = LLVMStructTypeInContext(llvmCtx, lpTypes.ptr,
-		                                      lpTypes.length, false);
-
-		LLVMPositionBuilderAtEnd(builder, lpBB);
-		auto landingPad = LLVMBuildLandingPad(builder, lpType, null, 1, "");
-
-		LLVMAddClause(landingPad, llvmNull);
-
-		// We don't care about cleanup for now.
-		LLVMBuildRet(builder, LLVMConstInt(i64, 1, false));
-
-		return fun;
-	}
-
-	auto runUnittests(Module[] modules) {
-		// We do all the code generation as a first pass so we
-		// avoid JITing multiple variations of the same code.
-		static struct Test {
-			Function unit;
-			LLVMValueRef stub;
-
-			this(LLVMBackend b, Function t) {
-				unit = t;
-				stub = b.createTestStub(t);
-			}
-		}
-
-		Test[] tests;
-		foreach (m; modules) {
-			foreach (t; m.tests) {
-				import source.name;
-				tests ~= Test(this, t);
-			}
-		}
-
-		import d.llvm.global;
-		GlobalGen(pass, Mode.Eager).finalize();
-
-		runLLVMPasses();
-
-		// Now that we generated the IR, we run the unittests.
-		import d.llvm.engine;
-		auto ee = createExecutionEngine(dmodule);
-		scope(exit) destroyExecutionEngine(ee, dmodule);
-
-		struct Result {
-			import std.bitmanip;
-			mixin(taggedClassRef!(
-				// sdfmt off
-				Function, "test",
-				bool, "pass", 1,
-				// sdfmt on
-			));
-
-			this(Function test, bool pass) {
-				this.test = test;
-				this.pass = pass;
-			}
-		}
-
-		Result[] results;
-
-		foreach (t; tests) {
-			// Check the return value and report.
-			// TODO: We need to make a specific report of the failure
-			// if indeed there is failure.
-			bool pass = !runFunction!ulong(ee, t.stub);
-			results ~= Result(t.unit, pass);
-		}
-
-		return results;
 	}
 }

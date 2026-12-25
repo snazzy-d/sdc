@@ -3,6 +3,7 @@ module d.llvm.evaluator;
 import d.llvm.codegen;
 
 import d.ir.constant;
+import d.ir.symbol;
 import d.ir.value;
 
 import d.semantic.evaluator;
@@ -203,6 +204,62 @@ public:
 		return JitEvaluator(pass, engine, threadSafeContext)
 			.jit!(handler, R)(value, name);
 	}
+
+	auto runUnittests(Module[] modules) {
+		auto pass = backend.createCodeGen(llvmCtx, &typeGenData);
+		scope(exit) destroy(pass);
+
+		// We do all the code generation as a first pass so we
+		// avoid JITing multiple variations of the same code.
+		static struct Test {
+			Function unit;
+			string stub;
+		}
+
+		Test[] tests;
+		auto jitEvaluator = JitEvaluator(pass, engine, threadSafeContext);
+		foreach (m; modules) {
+			foreach (t; m.tests) {
+				tests ~= Test(t, jitEvaluator.createStub(t));
+			}
+		}
+
+		import d.llvm.engine;
+		import d.llvm.global;
+		GlobalGen(pass, Mode.Eager).finalize!isMissing(engine);
+
+		backend.runLLVMPasses(pass.dmodule);
+
+		// Now that we generated the IR, we run the unittests.
+		addModule(engine, threadSafeContext, pass.releaseModule());
+
+		struct Result {
+			import std.bitmanip;
+			mixin(taggedClassRef!(
+				// sdfmt off
+				Function, "test",
+				bool, "pass", 1,
+				// sdfmt on
+			));
+
+			this(Function test, bool pass) {
+				this.test = test;
+				this.pass = pass;
+			}
+		}
+
+		Result[] results;
+
+		foreach (t; tests) {
+			// Check the return value and report.
+			// TODO: We need to make a specific report of the failure
+			// if indeed there is failure.
+			bool passed = !runFunction!ulong(engine, t.stub);
+			results ~= Result(t.unit, passed);
+		}
+
+		return results;
+	}
 }
 
 private:
@@ -216,6 +273,53 @@ struct JitEvaluator {
 
 	import llvm.c.orc;
 	LLVMOrcThreadSafeContextRef threadSafeContext;
+
+	string createStub(Function f) {
+		import d.llvm.global;
+		auto globalGen = GlobalGen(pass, Mode.Eager);
+
+		// Make sure the function we want to call is ready to go.
+		auto callee = globalGen.declare(f);
+
+		// Generate function's body. Warning: horrible hack.
+		import d.llvm.local;
+		auto lg = LocalGen(&globalGen);
+		auto builder = lg.builder;
+
+		auto funType = LLVMFunctionType(i64, null, 0, false);
+		auto fun = LLVMAddFunction(dmodule, "__unittest", funType);
+
+		// Personality function to handle exceptions.
+		LLVMSetPersonalityFn(fun,
+		                     globalGen.declare(pass.object.getPersonality()));
+
+		auto callBB = LLVMAppendBasicBlockInContext(llvmCtx, fun, "call");
+		auto thenBB = LLVMAppendBasicBlockInContext(llvmCtx, fun, "then");
+		auto lpBB = LLVMAppendBasicBlockInContext(llvmCtx, fun, "lp");
+
+		LLVMPositionBuilderAtEnd(builder, callBB);
+		LLVMBuildInvoke2(builder, funType, callee, null, 0, thenBB, lpBB, "");
+
+		LLVMPositionBuilderAtEnd(builder, thenBB);
+		LLVMBuildRet(builder, LLVMConstInt(i64, 0, false));
+
+		// Build the landing pad.
+		LLVMTypeRef[2] lpTypes = [llvmPtr, i32];
+		auto lpType = LLVMStructTypeInContext(llvmCtx, lpTypes.ptr,
+		                                      lpTypes.length, false);
+
+		LLVMPositionBuilderAtEnd(builder, lpBB);
+		auto landingPad = LLVMBuildLandingPad(builder, lpType, null, 1, "");
+
+		LLVMAddClause(landingPad, llvmNull);
+
+		// We don't care about cleanup for now.
+		LLVMBuildRet(builder, LLVMConstInt(i64, 1, false));
+
+		size_t length;
+		auto name = LLVMGetValueName2(fun, &length);
+		return name[0 .. length].idup;
+	}
 
 	auto jit(alias handler, JitReturn R)(Value value, string name) {
 		scope(failure) {
