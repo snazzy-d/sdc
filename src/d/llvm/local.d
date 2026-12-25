@@ -26,7 +26,6 @@ private:
 	Closure[][Aggregate] embededContexts;
 }
 
-// A function to define once the one being generated is complete.
 struct Pending {
 	Function f;
 	Closure[] contexts;

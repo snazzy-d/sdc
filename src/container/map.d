@@ -67,7 +67,6 @@ unittest {
 	Map!(uint, uint) a;
 	a[1] = 1;
 
-	// Copies are independent of each other.
 	auto b = a;
 	b[1] = 2;
 	b[2] = 2;

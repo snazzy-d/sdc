@@ -52,7 +52,6 @@ unittest {
 	import std.algorithm, std.array;
 	assert(s[].array.sort.equal(["a", "b"]));
 
-	// Copies are independent of each other.
 	auto t = s;
 	t.insert("c");
 	assert("c" !in s);
