@@ -403,4 +403,18 @@ unittest read_encoded_aligned {
 	p = cast(const(ubyte)*) table.ptr + 1;
 	assert(read_encoded(p, null, e) == 0x0123456789abcdef);
 	assert(p == cast(const(ubyte)*) &table[2]);
+
+	// Only DW_EH_PE_aligned itself is aligned.
+	size_t value = 42;
+	auto address = cast(size_t) &value;
+
+	size_t[3] slot;
+	import core.stdc.string;
+	memcpy(cast(ubyte*) slot.ptr + 1, &address, size_t.sizeof);
+
+	// FIXME: This reads the slot at the next aligned address.
+	p = cast(const(ubyte)*) slot.ptr + 1;
+	e = Encoding(cast(ubyte) (Encoding.Indirect | Base.Aligned));
+	assert(read_encoded(p, null, e) == 0);
+	assert(p == cast(const(ubyte)*) &slot[2]);
 }
