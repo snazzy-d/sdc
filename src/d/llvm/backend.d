@@ -86,11 +86,11 @@ public:
 	}
 
 	/**
-	 * Creates a CodeGen generating code in a module of its own, which must be
-	 * destroyed before the backend.
+	 * Creates a CodeGen with a module of its own in llvmCtx. It must be
+	 * destroyed before llvmCtx.
 	 */
-	auto createCodeGen() {
-		return new CodeGen(pass, targetMachine);
+	auto createCodeGen(LLVMContextRef llvmCtx, TypeGenData* typeGenData) {
+		return new CodeGen(pass, llvmCtx, typeGenData, targetMachine);
 	}
 
 	auto getEvaluator() {

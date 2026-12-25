@@ -102,13 +102,28 @@ public:
 	 * recursively, resolves the debug infos and checks the module.
 	 */
 	void finalize() {
+		static always(LLVMValueRef fun) {
+			return true;
+		}
+
+		finalize!always();
+	}
+
+	/**
+	 * Same as above, but only defines the functions for which
+	 * needsDefinition(args, fun) is true.
+	 */
+	void finalize(alias needsDefinition, T...)(T args) {
 		import d.llvm.local;
 		while (pending.length > 0) {
 			auto p = pending[$ - 1];
 			pending = pending[0 .. $ - 1];
 			pending.assumeSafeAppend();
 
-			LocalGen(&this, null, p.contexts).defineLinkOnce(p.f, globals[p.f]);
+			auto fun = globals[p.f];
+			if (needsDefinition(args, fun)) {
+				LocalGen(&this, null, p.contexts).defineLinkOnce(p.f, fun);
+			}
 		}
 
 		debugInfoData.finalize();

@@ -155,9 +155,10 @@ final class CodeGen {
 		}
 	}
 
-	this(CodeGen parent, LLVMTargetMachineRef targetMachine) {
-		this(parent.context, parent.scheduler, parent.object, parent.llvmCtx,
-		     parent.typeGenData, targetMachine);
+	this(CodeGen parent, LLVMContextRef llvmCtx, TypeGenData* typeGenData,
+	     LLVMTargetMachineRef targetMachine) {
+		this(parent.context, parent.scheduler, parent.object, llvmCtx,
+		     typeGenData, targetMachine);
 	}
 
 	~this() {
@@ -165,6 +166,11 @@ final class CodeGen {
 
 		LLVMDisposeModule(dmodule);
 		LLVMDisposeTargetData(targetData);
+	}
+
+	LLVMModuleRef releaseModule() {
+		scope(exit) dmodule = null;
+		return dmodule;
 	}
 
 	auto getAttribute(string name, ulong value = 0) {

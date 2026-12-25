@@ -82,9 +82,34 @@ private:
 	import d.llvm.backend;
 	LLVMBackend backend;
 
+	import llvm.c.lljit;
+	LLVMOrcLLJITRef engine;
+	uint evaluations;
+
+	// The JIT owns the context of its modules, so it cannot be the backend's.
+	import llvm.c.orc;
+	LLVMOrcThreadSafeContextRef threadSafeContext;
+	LLVMContextRef llvmCtx;
+
+	import d.llvm.type;
+	TypeGenData typeGenData;
+
 public:
 	this(LLVMBackend backend) {
 		this.backend = backend;
+
+		import d.llvm.engine;
+		engine = createJIT();
+
+		llvmCtx = LLVMContextCreate();
+		threadSafeContext =
+			LLVMOrcCreateNewThreadSafeContextFromLLVMContext(llvmCtx);
+	}
+
+	~this() {
+		import d.llvm.engine;
+		destroyJIT(engine);
+		LLVMOrcDisposeThreadSafeContext(threadSafeContext);
 	}
 
 	Constant evaluate(Value value) {
@@ -168,10 +193,15 @@ public:
 	auto jit(alias handler, JitReturn R = JitReturn.Indirect)(Value value) {
 		// Evaluations can start while another one generates code, so each
 		// generates code with a CodeGen of its own.
-		auto pass = backend.createCodeGen();
+		auto pass = backend.createCodeGen(llvmCtx, &typeGenData);
 		scope(exit) destroy(pass);
 
-		return JitEvaluator(pass).jit!(handler, R)(value);
+		// Functions stay in the JIT, so each needs a name of its own.
+		import std.format;
+		auto name = format!"__ctfe.%s"(evaluations++);
+
+		return JitEvaluator(pass, engine, threadSafeContext)
+			.jit!(handler, R)(value, name);
 	}
 }
 
@@ -181,8 +211,19 @@ struct JitEvaluator {
 	CodeGen pass;
 	alias pass this;
 
-	auto jit(alias handler, JitReturn R)(Value value) {
-		scope(failure) LLVMDumpModule(dmodule);
+	import llvm.c.lljit;
+	LLVMOrcLLJITRef engine;
+
+	import llvm.c.orc;
+	LLVMOrcThreadSafeContextRef threadSafeContext;
+
+	auto jit(alias handler, JitReturn R)(Value value, string name) {
+		scope(failure) {
+			// The module is null once the JIT takes it.
+			if (dmodule !is null) {
+				LLVMDumpModule(dmodule);
+			}
+		}
 
 		// Create a global variable to hold the returned blob.
 		import d.llvm.type;
@@ -194,13 +235,17 @@ struct JitEvaluator {
 			auto buffer = LLVMAddGlobal(dmodule, type, "__ctBuf");
 			LLVMSetInitializer(buffer, LLVMGetUndef(type));
 
+			// Buffers of earlier evaluations stay in the JIT.
+			LLVMSetLinkage(buffer, LLVMLinkage.Private);
+
 			auto size = LLVMABISizeOfType(targetData, type);
 			auto returnType = llvmPtr;
 		}
 
 		// Generate function signature.
+		import std.string;
 		auto funType = LLVMFunctionType(returnType, null, 0, false);
-		auto fun = LLVMAddFunction(dmodule, "__ctfe", funType);
+		auto fun = LLVMAddFunction(dmodule, name.toStringz(), funType);
 
 		// Generate function's body. Warning: horrible hack.
 		import d.llvm.global;
@@ -223,16 +268,16 @@ struct JitEvaluator {
 			LLVMBuildRet(builder, buffer);
 		}
 
-		globalGen.finalize();
-
+		// Asking the JIT is cheaper than generating its functions again.
 		import d.llvm.engine;
-		auto ee = createExecutionEngine(dmodule);
-		scope(exit) destroyExecutionEngine(ee, dmodule);
+		globalGen.finalize!isMissing(engine);
+
+		addModule(engine, threadSafeContext, releaseModule());
 
 		static if (R == JitReturn.Direct) {
-			return handler(runFunction!ulong(ee, fun));
+			return handler(runFunction!ulong(engine, name));
 		} else {
-			auto result = runFunction!(void*)(ee, fun);
+			auto result = runFunction!(void*)(engine, name);
 			return handler(pass, value, result[0 .. size]);
 		}
 	}
