@@ -113,6 +113,16 @@ ubyte read_ubyte(ref const(ubyte)* p) {
 	return *p++;
 }
 
+T read_unaligned(T)(ref const(ubyte)* p) {
+	import core.stdc.string;
+
+	T value;
+	memcpy(&value, p, T.sizeof);
+
+	p += T.sizeof;
+	return value;
+}
+
 uintptr_t read_encoded(ref const(ubyte)* p, _Unwind_Context* ctx,
                        Encoding encoding) {
 	if (encoding.isOmit()) {
@@ -140,38 +150,31 @@ uintptr_t read_encoded(ref const(ubyte)* p, _Unwind_Context* ctx,
 			break;
 
 		case Format.Absptr:
-			result = *(cast(uintptr_t*) p);
-			p += uintptr_t.sizeof;
+			result = read_unaligned!uintptr_t(p);
 			break;
 
 		case Format.Udata2:
-			result = *(cast(ushort*) p);
-			p += ushort.sizeof;
+			result = read_unaligned!ushort(p);
 			break;
 
 		case Format.Udata4:
-			result = *(cast(uint*) p);
-			p += uint.sizeof;
+			result = read_unaligned!uint(p);
 			break;
 
 		case Format.Udata8:
-			result = cast(uintptr_t) *(cast(ulong*) p);
-			p += ulong.sizeof;
+			result = read_unaligned!ulong(p);
 			break;
 
 		case Format.Sdata2:
-			result = cast(uintptr_t) *(cast(short*) p);
-			p += short.sizeof;
+			result = read_unaligned!short(p);
 			break;
 
 		case Format.Sdata4:
-			result = cast(uintptr_t) *(cast(int*) p);
-			p += int.sizeof;
+			result = read_unaligned!int(p);
 			break;
 
 		case Format.Sdata8:
-			result = cast(uintptr_t) *(cast(long*) p);
-			p += long.sizeof;
+			result = read_unaligned!long(p);
 			break;
 
 		default:
@@ -316,20 +319,36 @@ unittest getSize {
 
 unittest read_encoded_formats {
 	static check(Format format, ubyte[] data, long expected) {
-		const(ubyte)* p = data.ptr;
-		auto e = Encoding(cast(ubyte) format);
-		assert(cast(long) read_encoded(p, null, e) == expected);
-		assert(p == data.ptr + data.length);
+		// Values are not aligned in exception tables.
+		size_t[3] buffer;
+		foreach (offset; 0 .. 2) {
+			auto start = cast(ubyte*) buffer.ptr + offset;
+			foreach (i, b; data) {
+				start[i] = b;
+			}
+
+			const(ubyte)* p = start;
+			auto e = Encoding(cast(ubyte) format);
+			assert(cast(long) read_encoded(p, null, e) == expected);
+			assert(p == start + data.length);
+		}
 	}
 
 	check(Format.Absptr, [0x01, 0x02, 0, 0, 0, 0, 0, 0x80], 0x8000000000000201);
 	check(Format.Uleb128, [0xe5, 0x8e, 0x26], 624485);
 	check(Format.Sleb128, [0xc0, 0xbb, 0x78], -123456);
+	check(Format.Udata2, [0xfe, 0x7f], 0x7ffe);
 	check(Format.Udata2, [0xfe, 0xff], 0xfffe);
+	check(Format.Sdata2, [0xfe, 0x7f], 0x7ffe);
 	check(Format.Sdata2, [0xfe, 0xff], -2);
+	check(Format.Udata4, [0xfe, 0xff, 0xff, 0x7f], 0x7ffffffe);
 	check(Format.Udata4, [0xfe, 0xff, 0xff, 0xff], 0xfffffffe);
+	check(Format.Sdata4, [0xfe, 0xff, 0xff, 0x7f], 0x7ffffffe);
 	check(Format.Sdata4, [0xfe, 0xff, 0xff, 0xff], -2);
 	check(Format.Udata8, [0xfe, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f],
+	      0x7ffffffffffffffe);
+	check(Format.Udata8, [0xfe, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], -2);
+	check(Format.Sdata8, [0xfe, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f],
 	      0x7ffffffffffffffe);
 	check(Format.Sdata8, [0xfe, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], -2);
 }
