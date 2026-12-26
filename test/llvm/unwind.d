@@ -95,3 +95,40 @@ void both() {
 		doSomething(global);
 	}
 }
+
+class E1 : Exception {}
+class E2 : Exception {}
+
+// FIXME: E2 escapes the try statement that catches it.
+// CHECK-LABEL: define range(i32 0, 2) i32 @_D6unwind9nestedTryFMZk(
+// CHECK-SAME: ) local_unnamed_addr #[[ATTR0]] personality ptr @__sd_eh_personality {
+// CHECK-NEXT:  [[ENTRY:.*]]:
+// CHECK-NEXT:    [[TMP0:%.*]] = load i32, ptr @_D6unwind6globalk, align 4
+// CHECK-NEXT:    invoke void @_D6unwind11doSomethingFMkZv(i32 [[TMP0]])
+// CHECK-NEXT:            to label %[[COMMON_RET:.*]] unwind label %[[LANDINGPAD:.*]]
+// CHECK:       [[LANDINGPAD]]:
+// CHECK-NEXT:    [[TMP1:%.*]] = landingpad { ptr, i32 }
+// CHECK-NEXT:            catch ptr @C6unwind2E1.vtbl
+// CHECK-NEXT:    [[DOTFCA_1_EXTRACT:%.*]] = extractvalue { ptr, i32 } [[TMP1]], 1
+// CHECK-NEXT:    [[TMP2:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E1.vtbl)
+// CHECK-NEXT:    [[TMP3:%.*]] = icmp eq i32 [[TMP2]], [[DOTFCA_1_EXTRACT]]
+// CHECK-NEXT:    br i1 [[TMP3]], label %[[COMMON_RET]], label %[[BB4:.*]]
+// CHECK:       [[BB4]]:
+// CHECK-NEXT:    resume { ptr, i32 } [[TMP1]]
+// CHECK:       [[COMMON_RET]]:
+// CHECK-NEXT:    [[COMMON_RET_OP:%.*]] = phi i32 [ 0, %[[ENTRY]] ], [ 1, %[[LANDINGPAD]] ]
+// CHECK-NEXT:    ret i32 [[COMMON_RET_OP]]
+//
+uint nestedTry() {
+	try {
+		try {
+			doSomething(global);
+		} catch (E1 e) {
+			return 1;
+		}
+	} catch (E2 e) {
+		return 2;
+	}
+
+	return 0;
+}
