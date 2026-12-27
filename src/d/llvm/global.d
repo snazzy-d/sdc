@@ -326,6 +326,10 @@ public:
 		return metadata;
 	}
 
+	LLVMValueRef getVtbl(Class c) {
+		return getClassInfo(c);
+	}
+
 	LLVMValueRef declare(GlobalVariable g) {
 		auto var = globals.get(g, createStorage(g));
 

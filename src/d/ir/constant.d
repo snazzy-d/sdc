@@ -278,6 +278,25 @@ class GlobalConstant : Constant {
 }
 
 /**
+ * The virtual table of a class, which objects point to.
+ */
+class VtblConstant : Constant {
+	import d.ir.symbol;
+	Class dclass;
+
+	this(Type type, Class dclass) {
+		super(type);
+
+		this.dclass = dclass;
+	}
+
+	override string toString(const Context c) const {
+		import std.format;
+		return format!"%s.__vtbl"(dclass.name.toString(c));
+	}
+}
+
+/**
  * typeid(type) expression.
  * 
  * TODO: Consider hanlding this as a regular symbol instead of

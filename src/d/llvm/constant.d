@@ -202,6 +202,10 @@ struct ConstantGen {
 		return declare(c.symbol);
 	}
 
+	LLVMValueRef visit(VtblConstant v) {
+		return getVtbl(v.dclass);
+	}
+
 	LLVMValueRef visit(TypeidConstant tc) {
 		auto t = tc.argument.getCanonical();
 

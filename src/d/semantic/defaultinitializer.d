@@ -293,10 +293,9 @@ struct DefaultInitializerVisitor(bool isNew) {
 			return new ConstantExpression(f.location, f.value);
 		}).array();
 
-		fields[0] = new ConstantExpression(
-			location,
-			new TypeidConstant(Type.get(pass.object.getTypeInfo()), Type.get(c))
-		);
+		fields[0] =
+			new ConstantExpression(location,
+			                       new VtblConstant(c.fields[0].type, c));
 
 		if (c.hasContext) {
 			import std.algorithm;
