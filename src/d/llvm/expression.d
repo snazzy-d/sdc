@@ -341,17 +341,15 @@ struct ExpressionGen {
 		       "Virtual dispatch can only be done on classes!");
 
 		auto c = classType.dclass;
-		auto metadata = getClassInfo(c);
-		auto mdStruct = LLVMGlobalGetValueType(metadata);
-
+		auto vtbl = getVtbl(c);
 		if (!c.isFinal) {
 			auto thisPtr = LLVMBuildExtractValue(builder, dg, m.hasContext, "");
-			metadata = loadTypeid(thisPtr);
+			vtbl = LLVMBuildLoad2(builder, llvmPtr, thisPtr, "vtbl");
 		}
 
-		auto vtbl = LLVMBuildStructGEP2(builder, mdStruct, metadata, 1, "vtbl");
-		auto vtblType = LLVMStructGetTypeAtIndex(mdStruct, 1);
-		auto entry = LLVMBuildStructGEP2(builder, vtblType, vtbl, m.index, "");
+		auto index = LLVMConstInt(i64, m.index, false);
+		auto entry =
+			LLVMBuildInBoundsGEP2(builder, llvmPtr, vtbl, &index, 1, "");
 
 		return LLVMBuildLoad2(builder, llvmPtr, entry, "");
 	}
@@ -811,7 +809,14 @@ struct ExpressionGen {
 	}
 
 	private LLVMValueRef loadTypeid(LLVMValueRef value) {
-		return LLVMBuildLoad2(builder, llvmPtr, value, "");
+		auto vtbl = LLVMBuildLoad2(builder, llvmPtr, value, "vtbl");
+
+		// The ClassInfo is right before the virtual methods.
+		auto classInfoStruct =
+			typeGen.getClassStructure(pass.object.getClassInfo());
+		auto minusOne = LLVMConstInt(i64, -1, true);
+		return LLVMBuildInBoundsGEP2(builder, classInfoStruct, vtbl, &minusOne,
+		                             1, "");
 	}
 
 	LLVMValueRef visit(DynamicTypeidExpression e) {

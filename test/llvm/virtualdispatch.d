@@ -22,10 +22,11 @@ class A {
 	}
 }
 
-// CHECK-LABEL: define ptr @_D15virtualdispatch7typeidAFMC15virtualdispatch1AZC6object9ClassInfo(
+// CHECK-LABEL: define nonnull ptr @_D15virtualdispatch7typeidAFMC15virtualdispatch1AZC6object9ClassInfo(
 // CHECK-SAME: ptr nofree readonly captures(none) [[ARG_A:%.*]]) local_unnamed_addr #[[ATTR1:[0-9]+]] {
 // CHECK-NEXT:  [[ENTRY:.*:]]
-// CHECK-NEXT:    [[TMP0:%.*]] = load ptr, ptr [[ARG_A]], align 8
+// CHECK-NEXT:    [[VTBL:%.*]] = load ptr, ptr [[ARG_A]], align 8
+// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds i8, ptr [[VTBL]], i64 -24
 // CHECK-NEXT:    ret ptr [[TMP0]]
 //
 auto typeidA(A a) {
@@ -35,11 +36,10 @@ auto typeidA(A a) {
 // CHECK-LABEL: define i8 @_D15virtualdispatch4fooAFMC15virtualdispatch1AZa(
 // CHECK-SAME: ptr [[ARG_A:%.*]]) local_unnamed_addr #[[ATTR2:[0-9]+]] {
 // CHECK-NEXT:  [[ENTRY:.*:]]
-// CHECK-NEXT:    [[TMP0:%.*]] = load ptr, ptr [[ARG_A]], align 8
-// CHECK-NEXT:    [[VTBL:%.*]] = getelementptr inbounds nuw i8, ptr [[TMP0]], i64 24
-// CHECK-NEXT:    [[TMP1:%.*]] = load ptr, ptr [[VTBL]], align 8
-// CHECK-NEXT:    [[TMP2:%.*]] = tail call i8 [[TMP1]](ptr nonnull [[ARG_A]])
-// CHECK-NEXT:    ret i8 [[TMP2]]
+// CHECK-NEXT:    [[VTBL:%.*]] = load ptr, ptr [[ARG_A]], align 8
+// CHECK-NEXT:    [[TMP0:%.*]] = load ptr, ptr [[VTBL]], align 8
+// CHECK-NEXT:    [[TMP1:%.*]] = tail call i8 [[TMP0]](ptr nonnull [[ARG_A]])
+// CHECK-NEXT:    ret i8 [[TMP1]]
 //
 auto fooA(A a) {
 	return a.foo();
@@ -48,11 +48,11 @@ auto fooA(A a) {
 // CHECK-LABEL: define i32 @_D15virtualdispatch4barAFMC15virtualdispatch1AZk(
 // CHECK-SAME: ptr [[ARG_A:%.*]]) local_unnamed_addr #[[ATTR2]] {
 // CHECK-NEXT:  [[ENTRY:.*:]]
-// CHECK-NEXT:    [[TMP0:%.*]] = load ptr, ptr [[ARG_A]], align 8
-// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw i8, ptr [[TMP0]], i64 32
-// CHECK-NEXT:    [[TMP2:%.*]] = load ptr, ptr [[TMP1]], align 8
-// CHECK-NEXT:    [[TMP3:%.*]] = tail call i32 [[TMP2]](ptr nonnull [[ARG_A]])
-// CHECK-NEXT:    ret i32 [[TMP3]]
+// CHECK-NEXT:    [[VTBL:%.*]] = load ptr, ptr [[ARG_A]], align 8
+// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw i8, ptr [[VTBL]], i64 8
+// CHECK-NEXT:    [[TMP1:%.*]] = load ptr, ptr [[TMP0]], align 8
+// CHECK-NEXT:    [[TMP2:%.*]] = tail call i32 [[TMP1]](ptr nonnull [[ARG_A]])
+// CHECK-NEXT:    ret i32 [[TMP2]]
 //
 auto barA(A a) {
 	return a.bar();
@@ -78,10 +78,11 @@ class B : A {
 	}
 }
 
-// CHECK-LABEL: define ptr @_D15virtualdispatch7typeidBFMC15virtualdispatch1BZC6object9ClassInfo(
+// CHECK-LABEL: define nonnull ptr @_D15virtualdispatch7typeidBFMC15virtualdispatch1BZC6object9ClassInfo(
 // CHECK-SAME: ptr nofree readonly captures(none) [[ARG_B:%.*]]) local_unnamed_addr #[[ATTR1]] {
 // CHECK-NEXT:  [[ENTRY:.*:]]
-// CHECK-NEXT:    [[TMP0:%.*]] = load ptr, ptr [[ARG_B]], align 8
+// CHECK-NEXT:    [[VTBL:%.*]] = load ptr, ptr [[ARG_B]], align 8
+// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds i8, ptr [[VTBL]], i64 -24
 // CHECK-NEXT:    ret ptr [[TMP0]]
 //
 auto typeidB(B b) {
@@ -91,11 +92,10 @@ auto typeidB(B b) {
 // CHECK-LABEL: define i8 @_D15virtualdispatch4fooBFMC15virtualdispatch1BZa(
 // CHECK-SAME: ptr [[ARG_B:%.*]]) local_unnamed_addr #[[ATTR2]] {
 // CHECK-NEXT:  [[ENTRY:.*:]]
-// CHECK-NEXT:    [[TMP0:%.*]] = load ptr, ptr [[ARG_B]], align 8
-// CHECK-NEXT:    [[VTBL:%.*]] = getelementptr inbounds nuw i8, ptr [[TMP0]], i64 24
-// CHECK-NEXT:    [[TMP1:%.*]] = load ptr, ptr [[VTBL]], align 8
-// CHECK-NEXT:    [[TMP2:%.*]] = tail call i8 [[TMP1]](ptr nonnull [[ARG_B]])
-// CHECK-NEXT:    ret i8 [[TMP2]]
+// CHECK-NEXT:    [[VTBL:%.*]] = load ptr, ptr [[ARG_B]], align 8
+// CHECK-NEXT:    [[TMP0:%.*]] = load ptr, ptr [[VTBL]], align 8
+// CHECK-NEXT:    [[TMP1:%.*]] = tail call i8 [[TMP0]](ptr nonnull [[ARG_B]])
+// CHECK-NEXT:    ret i8 [[TMP1]]
 //
 auto fooB(B b) {
 	return b.foo();
@@ -152,7 +152,7 @@ auto barC(C c) {
 // CHECK-SAME: ) local_unnamed_addr #[[ATTR2]] {
 // CHECK-NEXT:  [[ENTRY:.*:]]
 // CHECK-NEXT:    [[TMP0:%.*]] = tail call ptr @__sd_gc_alloc(i64 8)
-// CHECK-NEXT:    store ptr @C15virtualdispatch1C.typeid, ptr [[TMP0]], align 8
+// CHECK-NEXT:    store ptr getelementptr inbounds nuw (i8, ptr @C15virtualdispatch1C.typeid, i64 24), ptr [[TMP0]], align 8
 // CHECK-NEXT:    tail call void @_D6object6Object6__ctorFMC6object6ObjectZv(ptr nonnull [[TMP0]])
 // CHECK-NEXT:    ret ptr [[TMP0]]
 //

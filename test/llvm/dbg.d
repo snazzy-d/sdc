@@ -44,17 +44,15 @@ struct S {
 // CHECK-LABEL: define i32 @_D3dbg3fooFMS3dbg1SC3dbg1AC3dbg1BZk(
 // CHECK-SAME: [[S3DBG1S:%.*]] [[ARG_S:%.*]], ptr [[ARG_A:%.*]], ptr [[ARG_B:%.*]]) local_unnamed_addr #[[ATTR1:[0-9]+]] !dbg [[DBG37:![0-9]+]] {
 // CHECK-NEXT:  [[ENTRY:.*:]]
-// CHECK-NEXT:    [[TMP0:%.*]] = load ptr, ptr [[ARG_A]], align 8, !dbg [[DBG41:![0-9]+]]
-// CHECK-NEXT:    [[VTBL:%.*]] = getelementptr inbounds nuw i8, ptr [[TMP0]], i64 24, !dbg [[DBG41]]
-// CHECK-NEXT:    [[TMP1:%.*]] = load ptr, ptr [[VTBL]], align 8, !dbg [[DBG41]]
-// CHECK-NEXT:    [[TMP2:%.*]] = tail call i32 [[TMP1]](ptr nonnull [[ARG_A]]), !dbg [[DBG41]]
-// CHECK-NEXT:    [[TMP3:%.*]] = add i32 [[TMP2]], 2, !dbg [[DBG42:![0-9]+]]
-// CHECK-NEXT:    [[TMP4:%.*]] = load ptr, ptr [[ARG_B]], align 8, !dbg [[DBG43:![0-9]+]]
-// CHECK-NEXT:    [[VTBL1:%.*]] = getelementptr inbounds nuw i8, ptr [[TMP4]], i64 24, !dbg [[DBG43]]
-// CHECK-NEXT:    [[TMP5:%.*]] = load ptr, ptr [[VTBL1]], align 8, !dbg [[DBG43]]
-// CHECK-NEXT:    [[TMP6:%.*]] = tail call i32 [[TMP5]](ptr nonnull [[ARG_B]]), !dbg [[DBG43]]
-// CHECK-NEXT:    [[TMP7:%.*]] = add i32 [[TMP3]], [[TMP6]], !dbg [[DBG42]]
-// CHECK-NEXT:    ret i32 [[TMP7]]
+// CHECK-NEXT:    [[VTBL:%.*]] = load ptr, ptr [[ARG_A]], align 8, !dbg [[DBG41:![0-9]+]]
+// CHECK-NEXT:    [[TMP0:%.*]] = load ptr, ptr [[VTBL]], align 8, !dbg [[DBG41]]
+// CHECK-NEXT:    [[TMP1:%.*]] = tail call i32 [[TMP0]](ptr nonnull [[ARG_A]]), !dbg [[DBG41]]
+// CHECK-NEXT:    [[TMP2:%.*]] = add i32 [[TMP1]], 2, !dbg [[DBG42:![0-9]+]]
+// CHECK-NEXT:    [[VTBL1:%.*]] = load ptr, ptr [[ARG_B]], align 8, !dbg [[DBG43:![0-9]+]]
+// CHECK-NEXT:    [[TMP3:%.*]] = load ptr, ptr [[VTBL1]], align 8, !dbg [[DBG43]]
+// CHECK-NEXT:    [[TMP4:%.*]] = tail call i32 [[TMP3]](ptr nonnull [[ARG_B]]), !dbg [[DBG43]]
+// CHECK-NEXT:    [[TMP5:%.*]] = add i32 [[TMP2]], [[TMP4]], !dbg [[DBG42]]
+// CHECK-NEXT:    ret i32 [[TMP5]]
 //
 uint foo(S s, A a, B b) {
 	return s.foo() + a.foo() + b.foo();
@@ -98,11 +96,11 @@ uint foo(S s, A a, B b) {
 // CHECK: [[META34]] = !DISubroutineType(types: [[META35:![0-9]+]])
 // CHECK: [[META35]] = !{[[META3]], [[META36:![0-9]+]]}
 // CHECK: [[META36]] = !DIDerivedType(tag: DW_TAG_reference_type, baseType: [[META32]])
-// CHECK: [[DBG37]] = distinct !DISubprogram(name: "foo", linkageName: "_D3dbg3fooFMS3dbg1SC3dbg1AC3dbg1BZk", scope: [[META4]], file: [[META1]], line: 59, type: [[META38:![0-9]+]], spFlags: DISPFlagDefinition, unit: [[META0]])
+// CHECK: [[DBG37]] = distinct !DISubprogram(name: "foo", linkageName: "_D3dbg3fooFMS3dbg1SC3dbg1AC3dbg1BZk", scope: [[META4]], file: [[META1]], line: 57, type: [[META38:![0-9]+]], spFlags: DISPFlagDefinition, unit: [[META0]])
 // CHECK: [[META38]] = !DISubroutineType(types: [[META39:![0-9]+]])
 // CHECK: [[META39]] = !{[[META40:![0-9]+]], [[META32]], [[META23]], [[META30]]}
 // CHECK: [[META40]] = !DIBasicType(name: "uint", size: 32, encoding: DW_ATE_unsigned)
-// CHECK: [[DBG41]] = !DILocation(line: 60, column: 19, scope: [[DBG37]])
-// CHECK: [[DBG42]] = !DILocation(line: 60, column: 9, scope: [[DBG37]])
-// CHECK: [[DBG43]] = !DILocation(line: 60, column: 29, scope: [[DBG37]])
+// CHECK: [[DBG41]] = !DILocation(line: 58, column: 19, scope: [[DBG37]])
+// CHECK: [[DBG42]] = !DILocation(line: 58, column: 9, scope: [[DBG37]])
+// CHECK: [[DBG43]] = !DILocation(line: 58, column: 29, scope: [[DBG37]])
 //.

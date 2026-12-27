@@ -58,7 +58,8 @@ version(SDC) {} else {
 	}
 
 	Object __sd_class_downcast(Object o, ClassInfo c) {
-		auto t = cast(ClassInfo) *(cast(void**) o);
+		// The ClassInfo is right before the virtual methods.
+		auto t = *(cast(ClassInfo*) o) - 1;
 
 		auto cDepth = c.primaries.length - 1;
 		if (cDepth >= t.primaries.length || t.primaries[cDepth] !is c) {

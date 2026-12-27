@@ -305,7 +305,7 @@ public:
 		classInfos[c] = metadata;
 
 		LLVMValueRef[2] classInfoData =
-			[getClassInfo(classInfoClass), genPrimaries(c, mangle)];
+			[getVtbl(classInfoClass), genPrimaries(c, mangle)];
 		auto classInfoGen =
 			LLVMConstNamedStruct(classInfoStruct, classInfoData.ptr,
 			                     classInfoData.length);
@@ -326,8 +326,16 @@ public:
 		return metadata;
 	}
 
+	/**
+	 * Objects point to the virtual methods of their class, which follow its
+	 * ClassInfo, so method indices do not depend on the size of ClassInfo.
+	 */
 	LLVMValueRef getVtbl(Class c) {
-		return getClassInfo(c);
+		auto classInfo = getClassInfo(c);
+		auto offset = LLVMOffsetOfElement(targetData,
+		                                  LLVMGlobalGetValueType(classInfo), 1);
+		return LLVMConstPtrAdd(classInfo, LLVMConstInt(i64, offset, false),
+		                       LLVMGEPFlagInBounds);
 	}
 
 	LLVMValueRef declare(GlobalVariable g) {
