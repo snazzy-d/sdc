@@ -132,3 +132,54 @@ uint nestedTry() {
 
 	return 0;
 }
+
+// FIXME: E1 and E2 escape the try statements that catch them.
+// CHECK-LABEL: define range(i32 0, 3) i32 @_D6unwind14nestedTryScopeFMZk(
+// CHECK-SAME: ) local_unnamed_addr #[[ATTR0]] personality ptr @__sd_eh_personality {
+// CHECK-NEXT:  [[ENTRY:.*:]]
+// CHECK-NEXT:    invoke void @_D6unwind11doSomethingFMkZv(i32 3)
+// CHECK-NEXT:            to label %[[ENDCATCH:.*]] unwind label %[[LANDINGPAD:.*]]
+// CHECK:       [[LANDINGPAD]]:
+// CHECK-NEXT:    [[TMP0:%.*]] = landingpad { ptr, i32 }
+// CHECK-NEXT:            cleanup
+// CHECK-NEXT:    [[DOTFCA_1_EXTRACT:%.*]] = extractvalue { ptr, i32 } [[TMP0]], 1
+// CHECK-NEXT:    tail call void @_D6unwind11doSomethingFMkZv(i32 2)
+// CHECK-NEXT:    [[TMP1:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E1.vtbl)
+// CHECK-NEXT:    [[TMP2:%.*]] = icmp eq i32 [[TMP1]], [[DOTFCA_1_EXTRACT]]
+// CHECK-NEXT:    br i1 [[TMP2]], label %[[CATCH7:.*]], label %[[COMMON_RESUME:.*]]
+// CHECK:       [[LANDINGPAD1:.*]]:
+// CHECK-NEXT:    [[TMP3:%.*]] = landingpad { ptr, i32 }
+// CHECK-NEXT:            catch ptr @C6unwind2E2.vtbl
+// CHECK-NEXT:    [[DOTFCA_1_EXTRACT13:%.*]] = extractvalue { ptr, i32 } [[TMP3]], 1
+// CHECK-NEXT:    [[TMP4:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E2.vtbl)
+// CHECK-NEXT:    [[TMP5:%.*]] = icmp eq i32 [[TMP4]], [[DOTFCA_1_EXTRACT13]]
+// CHECK-NEXT:    br i1 [[TMP5]], label %[[COMMON_RET:.*]], label %[[COMMON_RESUME]]
+// CHECK:       [[COMMON_RESUME]]:
+// CHECK-NEXT:    [[COMMON_RESUME_OP:%.*]] = phi { ptr, i32 } [ [[TMP3]], %[[LANDINGPAD1]] ], [ [[TMP0]], %[[LANDINGPAD]] ]
+// CHECK-NEXT:    resume { ptr, i32 } [[COMMON_RESUME_OP]]
+// CHECK:       [[CATCH7]]:
+// CHECK-NEXT:    invoke void @_D6unwind11doSomethingFMkZv(i32 1)
+// CHECK-NEXT:            to label %[[COMMON_RET]] unwind label %[[LANDINGPAD1]]
+// CHECK:       [[COMMON_RET]]:
+// CHECK-NEXT:    [[COMMON_RET_OP:%.*]] = phi i32 [ 0, %[[ENDCATCH]] ], [ 2, %[[LANDINGPAD1]] ], [ 1, %[[CATCH7]] ]
+// CHECK-NEXT:    ret i32 [[COMMON_RET_OP]]
+// CHECK:       [[ENDCATCH]]:
+// CHECK-NEXT:    invoke void @_D6unwind11doSomethingFMkZv(i32 1)
+// CHECK-NEXT:            to label %[[COMMON_RET]] unwind label %[[LANDINGPAD1]]
+//
+uint nestedTryScope() {
+	try {
+		scope(exit) doSomething(1);
+
+		try {
+			scope(failure) doSomething(2);
+			doSomething(3);
+		} catch (E1 e) {
+			return 1;
+		}
+	} catch (E2 e) {
+		return 2;
+	}
+
+	return 0;
+}
