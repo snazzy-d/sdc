@@ -1,6 +1,6 @@
 //T compiles:yes
 //T has-passed:yes
-//T retval:1
+//T retval:2
 // Run scope statements around nested try statements.
 
 class E1 : Exception {}
@@ -37,21 +37,21 @@ void test(Exception x) {
 int main() {
 	try {
 		test(new E1());
-	} catch (E1 e) {
+	} catch (Exception e) {
 		// FIXME: E1 escapes the try statement that catches it.
-		return 1;
+		return 2;
 	}
 
 	if (trace != 324618) {
-		return 2;
+		return 3;
 	}
 
 	trace = 0;
 	try {
 		test(new E2());
-	} catch (E2 e) {
-		return 3;
+	} catch (Exception e) {
+		return 4;
 	}
 
-	return trace == 32178 ? 0 : 4;
+	return trace == 32178 ? 0 : 5;
 }

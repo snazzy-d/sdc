@@ -183,3 +183,93 @@ uint nestedTryScope() {
 
 	return 0;
 }
+
+// FIXME: The landing pad lists the catch clause of the try statement in the
+// cleanup code instead of the enclosing one, and that try statement's landing
+// pad overwrites the exception being unwound.
+// CHECK-LABEL: define range(i32 0, 2) i32 @_D6unwind10cleanupTryFMZk(
+// CHECK-SAME: ) local_unnamed_addr #[[ATTR0]] personality ptr @__sd_eh_personality {
+// CHECK-NEXT:  [[ENTRY:.*]]:
+// CHECK-NEXT:    invoke void @_D6unwind11doSomethingFMkZv(i32 3)
+// CHECK-NEXT:            to label %[[COMMON_RET:.*]] unwind label %[[LANDINGPAD:.*]]
+// CHECK:       [[UNWIND3:.*]]:
+// CHECK-NEXT:    [[LPCONTEXT_SROA_5_0:%.*]] = phi i32 [ [[DOTFCA_1_EXTRACT12:%.*]], %[[LANDINGPAD]] ], [ [[DOTFCA_1_EXTRACT:%.*]], %[[CATCH8:.*]] ], [ [[DOTFCA_1_EXTRACT18:%.*]], %[[LANDINGPAD5:.*]] ]
+// CHECK-NEXT:    [[DOTPN:%.*]] = phi { ptr, i32 } [ [[TMP2:%.*]], %[[LANDINGPAD]] ], [ [[TMP3:%.*]], %[[CATCH8]] ], [ [[TMP7:%.*]], %[[LANDINGPAD5]] ]
+// CHECK-NEXT:    [[TMP0:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E2.vtbl)
+// CHECK-NEXT:    [[TMP1:%.*]] = icmp eq i32 [[TMP0]], [[LPCONTEXT_SROA_5_0]]
+// CHECK-NEXT:    br i1 [[TMP1]], label %[[COMMON_RET]], label %[[BB6:.*]]
+// CHECK:       [[LANDINGPAD]]:
+// CHECK-NEXT:    [[TMP2]] = landingpad { ptr, i32 }
+// CHECK-NEXT:            cleanup
+// CHECK-NEXT:            catch ptr @C6unwind2E1.vtbl
+// CHECK-NEXT:    [[DOTFCA_1_EXTRACT12]] = extractvalue { ptr, i32 } [[TMP2]], 1
+// CHECK-NEXT:    invoke void @_D6unwind11doSomethingFMkZv(i32 1)
+// CHECK-NEXT:            to label %[[UNWIND3]] unwind label %[[LANDINGPAD1:.*]]
+// CHECK:       [[LANDINGPAD1]]:
+// CHECK-NEXT:    [[TMP3]] = landingpad { ptr, i32 }
+// CHECK-NEXT:            catch ptr @C6unwind2E1.vtbl
+// CHECK-NEXT:    [[DOTFCA_1_EXTRACT]] = extractvalue { ptr, i32 } [[TMP3]], 1
+// CHECK-NEXT:    [[TMP4:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E1.vtbl)
+// CHECK-NEXT:    [[TMP5:%.*]] = icmp eq i32 [[TMP4]], [[DOTFCA_1_EXTRACT]]
+// CHECK-NEXT:    br i1 [[TMP5]], label %[[CATCH8]], label %[[COMMON_RESUME:.*]]
+// CHECK:       [[COMMON_RESUME]]:
+// CHECK-NEXT:    [[COMMON_RESUME_OP:%.*]] = phi { ptr, i32 } [ [[DOTFCA_1_INSERT:%.*]], %[[BB6]] ], [ [[TMP3]], %[[LANDINGPAD1]] ]
+// CHECK-NEXT:    resume { ptr, i32 } [[COMMON_RESUME_OP]]
+// CHECK:       [[BB6]]:
+// CHECK-NEXT:    [[DOTFCA_1_INSERT]] = insertvalue { ptr, i32 } [[DOTPN]], i32 [[LPCONTEXT_SROA_5_0]], 1
+// CHECK-NEXT:    br label %[[COMMON_RESUME]]
+// CHECK:       [[LANDINGPAD5]]:
+// CHECK-NEXT:    [[TMP7]] = landingpad { ptr, i32 }
+// CHECK-NEXT:            catch ptr @C6unwind2E2.vtbl
+// CHECK-NEXT:    [[DOTFCA_1_EXTRACT18]] = extractvalue { ptr, i32 } [[TMP7]], 1
+// CHECK-NEXT:    br label %[[UNWIND3]]
+// CHECK:       [[CATCH8]]:
+// CHECK-NEXT:    invoke void @_D6unwind11doSomethingFMkZv(i32 2)
+// CHECK-NEXT:            to label %[[UNWIND3]] unwind label %[[LANDINGPAD5]]
+// CHECK:       [[COMMON_RET]]:
+// CHECK-NEXT:    [[COMMON_RET_OP:%.*]] = phi i32 [ 1, %[[UNWIND3]] ], [ 0, %[[ENTRY]] ]
+// CHECK-NEXT:    ret i32 [[COMMON_RET_OP]]
+//
+uint cleanupTry() {
+	try {
+		scope(failure) {
+			try {
+				doSomething(1);
+			} catch (E1 e) {
+				doSomething(2);
+			}
+		}
+
+		doSomething(3);
+	} catch (E2 e) {
+		return 1;
+	}
+
+	return 0;
+}
+
+// FIXME: The scope(failure) statement runs when doSomething(3) throws.
+// CHECK-LABEL: define void @_D6unwind12leaveFailureFMZv(
+// CHECK-SAME: ) local_unnamed_addr #[[ATTR0]] personality ptr @__sd_eh_personality {
+// CHECK-NEXT:  [[ENTRY:.*:]]
+// CHECK-NEXT:    invoke void @_D6unwind11doSomethingFMkZv(i32 2)
+// CHECK-NEXT:            to label %[[THEN:.*]] unwind label %[[LANDINGPAD:.*]]
+// CHECK:       [[THEN]]:
+// CHECK-NEXT:    invoke void @_D6unwind11doSomethingFMkZv(i32 3)
+// CHECK-NEXT:            to label %[[THEN1:.*]] unwind label %[[LANDINGPAD]]
+// CHECK:       [[THEN1]]:
+// CHECK-NEXT:    ret void
+// CHECK:       [[LANDINGPAD]]:
+// CHECK-NEXT:    [[TMP0:%.*]] = landingpad { ptr, i32 }
+// CHECK-NEXT:            cleanup
+// CHECK-NEXT:    tail call void @_D6unwind11doSomethingFMkZv(i32 1)
+// CHECK-NEXT:    resume { ptr, i32 } [[TMP0]]
+//
+void leaveFailure() {
+	{
+		scope(failure) doSomething(1);
+		doSomething(2);
+	}
+
+	doSomething(3);
+}
