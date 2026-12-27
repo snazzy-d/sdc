@@ -147,3 +147,15 @@ auto fooC(C c) {
 auto barC(C c) {
 	return c.bar();
 }
+
+// CHECK-LABEL: define noundef ptr @_D15virtualdispatch4newCFMZC15virtualdispatch1C(
+// CHECK-SAME: ) local_unnamed_addr #[[ATTR2]] {
+// CHECK-NEXT:  [[ENTRY:.*:]]
+// CHECK-NEXT:    [[TMP0:%.*]] = tail call ptr @__sd_gc_alloc(i64 8)
+// CHECK-NEXT:    store ptr @C15virtualdispatch1C.vtbl, ptr [[TMP0]], align 8
+// CHECK-NEXT:    tail call void @_D6object6Object6__ctorFMC6object6ObjectZv(ptr nonnull [[TMP0]])
+// CHECK-NEXT:    ret ptr [[TMP0]]
+//
+auto newC() {
+	return new C();
+}
