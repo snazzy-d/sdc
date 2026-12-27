@@ -124,7 +124,7 @@ final class C : B {
 // CHECK-LABEL: define noundef nonnull ptr @_D15virtualdispatch7typeidCFMC15virtualdispatch1CZC6object9ClassInfo(
 // CHECK-SAME: ptr nofree readnone captures(none) [[ARG_C:%.*]]) local_unnamed_addr #[[ATTR0]] {
 // CHECK-NEXT:  [[ENTRY:.*:]]
-// CHECK-NEXT:    ret ptr @C15virtualdispatch1C.vtbl
+// CHECK-NEXT:    ret ptr @C15virtualdispatch1C.typeid
 //
 auto typeidC(C c) {
 	return typeid(c);
@@ -152,7 +152,7 @@ auto barC(C c) {
 // CHECK-SAME: ) local_unnamed_addr #[[ATTR2]] {
 // CHECK-NEXT:  [[ENTRY:.*:]]
 // CHECK-NEXT:    [[TMP0:%.*]] = tail call ptr @__sd_gc_alloc(i64 8)
-// CHECK-NEXT:    store ptr @C15virtualdispatch1C.vtbl, ptr [[TMP0]], align 8
+// CHECK-NEXT:    store ptr @C15virtualdispatch1C.typeid, ptr [[TMP0]], align 8
 // CHECK-NEXT:    tail call void @_D6object6Object6__ctorFMC6object6ObjectZv(ptr nonnull [[TMP0]])
 // CHECK-NEXT:    ret ptr [[TMP0]]
 //

@@ -300,8 +300,8 @@ public:
 
 		import std.string;
 		auto mangle = c.mangle.toString(context);
-		auto metadata =
-			LLVMAddGlobal(dmodule, metadataStruct, toStringz(mangle ~ ".vtbl"));
+		auto metadata = LLVMAddGlobal(dmodule, metadataStruct,
+		                              toStringz(mangle ~ ".typeid"));
 		classInfos[c] = metadata;
 
 		LLVMValueRef[2] classInfoData =

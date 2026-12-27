@@ -23,7 +23,7 @@ final class C : B {}
 // CHECK-NEXT:    [[DOTELT11_I:%.*]] = getelementptr inbounds nuw i8, ptr [[TMP1]], i64 16
 // CHECK-NEXT:    [[DOTUNPACK12_I:%.*]] = load ptr, ptr [[DOTELT11_I]], align 8
 // CHECK-NEXT:    [[TMP3:%.*]] = load ptr, ptr [[DOTUNPACK12_I]], align 8
-// CHECK-NEXT:    [[DOTNOT13_I:%.*]] = icmp eq ptr [[TMP3]], @C8downcast1A.vtbl
+// CHECK-NEXT:    [[DOTNOT13_I:%.*]] = icmp eq ptr [[TMP3]], @C8downcast1A.typeid
 // CHECK-NEXT:    [[TMP4:%.*]] = select i1 [[DOTNOT13_I]], ptr [[ARG_O]], ptr null
 // CHECK-NEXT:    br label %[[_D6OBJECT19__SD_CLASS_DOWNCASTFMC6OBJECT6OBJECTC6OBJECT9CLASSINFOZC6OBJECT6OBJECT_EXIT]]
 // CHECK:       [[_D6OBJECT19__SD_CLASS_DOWNCASTFMC6OBJECT6OBJECTC6OBJECT9CLASSINFOZC6OBJECT6OBJECT_EXIT]]:
@@ -50,7 +50,7 @@ auto downcastToA(Object o) {
 // CHECK-NEXT:    [[DOTUNPACK12_I:%.*]] = load ptr, ptr [[DOTELT11_I]], align 8
 // CHECK-NEXT:    [[TMP3:%.*]] = getelementptr inbounds nuw i8, ptr [[DOTUNPACK12_I]], i64 8
 // CHECK-NEXT:    [[TMP4:%.*]] = load ptr, ptr [[TMP3]], align 8
-// CHECK-NEXT:    [[DOTNOT13_I:%.*]] = icmp eq ptr [[TMP4]], @C8downcast1B.vtbl
+// CHECK-NEXT:    [[DOTNOT13_I:%.*]] = icmp eq ptr [[TMP4]], @C8downcast1B.typeid
 // CHECK-NEXT:    [[TMP5:%.*]] = select i1 [[DOTNOT13_I]], ptr [[ARG_O]], ptr null
 // CHECK-NEXT:    br label %[[_D6OBJECT19__SD_CLASS_DOWNCASTFMC6OBJECT6OBJECTC6OBJECT9CLASSINFOZC6OBJECT6OBJECT_EXIT]]
 // CHECK:       [[_D6OBJECT19__SD_CLASS_DOWNCASTFMC6OBJECT6OBJECTC6OBJECT9CLASSINFOZC6OBJECT6OBJECT_EXIT]]:
@@ -68,7 +68,7 @@ auto downcastToB(Object o) {
 // CHECK-NEXT:    br i1 [[TMP0]], label %[[_D6OBJECT25__SD_FINAL_CLASS_DOWNCASTFMC6OBJECT6OBJECTC6OBJECT9CLASSINFOZC6OBJECT6OBJECT_EXIT:.*]], label %[[OR_RHS_I:.*]]
 // CHECK:       [[OR_RHS_I]]:
 // CHECK-NEXT:    [[TMP1:%.*]] = load ptr, ptr [[ARG_O]], align 8
-// CHECK-NEXT:    [[DOTNOT_I:%.*]] = icmp eq ptr [[TMP1]], @C8downcast1C.vtbl
+// CHECK-NEXT:    [[DOTNOT_I:%.*]] = icmp eq ptr [[TMP1]], @C8downcast1C.typeid
 // CHECK-NEXT:    [[TMP2:%.*]] = select i1 [[DOTNOT_I]], ptr [[ARG_O]], ptr null
 // CHECK-NEXT:    br label %[[_D6OBJECT25__SD_FINAL_CLASS_DOWNCASTFMC6OBJECT6OBJECTC6OBJECT9CLASSINFOZC6OBJECT6OBJECT_EXIT]]
 // CHECK:       [[_D6OBJECT25__SD_FINAL_CLASS_DOWNCASTFMC6OBJECT6OBJECTC6OBJECT9CLASSINFOZC6OBJECT6OBJECT_EXIT]]:

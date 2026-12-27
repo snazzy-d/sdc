@@ -108,9 +108,9 @@ class E2 : Exception {}
 // CHECK-NEXT:            to label %[[COMMON_RET:.*]] unwind label %[[LANDINGPAD:.*]]
 // CHECK:       [[LANDINGPAD]]:
 // CHECK-NEXT:    [[TMP1:%.*]] = landingpad { ptr, i32 }
-// CHECK-NEXT:            catch ptr @C6unwind2E1.vtbl
+// CHECK-NEXT:            catch ptr @C6unwind2E1.typeid
 // CHECK-NEXT:    [[DOTFCA_1_EXTRACT:%.*]] = extractvalue { ptr, i32 } [[TMP1]], 1
-// CHECK-NEXT:    [[TMP2:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E1.vtbl)
+// CHECK-NEXT:    [[TMP2:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E1.typeid)
 // CHECK-NEXT:    [[TMP3:%.*]] = icmp eq i32 [[TMP2]], [[DOTFCA_1_EXTRACT]]
 // CHECK-NEXT:    br i1 [[TMP3]], label %[[COMMON_RET]], label %[[BB4:.*]]
 // CHECK:       [[BB4]]:
@@ -144,14 +144,14 @@ uint nestedTry() {
 // CHECK-NEXT:            cleanup
 // CHECK-NEXT:    [[DOTFCA_1_EXTRACT:%.*]] = extractvalue { ptr, i32 } [[TMP0]], 1
 // CHECK-NEXT:    tail call void @_D6unwind11doSomethingFMkZv(i32 2)
-// CHECK-NEXT:    [[TMP1:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E1.vtbl)
+// CHECK-NEXT:    [[TMP1:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E1.typeid)
 // CHECK-NEXT:    [[TMP2:%.*]] = icmp eq i32 [[TMP1]], [[DOTFCA_1_EXTRACT]]
 // CHECK-NEXT:    br i1 [[TMP2]], label %[[CATCH7:.*]], label %[[COMMON_RESUME:.*]]
 // CHECK:       [[LANDINGPAD1:.*]]:
 // CHECK-NEXT:    [[TMP3:%.*]] = landingpad { ptr, i32 }
-// CHECK-NEXT:            catch ptr @C6unwind2E2.vtbl
+// CHECK-NEXT:            catch ptr @C6unwind2E2.typeid
 // CHECK-NEXT:    [[DOTFCA_1_EXTRACT13:%.*]] = extractvalue { ptr, i32 } [[TMP3]], 1
-// CHECK-NEXT:    [[TMP4:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E2.vtbl)
+// CHECK-NEXT:    [[TMP4:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E2.typeid)
 // CHECK-NEXT:    [[TMP5:%.*]] = icmp eq i32 [[TMP4]], [[DOTFCA_1_EXTRACT13]]
 // CHECK-NEXT:    br i1 [[TMP5]], label %[[COMMON_RET:.*]], label %[[COMMON_RESUME]]
 // CHECK:       [[COMMON_RESUME]]:
@@ -195,21 +195,21 @@ uint nestedTryScope() {
 // CHECK:       [[UNWIND3:.*]]:
 // CHECK-NEXT:    [[LPCONTEXT_SROA_5_0:%.*]] = phi i32 [ [[DOTFCA_1_EXTRACT12:%.*]], %[[LANDINGPAD]] ], [ [[DOTFCA_1_EXTRACT:%.*]], %[[CATCH8:.*]] ], [ [[DOTFCA_1_EXTRACT18:%.*]], %[[LANDINGPAD5:.*]] ]
 // CHECK-NEXT:    [[DOTPN:%.*]] = phi { ptr, i32 } [ [[TMP2:%.*]], %[[LANDINGPAD]] ], [ [[TMP3:%.*]], %[[CATCH8]] ], [ [[TMP7:%.*]], %[[LANDINGPAD5]] ]
-// CHECK-NEXT:    [[TMP0:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E2.vtbl)
+// CHECK-NEXT:    [[TMP0:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E2.typeid)
 // CHECK-NEXT:    [[TMP1:%.*]] = icmp eq i32 [[TMP0]], [[LPCONTEXT_SROA_5_0]]
 // CHECK-NEXT:    br i1 [[TMP1]], label %[[COMMON_RET]], label %[[BB6:.*]]
 // CHECK:       [[LANDINGPAD]]:
 // CHECK-NEXT:    [[TMP2]] = landingpad { ptr, i32 }
 // CHECK-NEXT:            cleanup
-// CHECK-NEXT:            catch ptr @C6unwind2E1.vtbl
+// CHECK-NEXT:            catch ptr @C6unwind2E1.typeid
 // CHECK-NEXT:    [[DOTFCA_1_EXTRACT12]] = extractvalue { ptr, i32 } [[TMP2]], 1
 // CHECK-NEXT:    invoke void @_D6unwind11doSomethingFMkZv(i32 1)
 // CHECK-NEXT:            to label %[[UNWIND3]] unwind label %[[LANDINGPAD1:.*]]
 // CHECK:       [[LANDINGPAD1]]:
 // CHECK-NEXT:    [[TMP3]] = landingpad { ptr, i32 }
-// CHECK-NEXT:            catch ptr @C6unwind2E1.vtbl
+// CHECK-NEXT:            catch ptr @C6unwind2E1.typeid
 // CHECK-NEXT:    [[DOTFCA_1_EXTRACT]] = extractvalue { ptr, i32 } [[TMP3]], 1
-// CHECK-NEXT:    [[TMP4:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E1.vtbl)
+// CHECK-NEXT:    [[TMP4:%.*]] = tail call i32 @llvm.eh.typeid.for.p0(ptr nonnull @C6unwind2E1.typeid)
 // CHECK-NEXT:    [[TMP5:%.*]] = icmp eq i32 [[TMP4]], [[DOTFCA_1_EXTRACT]]
 // CHECK-NEXT:    br i1 [[TMP5]], label %[[CATCH8]], label %[[COMMON_RESUME:.*]]
 // CHECK:       [[COMMON_RESUME]]:
@@ -220,7 +220,7 @@ uint nestedTryScope() {
 // CHECK-NEXT:    br label %[[COMMON_RESUME]]
 // CHECK:       [[LANDINGPAD5]]:
 // CHECK-NEXT:    [[TMP7]] = landingpad { ptr, i32 }
-// CHECK-NEXT:            catch ptr @C6unwind2E2.vtbl
+// CHECK-NEXT:            catch ptr @C6unwind2E2.typeid
 // CHECK-NEXT:    [[DOTFCA_1_EXTRACT18]] = extractvalue { ptr, i32 } [[TMP7]], 1
 // CHECK-NEXT:    br label %[[UNWIND3]]
 // CHECK:       [[CATCH8]]:
