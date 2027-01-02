@@ -23,13 +23,23 @@ Statement parseStatement(ref TokenRange trange) {
 			auto lookahead = trange.getLookahead();
 			lookahead.popFront();
 
-			if (lookahead.front.type == Colon) {
-				goto ParseLabel;
-			}
-
 			// If it is not a labeled statement,
 			// then it is a declaration or an expression.
-			goto default;
+			if (lookahead.front.type != Colon) {
+				goto default;
+			}
+
+			auto label = trange.front.name;
+			trange.popFront();
+			trange.match(Colon);
+
+			Statement statement;
+			if (trange.front.type != CloseBrace) {
+				statement = trange.parseStatement();
+			}
+
+			return new LabeledStatement(location.spanTo(trange.previous), label,
+			                            statement);
 
 		case If:
 			trange.popFront();
@@ -219,29 +229,14 @@ Statement parseStatement(ref TokenRange trange) {
 		case Case:
 			trange.popFront();
 			AstExpression[] cases = trange.parseArguments();
-			trange.match(Colon);
-
-			Statement statement;
-			if (trange.front.type != CloseBrace) {
-				statement = trange.parseStatement();
-			}
-
+			auto statement = trange.parseCaseBody();
 			return new CaseStatement(location.spanTo(trange.previous), cases,
 			                         statement);
 
 		case Default:
-
-		ParseLabel:
-			// Other labeled statement will jump here !
 			auto label = trange.front.name;
 			trange.popFront();
-			trange.match(Colon);
-
-			Statement statement;
-			if (trange.front.type != CloseBrace) {
-				statement = trange.parseStatement();
-			}
-
+			auto statement = trange.parseCaseBody();
 			return new LabeledStatement(location.spanTo(trange.previous), label,
 			                            statement);
 
@@ -426,6 +421,24 @@ Statement parseStatement(ref TokenRange trange) {
 	}
 
 	assert(0);
+}
+
+// The statements after a case or default label, up to the next one or the
+// end of the enclosing block, are a scope.
+BlockStatement parseCaseBody(ref TokenRange trange) {
+	auto location = trange.match(TokenType.Colon).location;
+
+	Statement[] statements;
+	while (true) {
+		switch (trange.front.type) with (TokenType) {
+			case Case, Default, CloseBrace:
+				return new BlockStatement(location.spanTo(trange.previous),
+				                          statements);
+
+			default:
+				statements ~= trange.parseStatement();
+		}
+	}
 }
 
 BlockStatement parseBlock(ref TokenRange trange) {

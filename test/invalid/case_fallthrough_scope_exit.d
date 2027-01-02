@@ -1,6 +1,5 @@
-//T compiles:yes
-//T retval:3
-// FIXME: Case 1 falls through into case 2.
+//T error: case_fallthrough_scope_exit.d:9:3:
+//T error: Fallthrough is disabled, use goto case.
 uint n;
 
 void f(uint x) {

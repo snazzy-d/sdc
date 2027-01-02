@@ -1,6 +1,5 @@
-//T compiles:yes
-//T retval:3
-// FIXME: The variables of a case body are visible in the next ones.
+//T error: case_variable_in_next_case.d:9:11:
+//T error: Symbol y has not been found.
 uint f(uint x) {
 	switch (x) {
 		case 1:

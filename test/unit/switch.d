@@ -88,24 +88,18 @@ void failureCase(uint x) {
 }
 
 unittest case_scope_exit {
-	// FIXME: The scope(exit) code of case 1 runs after case 2.
-	assert(runCase(&exitCase, 1) == 2314);
-	// FIXME: The switch runs the scope(exit) code it skipped.
-	assert(runCase(&exitCase, 2) == 314);
+	assert(runCase(&exitCase, 1) == 2134);
+	assert(runCase(&exitCase, 2) == 34);
 }
 
 unittest case_destroy {
-	// FIXME: d is destroyed after case 2.
-	assert(runCase(&destroyCase, 1) == 675);
-	// FIXME: The switch destroys d, which it skipped.
-	assert(runCase(&destroyCase, 2) == 75);
+	assert(runCase(&destroyCase, 1) == 657);
+	assert(runCase(&destroyCase, 2) == 7);
 }
 
 unittest case_scope_failure {
-	// FIXME: The scope(failure) code of case 1 runs when case 2 throws.
-	assert(runCase(&failureCase, 1) == 98);
-	// FIXME: The switch runs the scope(failure) code it skipped.
-	assert(runCase(&failureCase, 2) == 8);
+	assert(runCase(&failureCase, 1) == 9);
+	assert(runCase(&failureCase, 2) == 0);
 }
 
 void exitIf(uint x) {
@@ -157,15 +151,11 @@ void exitLoop(uint x) {
 }
 
 unittest case_scope_exit_in_if {
-	// FIXME: The scope(exit) code of case 2 runs after case 3.
-	assert(runCase(&exitIf, 2) == 2314);
-	// FIXME: The switch runs the scope(exit) code it skipped.
-	assert(runCase(&exitIf, 3) == 314);
+	assert(runCase(&exitIf, 2) == 2134);
+	assert(runCase(&exitIf, 3) == 34);
 }
 
 unittest case_scope_exit_in_loop {
-	// FIXME: The scope(exit) code of case 2 runs after case 3.
-	assert(runCase(&exitLoop, 2) == 3421);
-	// FIXME: The switch runs the scope(exit) code it skipped.
-	assert(runCase(&exitLoop, 3) == 421);
+	assert(runCase(&exitLoop, 2) == 3241);
+	assert(runCase(&exitLoop, 3) == 41);
 }
